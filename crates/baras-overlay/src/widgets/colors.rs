@@ -252,6 +252,15 @@ pub(crate) fn icon_countdown() -> Color {
     Color::from_rgba8(255, 210, 0, 255)
 }
 
+/// Seconds until an effect's max: orange once a refresh can't extend it
+pub(crate) fn max_time(is_at_max: bool) -> Color {
+    if is_at_max {
+        by_vision([255, 140, 40], [255, 150, 60], [255, 120, 110])
+    } else {
+        Color::from_rgba8(170, 200, 235, 255)
+    }
+}
+
 const COUNTDOWN_SOON_SECS: f32 = 10.0;
 const COUNTDOWN_URGENT_SECS: f32 = 3.0;
 

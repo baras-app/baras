@@ -95,7 +95,7 @@ fn handle_menu_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
     }
 }
 
-/// With auto-hide active, show_all() records intent but spawns nothing; a toast tells the user.
+/// With auto-hide active, show_all() records intent but holds overlays back; a toast tells the user.
 async fn toggle_all_overlays(overlay_state: Arc<Mutex<OverlayState>>, service_handle: ServiceHandle) {
     let config = service_handle.config().await;
     let currently_visible = config.overlay_behavior.overlays_visible;

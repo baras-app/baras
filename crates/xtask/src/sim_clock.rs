@@ -2,14 +2,19 @@
 //! C library's `clock_gettime`, which std and chrono call, is replaced for this whole program.
 //! Until `start` it gives the real time.
 
+#[cfg(target_os = "linux")]
 use std::sync::OnceLock;
+#[cfg(target_os = "linux")]
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use baras_engine::GameTime;
 
 /// 0 = the real clock
+#[cfg(target_os = "linux")]
 static MONOTONIC_NS: AtomicU64 = AtomicU64::new(0);
+#[cfg(target_os = "linux")]
 static REALTIME_NS: AtomicU64 = AtomicU64::new(0);
+#[cfg(target_os = "linux")]
 static STARTED: OnceLock<(u64, GameTime)> = OnceLock::new();
 
 /// The kernel ends waits by its own monotonic clock: one that ran behind it would end every wait at once
@@ -76,8 +81,8 @@ pub fn start(at: GameTime) -> Result<(), String> {
 pub fn start(_: GameTime) -> Result<(), String> {
     Err("time can only be simulated on Linux".into())
 }
-
 /// Never moves back
+#[cfg(target_os = "linux")]
 pub fn set(at: GameTime) {
     let Some((base, started)) = STARTED.get() else {
         return;

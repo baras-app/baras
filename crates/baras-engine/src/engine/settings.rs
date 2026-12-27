@@ -1,7 +1,12 @@
-use baras_types::TimerDisplay;
+use std::collections::{HashMap, HashSet};
+
+use baras_types::{Discipline, TimerDisplay};
 
 use super::Engine;
 use crate::timers::TimerPreferences;
+
+/// The ids of the picked talents
+pub type Talents = HashMap<Discipline, HashSet<String>>;
 
 /// What a player can change while a log runs
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -10,6 +15,8 @@ pub struct Settings {
     pub alacrity_percent: f32,
     /// Added to durations that alacrity shortens. May be negative
     pub latency_ms: i16,
+    /// For the effects that depend on them
+    pub talents: Talents,
     pub timers: TimerPreferences,
     pub timer_display: TimerDisplay,
     /// Also run the models the Boss Priority board shows
@@ -36,6 +43,7 @@ impl Engine {
         if let Some(effects) = &mut self.effects {
             effects.set_alacrity(self.settings.alacrity_percent);
             effects.set_latency(self.settings.latency_ms);
+            effects.set_talents(self.settings.talents.clone());
         }
         if let Some(part) = &mut self.encounters {
             part.apply(&old, &self.settings, &mut self.cache);

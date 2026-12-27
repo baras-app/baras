@@ -55,6 +55,7 @@ pub fn update_primary_player(event: &CombatEvent, cache: &mut Session) {
     cache.player.class_id = event.effect.id;
     cache.player.discipline_id = event.effect.discipline_id;
     cache.player.discipline_name = event.effect.discipline_name.to_string();
+    cache.current_fight_mut().roster.local_discipline = Discipline::from_guid(event.effect.discipline_id);
 }
 
 pub fn register_player_discipline(event: &CombatEvent, cache: &mut Session) {

@@ -59,7 +59,12 @@ impl IconBarRow {
 
         let bar_x = self.x + size - self.scale;
         let bar_width = self.width - size + self.scale;
-        bar.render_unoutlined(frame, (bar_x, y, bar_width, size), self.font_size, self.radius);
+        bar.render_unoutlined(
+            frame,
+            (bar_x, y, bar_width, size),
+            self.font_size.min(size),
+            self.radius,
+        );
         if let Some((width, color)) = self.border {
             frame.stroke_rounded_rect(self.x, y, self.width, self.height, self.radius, width, color);
         }

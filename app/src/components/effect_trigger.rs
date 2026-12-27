@@ -1,10 +1,15 @@
 use dioxus::prelude::*;
 
+use super::id_names::{use_id_names, with_name};
 use crate::types::{AbilitySelector, EffectSelector, EntityFilter, RefreshAbility, RefreshTrigger, Trigger};
 
 /// Source and target, `Any` where the trigger has none
 pub(crate) fn trigger_filters(trigger: &Trigger) -> (EntityFilter, EntityFilter) {
     let any = || EntityFilter::Any;
+    let trigger = trigger.first_branch();
+    if matches!(trigger, Trigger::HealthBelow { .. } | Trigger::While) {
+        return (EntityFilter::LocalPlayer, EntityFilter::Any);
+    }
     (
         trigger.source_filter().cloned().unwrap_or_else(any),
         trigger.target_filter().cloned().unwrap_or_else(any),
@@ -14,7 +19,8 @@ pub(crate) fn trigger_filters(trigger: &Trigger) -> (EntityFilter, EntityFilter)
 /// The explicit icon, else the trigger's first effect/ability id
 pub(crate) fn effect_icon_id(icon: Option<u64>, trigger: &Trigger) -> Option<u64> {
     icon.or_else(|| {
-        if matches!(trigger, Trigger::EffectApplied { .. } | Trigger::EffectRemoved { .. }) {
+        let trigger = trigger.first_branch();
+        if !trigger.effects().is_empty() {
             trigger.effects().first().and_then(|sel| match sel {
                 EffectSelector::Id(id) => Some(*id),
                 EffectSelector::Name(_) => None,
@@ -26,76 +32,6 @@ pub(crate) fn effect_icon_id(icon: Option<u64>, trigger: &Trigger) -> Option<u64
             })
         }
     })
-}
-
-#[component]
-pub(crate) fn TriggerAbilitiesEditor(
-    abilities: Vec<AbilitySelector>,
-    on_change: EventHandler<Vec<AbilitySelector>>,
-) -> Element {
-    let mut new_input = use_signal(String::new);
-
-    let list = abilities.clone();
-    let mut add = move || {
-        let text = new_input.peek().trim().to_string();
-        if text.is_empty() {
-            return;
-        }
-        let selector = AbilitySelector::from_input(&text);
-        if !list.iter().any(|s| s.display() == selector.display()) {
-            let mut next = list.clone();
-            next.push(selector);
-            on_change.call(next);
-        }
-        new_input.set(String::new());
-    };
-
-    rsx! {
-        div { class: "chip-box wide",
-            div { class: "field-chips",
-                for (idx, sel) in abilities.iter().enumerate() {
-                    {
-                        let abilities_clone = abilities.clone();
-                        let display = sel.display();
-                        rsx! {
-                            span { class: "chip",
-                                "{display}"
-                                button {
-                                    title: "Remove",
-                                    class: "chip-remove",
-                                    onclick: move |_| {
-                                        let mut new_abs = abilities_clone.clone();
-                                        new_abs.remove(idx);
-                                        on_change.call(new_abs);
-                                    },
-                                    "×"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            div { class: "field-stack-row",
-                input {
-                    r#type: "text",
-                    placeholder: "Ability ID or Name (Enter)",
-                    value: "{new_input}",
-                    oninput: move |e| new_input.set(e.value()),
-                    onkeydown: {
-                        let mut add = add.clone();
-                        move |e| if e.key() == Key::Enter { add() }
-                    },
-                    // A typed value counts without Enter: Save would otherwise drop it
-                    onblur: {
-                        let mut add = add.clone();
-                        move |_| add()
-                    },
-                }
-                button { class: "btn btn-sm", onclick: move |_| add(), "Add" }
-            }
-        }
-    }
 }
 
 /// Collapses to the simple form when no conditions are set, so unmodified definitions keep serializing as a bare selector
@@ -128,6 +64,7 @@ pub(crate) fn RefreshAbilitiesEditor(
     abilities: Vec<RefreshAbility>,
     on_change: EventHandler<Vec<RefreshAbility>>,
 ) -> Element {
+    use_id_names(abilities.iter().map(|r| r.ability().display()));
     let mut new_input = use_signal(String::new);
 
     let list = abilities.clone();
@@ -149,7 +86,7 @@ pub(crate) fn RefreshAbilitiesEditor(
         div { class: "chip-box wide",
             for (idx, ra) in abilities.iter().enumerate() {
                 {
-                    let display = ra.ability().display();
+                    let display = with_name(ra.ability().display());
                     let min_stacks = ra.min_stacks();
                     let trigger = ra.trigger();
                     let ignore_immune = ra.ignore_immune_resist();

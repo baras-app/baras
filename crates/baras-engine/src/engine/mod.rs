@@ -23,14 +23,14 @@ mod tests;
 use crate::game_time::GameTime;
 
 use crate::cue::Cue;
-use crate::effects::tracker::EffectView;
+use crate::effects::EffectView;
 use crate::effects::{DisplayTarget, EffectTracker};
 use crate::fight::lifecycle::{end_open_combat, ends_quietly_at, open_with, tick_combat_state};
 use crate::fight::mechanics::{react_to_time, react_to_timer_events};
 use crate::fight::roster::PlayerInfo;
 use crate::fight::summary::FinishedFight;
 use crate::fight::{Fight, FightState};
-use crate::game_data::effect_type_id;
+use crate::game_data::{Discipline, effect_type_id};
 use crate::log::CombatEvent;
 use crate::session::{Session, read_line};
 use crate::signal::EntityRef;
@@ -49,7 +49,7 @@ pub use fights::fights_of;
 pub use pvp::PvpView;
 pub use run_timer::{Run, RunTimer};
 pub use session::{AreaView, PlayerView};
-pub use settings::Settings;
+pub use settings::{Settings, Talents};
 pub use step::{ClosedFight, Opening, Step};
 
 /// Rounds in which timers move phases and counters, which move timers again
@@ -280,6 +280,9 @@ impl Engine {
             self.time_out_combat(now, &mut step);
         }
         let (signals, recorded) = read_line(&event, &mut self.cache);
+        if let Some(effects) = &mut self.effects {
+            effects.note_line(&event);
+        }
         self.dispatch(signals, at, &mut step);
         step.event = Some(event);
         step.recorded = recorded;
@@ -364,6 +367,7 @@ impl Engine {
 
     fn run_parts(&mut self, now: GameTime, step: &mut Step) {
         if let Some(effects) = &mut self.effects {
+            effects.follow_time(self.cache.current_fight(), now);
             effects.tick_at(now);
             effects.remember_uptime_icons();
         }
@@ -567,6 +571,7 @@ impl Engine {
         let mut tracker = EffectTracker::new(definitions);
         tracker.set_alacrity(self.settings.alacrity_percent);
         tracker.set_latency(self.settings.latency_ms);
+        tracker.set_talents(self.settings.talents.clone());
         self.effects = Some(tracker);
         self.brief_effects();
     }
@@ -579,6 +584,7 @@ impl Engine {
     /// The player who logs, when the log does not say it (yet)
     pub fn set_player(&mut self, player: &PlayerInfo) {
         self.cache.set_player(player);
+        self.cache.current_fight_mut().roster.local_discipline = Discipline::from_guid(player.discipline_id);
         if let Some(effects) = &mut self.effects {
             effects.set_player_context(player.id, player.discipline_id);
         }

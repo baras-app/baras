@@ -1,0 +1,983 @@
+version = 3
+
+# ─── All disciplines: Supercharge ────────────────────────────────────────────
+
+[[effect]]
+id = "supercharge"
+name = "Supercharge"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3401326335623168, 3408198283296768], source = "local_player", target = "any" }
+tracked_per = "source"
+refresh_abilities = [
+  814282849648640,
+  801299163512832,
+  3392096450904064,
+  3408262707806208,
+  { ability = 985140943650816, trigger = "damage" },
+  { ability = 1202535008305152, trigger = "damage" },
+  { ability = 814274259714048, trigger = "damage" },
+  { ability = 801260508807168, trigger = "damage" },
+  { ability = 3394085020762112, trigger = "heal" },
+  { ability = 996904859074560, trigger = "heal" },
+]
+is_refreshed_on_modify = true
+show_single_stack = true
+duration_secs = 60.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+modifiers = [
+  { refill_duration = true, retrigger_lockout_secs = 15.0, icd_affected_by_alacrity = true, trigger = { type = "any_of", conditions = [{ type = "ability_cast", abilities = [3411372264128512, 3393513790111744] }, { type = "damage_dealt", abilities = [3387565260406784, 3387565260407131, 3387565260407143, 3393277566910464] }, { type = "healing_dealt", abilities = [1416815221669888, 1505974447767552] }] }, conditions = [{ type = "gear", id = "overcharged_cells" }] },
+  { refill_duration = true, trigger = { type = "healing_dealt", abilities = [3394132265402368, 3393470840438784] }, conditions = [{ type = "gear", id = "treatment_scanner" }] },
+]
+
+[[effect]]
+id = "explosive_ventilation_buff"
+name = "Explosive Ventilation"
+mirror_name = "Unthrottled Recharge"
+enabled = false
+trigger = { type = "effect_applied", effects = [5046419069075456, 5047454156193792, 5046431953977344, 5047467041095680, 5046440543911936, 5047475631030272], source = "local_player", target = "any" }
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 5046414774108160
+display_targets = ["effects_a"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+
+[[effect]]
+id = "explosive_ventilation_cd"
+name = "Explosive Ventilation Cooldown"
+mirror_name = "Unthrottled Recharge Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [5046414774108160, 5047449861226496, 5046427659010048, 5047458451161088, 5046436248944640, 5047471336062976], source = "local_player", target = "any" }
+duration_secs = 120.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+
+# ─── Arsenal / Gunnery ───────────────────────────────────────────────────────
+
+[[effect]]
+id = "high_velocity_supercharged_gas_buff"
+name = "High Velocity Supercharged Gas"
+mirror_name = "High Velocity Supercharged Cell"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4056536481529856, 4056545071464448], source = "local_player", target = "any" }
+refresh_abilities = [4056536481529856, 4056545071464448]
+duration_secs = 12.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Arsenal", "Gunnery"]
+
+[[effect]]
+id = "supercharged_velocity"
+name = "Supercharged Velocity"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4056536481530204, 4056545071464796], source = "local_player", target = "any" }
+tracked_per = "source"
+refresh_abilities = [
+  { ability = 985140943650816, trigger = "damage" },
+  { ability = 814592087293952, trigger = "damage" },
+  { ability = 3411372264128512, trigger = "damage" },
+  { ability = 3394145150304256, trigger = "damage" },
+  { ability = 1202535008305152, trigger = "damage" },
+  { ability = 2025880238948352, trigger = "damage" },
+  { ability = 3393513790111744, trigger = "damage" },
+  { ability = 3393522380046336, trigger = "damage" },
+]
+is_refreshed_on_modify = true
+show_single_stack = true
+duration_secs = 8.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 4056536481530204
+display_targets = ["effects_a"]
+disciplines = ["Arsenal", "Gunnery"]
+
+[[effect]]
+id = "tracer_lock"
+name = "Tracer Lock"
+mirror_name = "Charged Barrel"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [994022936018944, 998219119067136], source = "local_player", target = "any" }
+tracked_per = "source"
+refresh_abilities = [
+  { ability = 985140943650816, trigger = "damage" },
+  { ability = 1202535008305152, trigger = "damage" },
+]
+is_refreshed_on_modify = true
+show_single_stack = true
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Arsenal", "Gunnery"]
+
+[[effect]]
+id = "tracer_beacon"
+name = "Tracer Beacon"
+mirror_name = "Grav Primer"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3411372264128770, 3393513790112002], source = "local_player", target = "any" }
+duration_secs = 12.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 3411372264128770
+display_targets = ["effects_a"]
+disciplines = ["Arsenal", "Gunnery"]
+
+[[effect]]
+id = "priming_bolts"
+name = "Priming Bolts"
+mirror_name = "Vortex Bolts"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3394145150304574, 3393522380046712], source = "local_player", target = "any" }
+comes_from = ["burning_bright"]
+tracked_per = "source"
+refresh_abilities = [
+  { ability = 3394145150304256, trigger = "damage" },
+  { ability = 3393522380046336, trigger = "damage" },
+]
+is_refreshed_on_modify = true
+show_single_stack = true
+duration_secs = 20.0
+is_affected_by_alacrity = false
+color = [205, 175, 95, 255]
+icon_ability_id = 3411372264128512
+display_targets = ["effects_a"]
+disciplines = ["Arsenal", "Gunnery"]
+
+[[effect]]
+id = "blazing_bolts_cd"
+name = "Blazing Bolts Cooldown"
+mirror_name = "Boltstorm Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3394145150304256, 3393522380046336], source = "local_player", target = "any" }
+duration_secs = 15.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Arsenal", "Gunnery"]
+modifiers = [
+  { cancel = true, retrigger_lockout_secs = 8.0, icd_affected_by_alacrity = true, trigger = { type = "any_of", conditions = [{ type = "effect_applied", effects = [994022936018944, 998219119067136, 3401326335623168, 3408198283296768] }, { type = "stacks_changed", effects = [994022936018944, 998219119067136, 3401326335623168, 3408198283296768], direction = "increased" }, { type = "ability_cast", abilities = [2296252725198848, 801294868545536] }, { type = "damage_dealt", abilities = [985140943650816, 1202535008305152, 2296252725198848, 801294868545536] }] }, conditions = [{ type = "not", condition = { type = "ability_used", abilities = [3394145150304256, 3393522380046336], within_secs = 1.0 } }, { type = "ability_used", abilities = [985140943650816, 1202535008305152, 2296252725198848, 801294868545536], within_secs = 2.5 }] },
+]
+
+[[effect]]
+id = "barrage_lockout"
+name = "Blazing Bolts Reset"
+mirror_name = "Boltstorm Reset"
+enabled = false
+tracked_per = "source"
+duration_secs = 8.0
+persist_past_death = true
+ignore_refreshes = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 3394145150304256
+display_targets = ["cooldowns"]
+disciplines = ["Arsenal", "Gunnery"]
+conditions = [
+  { type = "ability_used", abilities = [3394145150304256, 3393522380046336], within_secs = 14.0 },
+  { type = "ability_used", abilities = [985140943650816, 1202535008305152, 2296252725198848, 801294868545536], within_secs = 2.5 },
+]
+
+[effect.trigger]
+type = "any_of"
+conditions = [
+  { type = "effect_applied", effects = [994022936018944, 998219119067136, 3401326335623168, 3408198283296768], source = "local_player", target = "local_player" },
+  { type = "stacks_changed", effects = [994022936018944, 998219119067136, 3401326335623168, 3408198283296768], direction = "increased", source = "local_player", target = "local_player" },
+  { type = "ability_cast", abilities = [2296252725198848, 801294868545536], source = "local_player", target = "any" },
+  { type = "damage_taken", abilities = [985140943650816, 1202535008305152, 2296252725198848, 801294868545536], source = "local_player", target = "any" },
+]
+
+[[effect]]
+id = "heatseeker_missiles_cd"
+name = "Heatseeker Missiles Cooldown"
+mirror_name = "Demolition Round Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [814592087293952, 2025880238948352], source = "local_player", target = "any" }
+duration_secs = 15.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Arsenal", "Gunnery"]
+
+[[effect]]
+id = "priming_shot_cd"
+name = "Priming Shot Cooldown"
+mirror_name = "Vortex Bolt Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3411372264128512, 3393513790111744], source = "local_player", target = "any" }
+duration_secs = 18.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Arsenal", "Gunnery"]
+
+# ─── Innovative Ordnance / Assault Specialist ────────────────────────────────
+
+[[effect]]
+id = "supercharged_gas_buff"
+name = "Supercharged Gas"
+mirror_name = "Supercharged Cell"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3401291975884800, 3408202578264064], source = "local_player", target = "any" }
+refresh_abilities = [3401291975884800, 3408202578264064]
+duration_secs = 16.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["AssaultSpecialist", "InnovativeOrdnance"]
+
+[[effect]]
+id = "innovative_particle_accelerator"
+name = "Innovative Particle Accelerator"
+mirror_name = "Ionic Accelerator"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3408219758133248, 3636763557888000], source = "local_player", target = "any" }
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["AssaultSpecialist", "InnovativeOrdnance"]
+
+[[effect]]
+id = "speed_to_burn"
+name = "Speed to Burn"
+mirror_name = "Blazing Celerity"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3409284910022656, 3414060913655808], source = "local_player", target = "any" }
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["AssaultSpecialist", "InnovativeOrdnance"]
+
+[[effect]]
+id = "volatile_warhead"
+name = "Volatile Warhead"
+mirror_name = "Hyper Assault Rounds"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3408524700811264, 3170720951566336], source = "local_player", target = "any" }
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["AssaultSpecialist", "InnovativeOrdnance"]
+
+[[effect]]
+id = "thermal_detonator_dot"
+name = "Thermal Detonator"
+mirror_name = "Assault Plastique"
+enabled = false
+trigger = { type = "effect_applied", effects = [3387565260407094, 3393277566910763], source = "local_player", target = "any" }
+track_outside_combat = false
+duration_secs = 6.0
+is_affected_by_alacrity = true
+color = [232, 96, 60, 255]
+icon_ability_id = 3387565260407094
+display_targets = ["dot_tracker"]
+disciplines = ["AssaultSpecialist", "InnovativeOrdnance"]
+modifiers = [
+  { adjust_duration_secs = 6.0, conditions = [{ type = "talent", id = "slow_burn" }] },
+]
+
+[[effect]]
+id = "magnetic_resonance"
+name = "Magnetic Resonance"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3387565260407147, 3393277566910799], source = "local_player", target = "any" }
+comes_from = ["magnetic_resonance"]
+duration_secs = 12.0
+is_affected_by_alacrity = false
+color = [205, 175, 95, 255]
+icon_ability_id = 3387565260407147
+display_targets = ["effects_a"]
+disciplines = ["AssaultSpecialist", "InnovativeOrdnance"]
+
+[[effect]]
+id = "mag_shot_cd"
+name = "Mag Shot Cooldown"
+mirror_name = "Mag Bolt Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3394733560823808, 3393762898214912], source = "local_player", target = "any" }
+duration_secs = 15.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["AssaultSpecialist", "InnovativeOrdnance"]
+modifiers = [
+  { cancel = true, trigger = { type = "effect_applied", effects = [3408219758133248, 3636763557888000] } },
+]
+
+[[effect]]
+id = "innovative_particle_accelerator_lockout"
+name = "Mag Shot Reset"
+mirror_name = "Mag Bolt Reset"
+enabled = false
+trigger = { type = "effect_applied", effects = [3408219758133248, 3636763557888000], source = "local_player", target = "any" }
+tracked_per = "source"
+duration_secs = 7.0
+persist_past_death = true
+ignore_refreshes = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["AssaultSpecialist", "InnovativeOrdnance"]
+
+# ─── Bodyguard / Combat Medic ────────────────────────────────────────────────
+
+[[effect]]
+id = "supercharged_kolto_gas_buff"
+name = "Supercharged Kolto Gas"
+mirror_name = "Supercharged Kolto Cell"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4056523596627968, 4056549366431744], source = "local_player", target = "any" }
+refresh_abilities = [4056523596627968, 4056549366431744]
+duration_secs = 8.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Bodyguard", "CombatMedic"]
+
+[[effect]]
+id = "proactive_medicine"
+name = "Proactive Medicine"
+mirror_name = "Preventative Medicine"
+enabled = false
+trigger = { type = "effect_applied", effects = [987305607168260, 2040994228863541], source = "local_player", target = "any_player" }
+duration_secs = 9.0
+is_affected_by_alacrity = true
+color = [62, 173, 120, 255]
+icon_ability_id = 987305607168260
+display_targets = ["raid_frames"]
+disciplines = ["Bodyguard", "CombatMedic"]
+
+[[effect]]
+id = "critical_efficiency"
+name = "Critical Efficiency"
+mirror_name = "Field Triage"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [2274799363555328, 2275967594659840], source = "local_player", target = "any" }
+tracked_per = "source"
+refresh_abilities = [
+  { ability = 3394085020762112, trigger = "heal" },
+  { ability = 996904859074560, trigger = "heal" },
+]
+is_refreshed_on_modify = true
+show_single_stack = true
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Bodyguard", "CombatMedic"]
+
+[[effect]]
+id = "emergency_response"
+name = "Emergency Response"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3403241891037184, 3393466545471488], source = "local_player", target = "any" }
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Bodyguard", "CombatMedic"]
+
+[[effect]]
+id = "integrated_scanning"
+name = "Integrated Scanning"
+mirror_name = "Integrated Probes"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4491427690053632, 4561667585212416], source = "local_player", target = "any" }
+comes_from = ["integrated_scanning"]
+tracked_per = "source"
+refresh_abilities = [
+  { ability = 1416815221669888, trigger = "heal" },
+  { ability = 1505974447767552, trigger = "heal" },
+]
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Bodyguard", "CombatMedic"]
+
+[[effect]]
+id = "healing_scan_cd"
+name = "Healing Scan Cooldown"
+mirror_name = "Advanced Medical Probe Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "healing_taken", abilities = [1416815221669888, 1505974447767552], source = "local_player", target = "any" }
+conditions = [{ type = "not", condition = { type = "effect_active", effects = [4056523596627968, 4056549366431744, 5046440543911936, 5047475631030272] } }]
+tracked_per = "source"
+duration_secs = 12.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Bodyguard", "CombatMedic"]
+modifiers = [
+  { adjust_duration_secs = -1.5, conditions = [{ type = "gear", id = "advanced_scanning" }] },
+  { cancel = true, trigger = { type = "effect_applied", effects = [4056523596627968, 4056549366431744, 5046440543911936, 5047475631030272], source = "local_player", target = "local_player" } },
+]
+
+[[effect]]
+id = "healing_scan_lockout"
+name = "Healing Scan Supercharge"
+mirror_name = "Advanced Medical Probe Supercharge"
+enabled = false
+trigger = { type = "healing_taken", abilities = [1416815221669888, 1505974447767552], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "overcharged_cells" }]
+tracked_per = "source"
+duration_secs = 15.0
+persist_past_death = true
+ignore_refreshes = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [215, 120, 195, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Bodyguard", "CombatMedic"]
+
+[[effect]]
+id = "kolto_missile_cd"
+name = "Kolto Missile Cooldown"
+mirror_name = "Kolto Bomb Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [985514605805568, 999090997428224], source = "local_player", target = "any" }
+duration_secs = 6.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Bodyguard", "CombatMedic"]
+
+[[effect]]
+id = "progressive_scan_cd"
+name = "Progressive Scan Cooldown"
+mirror_name = "Successive Treatment Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3394132265402368, 3393470840438784], source = "local_player", target = "any" }
+duration_secs = 15.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Bodyguard", "CombatMedic"]
+
+# ─── All disciplines ─────────────────────────────────────────────────────────
+
+[[effect]]
+id = "supercharged_celerity_buff"
+name = "Supercharged Celerity"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3409808896032768, 3413304999411712], source = "local_player", target = "local_player" }
+comes_from = ["supercharged_celerity"]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+
+[[effect]]
+id = "supercharged_celerity_cd"
+name = "Supercharged Celerity Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3409808896032768, 3413304999411712], source = "local_player", target = "any" }
+comes_from = ["supercharged_celerity"]
+duration_secs = 300.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+
+[[effect]]
+id = "power_surge_buff"
+name = "Power Surge"
+mirror_name = "Tech Override"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [2025218813984768, 1027927407853568], source = "local_player", target = "any" }
+show_single_stack = true
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+
+[[effect]]
+id = "power_surge_cd"
+name = "Power Surge Cooldown"
+mirror_name = "Tech Override Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [2025218813984768, 1027927407853568], source = "local_player", target = "any" }
+duration_secs = 60.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+modifiers = [
+  { adjust_duration_secs = -15.0, conditions = [{ type = "talent", id = "power_overrides" }] },
+]
+
+[[effect]]
+id = "improved_vents"
+name = "Improved Vents"
+mirror_name = "Cell Capacitor"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3394763625594880, 3413605647122432], source = "local_player", target = "any" }
+comes_from = ["improved_vents"]
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+
+[[effect]]
+id = "tag_and_bag"
+name = "Tag and Bag"
+mirror_name = "One Man Army"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3066456325489016, 3066473505358172], source = "local_player", target = "any" }
+comes_from = ["tag_and_bag"]
+duration_secs = 9.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 3066456325489016
+display_targets = ["effects_a"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Gunnery", "InnovativeOrdnance"]
+
+[[effect]]
+id = "responsive_safeguards_buff"
+name = "Responsive Safeguards"
+mirror_name = "Echoing Deterrence"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4085553280581632, 3985596506701824], source = "local_player", target = "any" }
+comes_from = ["responsive_safeguards"]
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+display_targets = ["effects_a"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+
+[[effect]]
+id = "responsive_safeguards_cd"
+name = "Responsive Safeguards Cooldown"
+mirror_name = "Echoing Deterrence Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [4085553280581632, 3985596506701824], source = "local_player", target = "any" }
+comes_from = ["responsive_safeguards"]
+duration_secs = 120.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [3, 207, 252, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+
+[[effect]]
+id = "chaff_flare_buff"
+name = "Chaff Flare"
+mirror_name = "Diversion"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [814192655335424, 801273393709056], source = "local_player", target = "any" }
+comes_from = ["chaff_flare"]
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+display_targets = ["effects_a"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+
+[[effect]]
+id = "chaff_flare_cd"
+name = "Chaff Flare Cooldown"
+mirror_name = "Diversion Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [814192655335424, 801273393709056], source = "local_player", target = "any" }
+comes_from = ["chaff_flare"]
+duration_secs = 45.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [3, 207, 252, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+
+[[effect]]
+id = "trauma_regulators"
+name = "Trauma Regulators"
+mirror_name = "Trauma Stabilizers"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [814218425139534, 801329228284199], source = "local_player", target = "any" }
+comes_from = ["trauma_regulators"]
+show_single_stack = true
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+icon_ability_id = 814218425139534
+display_targets = ["effects_a"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+
+[[effect]]
+id = "hydraulic_overrides_merc_buff"
+name = "Hydraulic Overrides"
+mirror_name = "Hold the Line"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3213829538316288, 801303458480128], source = "local_player", target = "any" }
+duration_secs = 8.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+modifiers = [
+  { adjust_duration_secs = 4.0, conditions = [{ type = "talent", id = "jet_escape" }] },
+]
+
+[[effect]]
+id = "hydraulic_overrides_merc_cd"
+name = "Hydraulic Overrides Cooldown"
+mirror_name = "Hold the Line Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3213829538316288, 801303458480128], source = "local_player", target = "any" }
+duration_secs = 40.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+
+[[effect]]
+id = "rocket_out_cd"
+name = "Rocket Out Cooldown"
+mirror_name = "Propulsion Round Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3633465023004672, 3634860887375872], source = "local_player", target = "any" }
+comes_from = ["rocket_out"]
+max_charges = 2
+duration_secs = 17.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+modifiers = [
+  { cancel = true, retrigger_lockout_secs = 40.0, trigger = { type = "damage_taken", attack_type = ["melee", "tech"] }, conditions = [{ type = "ability_used", abilities = [3633465023004672, 3634860887375872], within_secs = 4.0 }] },
+  { adjust_duration_secs = -2.0, trigger = { type = "damage_dealt", abilities = [814252784877568, 801264803774464] }, conditions = [{ type = "gear", id = "jettison" }] },
+]
+
+[[effect]]
+id = "jet_boost_cd"
+name = "Jet Boost Cooldown"
+mirror_name = "Concussion Charge Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [814252784877568, 801264803774464], source = "local_player", target = "any" }
+duration_secs = 30.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+modifiers = [
+  { adjust_duration_secs = -5.0, conditions = [{ type = "talent", id = "jet_escape" }] },
+]
+
+[[effect]]
+id = "electro_net"
+name = "Electro Net"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [3066456325488640, 3066473505357824], source = "local_player", target = "any" }
+track_outside_combat = false
+show_single_stack = true
+duration_secs = 9.0
+is_affected_by_alacrity = false
+color = [232, 96, 60, 255]
+display_targets = ["dot_tracker"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+
+[[effect]]
+id = "electro_net_cd"
+name = "Electro Net Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3066456325488640, 3066473505357824], source = "local_player", target = "any" }
+duration_secs = 90.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+
+[[effect]]
+id = "rail_shot_cd"
+name = "Rail Shot Cooldown"
+mirror_name = "High Impact Bolt Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [814278554681344, 2021194429628416], source = "local_player", target = "any" }
+duration_secs = 15.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Arsenal", "Bodyguard", "CombatMedic", "Gunnery"]
+
+[[effect]]
+id = "unload_cd"
+name = "Unload Cooldown"
+mirror_name = "Full Auto Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [814312914419712, 801290573578240], source = "local_player", target = "any" }
+duration_secs = 15.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["AssaultSpecialist", "Bodyguard", "CombatMedic", "InnovativeOrdnance"]
+
+[[effect]]
+id = "fusion_missile_cd"
+name = "Fusion Missile Cooldown"
+mirror_name = "Plasma Grenade Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [814235605008384, 2297266337480704], source = "local_player", target = "any" }
+conditions = [{ type = "any_of", conditions = [{ type = "not", condition = { type = "gear", id = "power_cycle" } }, { type = "not", condition = { type = "effect_active", effects = [4324954757660934] } }] }]
+duration_secs = 21.5
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+modifiers = [
+  { adjust_duration_secs = -6.5, conditions = [{ type = "discipline", disciplines = ["AssaultSpecialist", "InnovativeOrdnance"] }] },
+  { adjust_duration_secs = -1.5, conditions = [{ type = "effect_active", effects = [2025218813984768, 1027927407853568] }] },
+  { cancel = true, trigger = { type = "cast_canceled", abilities = [814235605008384, 2297266337480704] } },
+]
+
+[[effect]]
+id = "death_from_above_cd"
+name = "Death from Above Cooldown"
+mirror_name = "Mortar Volley Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [814201245270016, 2292571938226176], source = "local_player", target = "any" }
+duration_secs = 45.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+modifiers = [
+  { adjust_duration_secs = -20.0, conditions = [{ type = "gear", id = "gyroscopic_stabilizers" }] },
+]
+
+[[effect]]
+id = "sticky_dart"
+name = "Sticky Dart"
+mirror_name = "Sticky Grenade"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [2288745122365440, 801363588022272], source = "local_player", target = "any" }
+conditions = [{ type = "gear", id = "magnetized_shrapnel" }]
+track_outside_combat = false
+duration_secs = 12.0
+is_affected_by_alacrity = false
+color = [205, 175, 95, 255]
+display_targets = ["dot_tracker"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+
+[[effect]]
+id = "sticky_dart_cd"
+name = "Sticky Dart Cooldown"
+mirror_name = "Sticky Grenade Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [2288745122365440, 801363588022272], source = "local_player", target = "any" }
+comes_from = ["sticky_dart"]
+duration_secs = 15.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+
+[[effect]]
+id = "emergency_scan_cd"
+name = "Emergency Scan Cooldown"
+mirror_name = "Bacta Infusion Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3401128767127552, 3412772423467008], source = "local_player", target = "any" }
+duration_secs = 21.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+modifiers = [
+  { adjust_duration_secs = -3.0, conditions = [{ type = "gear", id = "advanced_scanning" }] },
+]
+
+[[effect]]
+id = "cure_cd"
+name = "Cure Cooldown"
+mirror_name = "Field Aid Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [985007799664640, 985007799664916, 3413249164836864, 3413249164837132], source = "local_player", target = "any" }
+duration_secs = 12.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+
+[[effect]]
+id = "disabling_shot_cd"
+name = "Disabling Shot Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3029313448312832, 3029339218116608], source = "local_player", target = "any" }
+duration_secs = 24.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+
+[[effect]]
+id = "concussion_missile_cd"
+name = "Concussion Missile Cooldown"
+mirror_name = "Concussive Round Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [1681075969458176, 1682579208011776], source = "local_player", target = "any" }
+conditions = [{ type = "any_of", conditions = [{ type = "not", condition = { type = "gear", id = "power_cycle" } }, { type = "not", condition = { type = "effect_active", effects = [4324954757660934] } }] }]
+duration_secs = 62.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+modifiers = [
+  { adjust_duration_secs = -15.0, conditions = [{ type = "talent", id = "power_overrides" }] },
+  { adjust_duration_secs = -2.0, conditions = [{ type = "effect_active", effects = [2025218813984768, 1027927407853568] }] },
+  { cancel = true, trigger = { type = "cast_canceled", abilities = [1681075969458176, 1682579208011776] } },
+]
+
+[[effect]]
+id = "advanced_terminator_droid_cd"
+name = "Advanced Terminator Droid Cooldown"
+mirror_name = "Suppression Droid Cooldown"
+enabled = false
+trigger = { type = "ability_cast", abilities = [2025029835423744, 2025029835424139, 801359293054976], source = "local_player", target = "any" }
+comes_from = ["advanced_terminator_droid"]
+duration_secs = 45.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+
+# ─── Legendary implants ──────────────────────────────────────────────────────
+
+[[effect]]
+id = "concentrated_fire"
+name = "Concentrated Fire"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4526697961488384], source = "local_player", target = "any" }
+comes_from = ["concentrated_fire"]
+refresh_abilities = [4056536481529856, 4056545071464448, 3401291975884800, 3408202578264064, 4056523596627968, 4056549366431744]
+duration_secs = 20.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 4526697961488384
+display_targets = ["effects_a"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Bodyguard", "CombatMedic", "Gunnery", "InnovativeOrdnance"]
+
+[[effect]]
+id = "target_eliminator"
+name = "Target Eliminator"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4526813925605376], source = "local_player", target = "any" }
+comes_from = ["target_eliminator"]
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 4526813925605376
+display_targets = ["effects_a"]
+disciplines = ["Arsenal", "AssaultSpecialist", "Gunnery", "InnovativeOrdnance"]

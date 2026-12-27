@@ -10,6 +10,15 @@ pub struct EntityRef {
     pub name: Name,
 }
 
+impl From<Party> for EntityRef {
+    fn from(party: Party) -> Self {
+        Self {
+            id: party.id,
+            name: party.name,
+        }
+    }
+}
+
 /// One side of what happened
 #[derive(Debug, Clone, Copy)]
 pub struct Party {
@@ -97,7 +106,7 @@ pub enum Signal {
         source: Party,
         target: Party,
         timestamp: GameTime,
-        charges: Option<u8>,
+        stacks: Option<u8>,
     },
     EffectRemoved {
         effect_id: i64,
@@ -109,7 +118,7 @@ pub enum Signal {
         target: Party,
         timestamp: GameTime,
     },
-    EffectChargesChanged {
+    EffectStacksChanged {
         effect_id: i64,
         effect_name: Name,
         ability_id: i64,
@@ -117,7 +126,7 @@ pub enum Signal {
         source: Party,
         target: Party,
         timestamp: GameTime,
-        charges: u8,
+        stacks: u8,
     },
 
     /// Resource type is not tracked.
@@ -135,7 +144,8 @@ pub enum Signal {
         timestamp: GameTime,
     },
 
-    /// An NPC's cast ended early: FailedEffect, AbilityInterrupt or AbilityCancel on its ability
+    /// A player's or an NPC's cast ended early: FailedEffect, AbilityInterrupt or AbilityCancel. A player who interrupts
+    /// an NPC logs it with the NPC's ability
     AbilityFailed {
         ability_id: i64,
         source: Party,
@@ -277,7 +287,7 @@ impl Signal {
             Self::AbilityActivated { source, target, .. }
             | Self::EffectApplied { source, target, .. }
             | Self::EffectRemoved { source, target, .. }
-            | Self::EffectChargesChanged { source, target, .. }
+            | Self::EffectStacksChanged { source, target, .. }
             | Self::DamageTaken { source, target, .. }
             | Self::HealingDone { source, target, .. }
             | Self::ThreatModified { source, target, .. }
@@ -295,7 +305,7 @@ impl Signal {
             | Self::NpcFirstSeen { timestamp, .. }
             | Self::EffectApplied { timestamp, .. }
             | Self::EffectRemoved { timestamp, .. }
-            | Self::EffectChargesChanged { timestamp, .. }
+            | Self::EffectStacksChanged { timestamp, .. }
             | Self::AbilityActivated { timestamp, .. }
             | Self::AbilityFailed { timestamp, .. }
             | Self::ResourceSpent { timestamp, .. }

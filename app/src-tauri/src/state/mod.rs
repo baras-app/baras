@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 use tokio::sync::RwLock;
 
 use baras_analysis::query::QueryContext;
@@ -14,7 +15,7 @@ use baras_core::history::{LibraryMeta, PullIndex};
 use baras_core::log_folder::KnownLogs;
 use baras_engine::log::LogEntry;
 use baras_engine::timers::TimerPreferences;
-use baras_engine::{GameTime, Settings};
+use baras_engine::{GameTime, Settings, Talents};
 use baras_types::{AppConfig, OverlayType};
 
 use crate::service::LiveSession;
@@ -22,25 +23,43 @@ use crate::service::LiveSession;
 // ─── Auto-Hide State ─────────────────────────────────────────────────────────
 
 /// Only `OverlayManager::reconcile_auto_hide` decides and applies the hide; every
-/// overlay spawn path checks `is_auto_hidden()` before creating windows.
+/// overlay spawn path checks `is_hidden()` before creating windows.
 #[derive(Default)]
 pub struct AutoHideState {
     in_conversation: AtomicBool,
     /// Game just launched: keeps the session not-live until a fresh log session with a new character
     /// registration is confirmed, so overlays don't flash on over the old log. Cleared by the parse worker.
     game_starting: AtomicBool,
-    /// Written only by the reconcile
-    hidden: AtomicBool,
+    /// `None` in combat
+    out_of_combat_since: Mutex<Option<Instant>>,
+    /// One bit per `OverlayType` (see `overlay_bit`). Written only by the reconcile
+    hidden: AtomicU64,
 }
 
 impl AutoHideState {
+    /// Any overlay
     pub fn is_auto_hidden(&self) -> bool {
-        self.hidden.load(Ordering::SeqCst)
+        self.hidden.load(Ordering::SeqCst) != 0
     }
 
-    /// Returns the previous value
-    pub fn set_hidden(&self, hidden: bool) -> bool {
-        self.hidden.swap(hidden, Ordering::SeqCst)
+    pub fn is_hidden(&self, kind: OverlayType) -> bool {
+        self.hidden.load(Ordering::SeqCst) & overlay_bit(kind) != 0
+    }
+
+    /// Whether that changed anything
+    pub fn set_hidden(&self, kinds: impl IntoIterator<Item = OverlayType>) -> bool {
+        let mask = overlay_mask(kinds);
+        self.hidden.swap(mask, Ordering::SeqCst) != mask
+    }
+
+    /// Counts from the first call when there was no combat yet
+    pub fn time_out_of_combat(&self, in_combat: bool) -> Duration {
+        let mut since = self.out_of_combat_since.locked();
+        if in_combat {
+            *since = None;
+            return Duration::ZERO;
+        }
+        since.get_or_insert_with(Instant::now).elapsed()
     }
 
     pub fn is_in_conversation(&self) -> bool {
@@ -76,6 +95,8 @@ pub struct SharedState {
     /// Fetched per boss at most once a UTC day
     pub parsely_ratings: crate::service::parsely_ratings::RatingsCache,
     pub character_store: Mutex<CharacterStore>,
+    /// Also held while the picks are saved, so two edits cannot lose one
+    pub talents: Mutex<Talents>,
     pub area_catalog: std::sync::OnceLock<Arc<baras_engine::facts::AreaCatalog>>,
     pub history_backfill_running: AtomicBool,
     /// `logs` has the whole folder and what was remembered, not just the newest log: a rescan can trust its diff
@@ -138,6 +159,7 @@ impl SharedState {
             library_meta: Mutex::new(LibraryMeta::load()),
             parsely_ratings: Default::default(),
             character_store: Mutex::new(CharacterStore::load()),
+            talents: Mutex::default(),
             area_catalog: std::sync::OnceLock::new(),
             history_backfill_running: AtomicBool::new(false),
             index_ready: AtomicBool::new(false),
@@ -171,8 +193,7 @@ impl SharedState {
     }
 
     pub fn set_active_overlays(&self, kinds: impl IntoIterator<Item = OverlayType>) {
-        let mask = kinds.into_iter().fold(0, |mask, kind| mask | overlay_bit(kind));
-        self.active_overlays.store(mask, Ordering::SeqCst);
+        self.active_overlays.store(overlay_mask(kinds), Ordering::SeqCst);
     }
 
     pub async fn is_session_not_live(&self) -> bool {
@@ -232,6 +253,7 @@ impl SharedState {
         Settings {
             alacrity_percent: config.alacrity_percent,
             latency_ms: config.latency_ms,
+            talents: self.talents.locked().clone(),
             timers: TimerPreferences::new(),
             timer_display: config.timer_display.clone(),
             boss_board: self.boss_board_enabled.load(Ordering::SeqCst),
@@ -256,6 +278,10 @@ impl SharedState {
         let session = session_lock.as_ref()?.read().await;
         Some(f(&session))
     }
+}
+
+fn overlay_mask(kinds: impl IntoIterator<Item = OverlayType>) -> u64 {
+    kinds.into_iter().fold(0, |mask, kind| mask | overlay_bit(kind))
 }
 
 fn overlay_bit(kind: OverlayType) -> u64 {

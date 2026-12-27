@@ -54,6 +54,19 @@ static ALERT_ON: Shape = Shape::Word {
     values: &["none", "on_apply", "on_expire", "countdown"],
     old: &[],
 };
+static ALERT_MOMENT: Shape = Shape::Word {
+    values: &[
+        "start",
+        "end",
+        "countdown",
+        "ready",
+        "refreshed",
+        "ended_early",
+        "stacks_reach",
+        "stacks_below",
+    ],
+    old: &[],
+};
 static TIMER_DISPLAY: Shape = Shape::Word {
     values: &["timers_a", "timers_b", "none"],
     old: &[("ability_queue", "none")],
@@ -123,12 +136,16 @@ static MITIGATION: Shape = Shape::Word {
     ],
     old: &[],
 };
-static CHARGE_DIRECTION: Shape = Shape::Word {
+static STACK_DIRECTION: Shape = Shape::Word {
     values: &["increased", "decreased", "neutral"],
     old: &[("refreshed", "neutral")],
 };
-static REFRESH_SCOPE: Shape = Shape::Word {
+static TRACKED_PER: Shape = Shape::Word {
     values: &["both", "source", "target"],
+    old: &[],
+};
+static EFFECT_CONTENT: Shape = Shape::Word {
+    values: &["all", "pve", "pvp"],
     old: &[],
 };
 static REFRESH_TRIGGER: Shape = Shape::Word {
@@ -147,6 +164,15 @@ static POSITION_OP: Shape = Shape::Word {
     values: &["gt", "gte", "lt", "lte", "between"],
     old: &[],
 };
+static DAMAGE_KIND: Shape = Shape::Word {
+    values: &["direct", "periodic"],
+    old: &[],
+};
+static ATTACK_TYPE: Shape = Shape::Word {
+    values: &["melee", "ranged", "force", "tech"],
+    old: &[],
+};
+static ATTACK_TYPES: Shape = Shape::List(&ATTACK_TYPE);
 static MITIGATIONS: Shape = Shape::List(&MITIGATION);
 static TIMER_DISPLAYS: Shape = Shape::OneOrMany(&TIMER_DISPLAY);
 static EFFECT_DISPLAYS: Shape = Shape::OneOrMany(&EFFECT_DISPLAY);
@@ -192,6 +218,8 @@ static TRIGGER: Shape = Shape::Tagged(&[
             f("source", &ENTITY_FILTER),
             f("target", &ENTITY_FILTER),
             f("mitigation", &MITIGATIONS),
+            f("damage_kind", &DAMAGE_KIND),
+            f("attack_type", &ATTACK_TYPES),
             f("position", &POSITIONS),
         ],
     ),
@@ -202,6 +230,8 @@ static TRIGGER: Shape = Shape::Tagged(&[
             f("source", &ENTITY_FILTER),
             f("target", &ENTITY_FILTER),
             f("mitigation", &MITIGATIONS),
+            f("damage_kind", &DAMAGE_KIND),
+            f("attack_type", &ATTACK_TYPES),
             f("position", &POSITIONS),
         ],
     ),
@@ -224,11 +254,20 @@ static TRIGGER: Shape = Shape::Tagged(&[
         ],
     ),
     (
-        "charges_changed",
-        &[f("effects", &LEAF), f("direction", &CHARGE_DIRECTION)],
+        "stacks_changed",
+        &[
+            f("effects", &LEAF),
+            f("direction", &STACK_DIRECTION),
+            f("source", &ENTITY_FILTER),
+            f("target", &ENTITY_FILTER),
+        ],
     ),
-    ("self_charges_changed", &[f("direction", &CHARGE_DIRECTION)]),
+    ("self_stacks_changed", &[f("direction", &STACK_DIRECTION)]),
     ("killing_blow", &[]),
+    ("cast_canceled", &[f("abilities", &LEAF)]),
+    ("target_died", &[f("effects", &LEAF)]),
+    ("while", &[]),
+    ("health_below", &[f("on", &LEAF), f("percent", &LEAF)]),
     ("resource_spent", &[f("per_amount", &LEAF)]),
     (
         "threat_modified",
@@ -258,7 +297,16 @@ static TRIGGER: Shape = Shape::Tagged(&[
     ("any_of", &[f("conditions", &TRIGGERS)]),
 ]);
 static TRIGGERS: Shape = Shape::List(&TRIGGER);
+/// (old, new)
+pub(super) const OLD_TRIGGERS: [(&str, &str); 2] = [
+    ("charges_changed", "stacks_changed"),
+    ("self_charges_changed", "self_stacks_changed"),
+];
 
+static EFFECT_HOLDER: Shape = Shape::Word {
+    values: &["player", "target", "hit_target"],
+    old: &[],
+};
 static CONDITION: Shape = Shape::Tagged(&[
     ("phase_active", &[f("phase_ids", &LEAF)]),
     (
@@ -279,6 +327,28 @@ static CONDITION: Shape = Shape::Tagged(&[
     ),
     ("entities_seen", &[f("selector", &LEAF)]),
     ("entities_dead", &[f("selector", &LEAF)]),
+    ("talent", &[f("id", &LEAF)]),
+    ("gear", &[f("id", &LEAF)]),
+    ("discipline", &[f("disciplines", &DISCIPLINES)]),
+    (
+        "effect_active",
+        &[f("effects", &LEAF), f("on", &EFFECT_HOLDER), f("only_mine", &LEAF)],
+    ),
+    (
+        "effect_stacks",
+        &[
+            f("effects", &LEAF),
+            f("on", &EFFECT_HOLDER),
+            f("only_mine", &LEAF),
+            f("operator", &OPERATOR),
+            f("value", &LEAF),
+        ],
+    ),
+    ("ability_used", &[f("abilities", &LEAF), f("within_secs", &LEAF)]),
+    (
+        "health",
+        &[f("on", &EFFECT_HOLDER), f("operator", &OPERATOR), f("percent", &LEAF)],
+    ),
     ("all_of", &[f("conditions", &CONDITIONS)]),
     ("any_of", &[f("conditions", &CONDITIONS)]),
     ("not", &[f("condition", &CONDITION)]),
@@ -553,31 +623,59 @@ pub(super) static ENCOUNTER_FILE: Shape = Shape::Table(&[f("version", &LEAF), f(
 static MODIFIER: Shape = Shape::Table(&[
     f("trigger", &TRIGGER),
     f("adjust_duration_secs", &LEAF),
+    f("add_charges", &LEAF),
+    f("per_stack", &LEAF),
     f("requires_crit", &LEAF),
     f("refill_duration", &LEAF),
-    f("icd_secs", &LEAF),
+    f("retrigger_lockout_secs", &LEAF).formerly("icd_secs"),
     f("icd_from_application", &LEAF),
     f("icd_affected_by_alacrity", &LEAF),
     f("max_duration_secs", &LEAF),
     f("cancel", &LEAF),
+    f("conditions", &CONDITIONS),
 ]);
 static MODIFIERS: Shape = Shape::List(&MODIFIER);
+
+static EFFECT_ALERT: Shape = Shape::Table(&[
+    f("on", &ALERT_MOMENT),
+    f("text", &LEAF),
+    f("stacks", &LEAF),
+    f("secs", &LEAF),
+    f("sound", &LEAF),
+    f("countdown_voice", &LEAF),
+    f("conditions", &CONDITIONS),
+    f("retrigger_lockout_secs", &LEAF),
+]);
+static EFFECT_ALERTS: Shape = Shape::List(&EFFECT_ALERT);
+
+static EFFECT_AUDIO: Shape = Shape::Table(&[
+    f("enabled", &LEAF),
+    f("file", &LEAF).deprecated("use `sound` in `alerts`"),
+    f("offset", &LEAF).deprecated("use a `countdown` in `alerts`"),
+    f("countdown_start", &LEAF).deprecated("use a `countdown` in `alerts`"),
+    f("countdown_voice", &LEAF).deprecated("use a `countdown` in `alerts`"),
+    f("alert_text", &LEAF).unread(),
+]);
 
 static EFFECTS: Shape = Shape::Items(
     "",
     &[
         f("id", &LEAF),
         f("name", &LEAF),
+        f("mirror_name", &LEAF),
         f("display_text", &LEAF),
         f("note", &LEAF),
         f("enabled", &LEAF),
         f("trigger", &TRIGGER),
+        f("conditions", &CONDITIONS),
+        f("comes_from", &LEAF),
         f("ignore_effect_removed", &LEAF).formerly("fixed_duration"),
         f("refresh_abilities", &REFRESH_ABILITIES),
         f("is_aoe_refresh", &LEAF),
         f("aoe_refresh_immediate", &LEAF),
         f("is_refreshed_on_modify", &LEAF),
-        f("default_charges", &LEAF),
+        f("default_stacks", &LEAF).formerly("default_charges"),
+        f("max_charges", &LEAF),
         f("single_instance_per_target", &LEAF),
         f("duration_secs", &LEAF),
         f("is_affected_by_alacrity", &LEAF),
@@ -594,20 +692,23 @@ static EFFECTS: Shape = Shape::Items(
         f("stack_priority", &LEAF),
         f("show_countdown", &LEAF),
         f("show_single_stack", &LEAF),
+        f("content", &EFFECT_CONTENT),
         f("disciplines", &DISCIPLINES),
         f("source_disciplines", &DISCIPLINE_FILTERS),
         f("target_disciplines", &DISCIPLINE_FILTERS),
         f("ignore_refreshes", &LEAF),
-        f("refresh_scope", &REFRESH_SCOPE),
+        f("retrigger_lockout_secs", &LEAF),
+        f("tracked_per", &TRACKED_PER).formerly("refresh_scope"),
         f("persist_past_death", &LEAF),
         f("track_outside_combat", &LEAF),
         f("on_apply_trigger_timer", &LEAF).unread(),
         f("on_expire_trigger_timer", &LEAF).unread(),
         f("is_alert", &LEAF),
-        f("alert_text", &LEAF),
-        f("alert_on", &ALERT_ON),
-        f("alert_countdown_secs", &LEAF),
-        f("audio", &AUDIO),
+        f("alerts", &EFFECT_ALERTS),
+        f("alert_text", &LEAF).deprecated("use `alerts`"),
+        f("alert_on", &ALERT_ON).deprecated("use `alerts`"),
+        f("alert_countdown_secs", &LEAF).deprecated("use `alerts`"),
+        f("audio", &EFFECT_AUDIO),
         f("modifiers", &MODIFIERS),
         f("reset", &LEAF),
     ],

@@ -1,3 +1,5 @@
+use hashbrown::HashSet;
+
 use super::loader::{ANY_AREA_ID, bosses_in_area};
 use super::{AreaIndex, DslError, Layers, LoadedBoss, OperationTimerStart, Problem, TrashCombatEnd, parse_boss_config};
 
@@ -36,11 +38,21 @@ impl From<Vec<LoadedBoss>> for AreaDefinitions {
 pub fn load_area_definitions(index: &AreaIndex, area_id: i64) -> Option<AreaDefinitions> {
     let own = index.get(&area_id);
     let entry = own.or_else(|| index.get(&ANY_AREA_ID))?;
-    let layers = Layers::read(entry.all_files());
+    let mut layers = Layers::default();
+    // A mistake is of the first file the area has it with
+    let mut said = HashSet::new();
+    for file in entry.all_files() {
+        layers.add_file(file);
+        for problem in layers.bosses.iter().flat_map(|boss| LoadedBoss::mistakes(boss, file)) {
+            if said.insert((problem.item.clone(), problem.message.clone())) {
+                problem.log();
+            }
+        }
+    }
     layers.problems.iter().for_each(Problem::log);
     let area = layers.area.filter(|_| own.is_some()).unwrap_or_default();
     Some(AreaDefinitions {
-        bosses: LoadedBoss::for_file(layers.bosses, entry.path()),
+        bosses: LoadedBoss::checked(layers.bosses, entry.path()),
         timer_start: area.timer_start,
         combat_end: area.combat_end,
     })

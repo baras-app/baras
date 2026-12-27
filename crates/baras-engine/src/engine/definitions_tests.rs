@@ -133,7 +133,7 @@ fn an_effects_file_changes_only_the_fields_it_names() {
     let (bundled, user) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     write(bundled.path(), "hots.toml", &full("probe"));
     let own = format!(
-        "version = 2\n[[effect]]\nid = \"probe\"\ncolor = [1, 2, 3, 255]\n[[effect]]\nid = \"porbe\"\nenabled = false\n{}",
+        "version = 3\n[[effect]]\nid = \"probe\"\ncolor = [1, 2, 3, 255]\n[[effect]]\nid = \"porbe\"\nenabled = false\n{}",
         full("own")
     );
     write(user.path(), "effects.toml", &own);

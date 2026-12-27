@@ -1,0 +1,88 @@
+# Relic procs, any class. All entries ship disabled; users opt in from the effect editor.
+
+version = 1
+
+# ─── Procs ─────────────────────────────────────────────────────────────────
+
+[[effect]]
+id = "relic_mastery_surge"
+name = "Mastery Surge"
+enabled = false
+trigger = { type = "effect_applied", effects = [4626719159877632], source = "local_player", target = "any" }
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 4626719159877632
+display_targets = ["effects_a"]
+
+[[effect]]
+id = "relic_power_surge"
+name = "Power Surge"
+enabled = false
+trigger = { type = "effect_applied", effects = [4625731317399552], source = "local_player", target = "any" }
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [235, 64, 52, 255]
+icon_ability_id = 4625731317399552
+display_targets = ["effects_a"]
+
+[[effect]]
+id = "relic_critical_surge"
+name = "Critical Surge"
+enabled = false
+trigger = { type = "effect_applied", effects = [4626341202755584], source = "local_player", target = "any" }
+duration_secs = 6.0
+is_affected_by_alacrity = false
+color = [3, 207, 252, 255]
+icon_ability_id = 4626341202755584
+display_targets = ["effects_a"]
+
+# ─── Lockouts ──────────────────────────────────────────────────────────────
+
+[[effect]]
+id = "relic_mastery_surge_lockout"
+name = "Mastery Surge Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4626719159877632], source = "local_player", target = "any" }
+ignore_refreshes = true
+tracked_per = "source"
+duration_secs = 20.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+icon_ability_id = 4626719159877632
+display_targets = ["cooldowns"]
+
+[[effect]]
+id = "relic_power_surge_lockout"
+name = "Power Surge Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4625731317399552], source = "local_player", target = "any" }
+ignore_refreshes = true
+tracked_per = "source"
+duration_secs = 20.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [235, 64, 52, 255]
+icon_ability_id = 4625731317399552
+display_targets = ["cooldowns"]
+
+[[effect]]
+id = "relic_critical_surge_lockout"
+name = "Critical Surge Lockout"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4626341202755584], source = "local_player", target = "any" }
+ignore_refreshes = true
+tracked_per = "source"
+duration_secs = 20.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [3, 207, 252, 255]
+icon_ability_id = 4626341202755584
+display_targets = ["cooldowns"]

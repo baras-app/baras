@@ -20,11 +20,19 @@ impl LoadedBoss {
         Self::from_file(def, Path::new(""))
     }
 
-    fn from_file(mut def: BossEncounterDefinition, file: &Path) -> Self {
-        validate_boss(&def, file)
-            .iter()
-            .filter(|p| p.level == Level::Error || p.code == "never-fires")
-            .for_each(Problem::log);
+    fn from_file(def: BossEncounterDefinition, file: &Path) -> Self {
+        Self::mistakes(&def, file).iter().for_each(Problem::log);
+        Self::unchecked(def)
+    }
+
+    /// What the log says of a boss when it loads
+    pub(crate) fn mistakes(def: &BossEncounterDefinition, file: &Path) -> Vec<Problem> {
+        let mut problems = validate_boss(def, file);
+        problems.retain(|p| p.level == Level::Error || p.code == "never-fires");
+        problems
+    }
+
+    fn unchecked(mut def: BossEncounterDefinition) -> Self {
         fold_old_conditions(&mut def);
         Self {
             all_npc_ids: def.all_entity_ids().collect(),
@@ -39,10 +47,18 @@ impl LoadedBoss {
     }
 
     pub fn for_file(bosses: Vec<BossEncounterDefinition>, file_path: &Path) -> Vec<Self> {
+        for def in &bosses {
+            Self::mistakes(def, file_path).iter().for_each(Problem::log);
+        }
+        Self::checked(bosses, file_path)
+    }
+
+    /// For bosses whose mistakes are said already
+    pub(crate) fn checked(bosses: Vec<BossEncounterDefinition>, file_path: &Path) -> Vec<Self> {
         let model_path = Some(model_path_for(file_path)).filter(|p| definition_exists(p));
         bosses
             .into_iter()
-            .map(|def| Self::from_file(def, file_path).with_model_path(model_path.clone()))
+            .map(|def| Self::unchecked(def).with_model_path(model_path.clone()))
             .collect()
     }
 

@@ -1,0 +1,194 @@
+version = 3
+
+[[effect]]
+id = "recklessness_buff"
+name = "Recklessness"
+mirror_name = "Force Potency"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [975399957823488, 975399957823820, 975399957823822, 975399957823824, 3428015262400512, 4483576489836821, 4543959435051280], source = "local_player", target = "any" }
+show_single_stack = true
+duration_secs = 20.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+display_targets = ["effects_a"]
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+
+[[effect]]
+id = "recklessness_cd"
+name = "Recklessness Cooldown"
+mirror_name = "Force Potency Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [975399957823488, 975399957823820, 975399957823822, 975399957823824, 3428015262400512], source = "local_player", target = "any" }
+duration_secs = 90.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [230, 180, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+modifiers = [
+  { adjust_duration_secs = -15.0, conditions = [{ type = "gear", id = "dynamic_force" }] },
+  { adjust_duration_secs = -2.0, retrigger_lockout_secs = 3.0, trigger = { type = "damage_dealt", abilities = [808424514256896, 813226287693824] }, conditions = [{ type = "talent", id = "creeping_end" }] },
+  { adjust_duration_secs = -2.0, requires_crit = true, trigger = { type = "damage_dealt", abilities = [808424514256896, 813226287693824, 808235535695872, 964675424485376, 4035839034130700, 4036075257331980, 4278105254395904, 5014468807360512, 5015606973693952] }, conditions = [{ type = "discipline", disciplines = ["Hatred", "Serenity"] }] },
+  { adjust_duration_secs = -5.0, trigger = { type = "damage_dealt", abilities = [808433104191488, 2157001295527936] }, conditions = [{ type = "talent", id = "death_focus" }] },
+  { adjust_duration_secs = -5.0, trigger = { type = "damage_dealt", abilities = [975584641417216, 980042817470464] }, conditions = [{ type = "talent", id = "reckless_voltage" }] },
+  { adjust_duration_secs = -60.0, retrigger_lockout_secs = 5.0, trigger = { type = "any_of", conditions = [{ type = "ability_cast", abilities = [2271329029980160, 2271329029980518, 2271612497821696, 2271612497822035] }, { type = "combat_end" }] }, conditions = [{ type = "discipline", disciplines = ["Deception", "Infiltration"] }] },
+  { adjust_duration_secs = -2.0, trigger = { type = "stacks_changed", effects = [975760735076352, 980828796485632], direction = "decreased" }, conditions = [{ type = "talent", id = "twilight_ward" }] },
+]
+
+[[effect]]
+id = "reckless_shadow"
+name = "Reckless Shadow"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4258614692806916], source = "local_player", target = "any" }
+comes_from = ["chant_of_regeneration"]
+duration_secs = 5.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 4258614692806916
+display_targets = ["effects_a"]
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+
+[[effect]]
+id = "force_speed_cd"
+name = "Force Speed Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [808257010532352, 812762431225856], source = "local_player", target = "any" }
+duration_secs = 20.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+modifiers = [
+  { adjust_duration_secs = -7.0, conditions = [{ type = "talent", id = "avoidance" }] },
+  { adjust_duration_secs = -5.0, conditions = [{ type = "talent", id = "surging_speed" }] },
+  { adjust_duration_secs = -3.0, retrigger_lockout_secs = 5.0, trigger = { type = "damage_dealt", abilities = [808192586022912, 808424514256896, 3400617666019619, 812861215473664, 813226287693824, 3347334301745428] }, conditions = [{ type = "talent", id = "critical_movement" }] },
+  { cancel = true, trigger = { type = "effect_removed", effects = [3120899330932736, 3120895035965440] }, conditions = [{ type = "talent", id = "surging_speed" }] },
+]
+
+[[effect]]
+id = "gathering_storm"
+name = "Gathering Storm"
+enabled = false
+trigger = { type = "effect_applied", effects = [4511721410527492], source = "local_player", target = "any" }
+comes_from = ["gathering_storm"]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 4511721410527492
+display_targets = ["effects_a"]
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+
+[[effect]]
+id = "unbreakable_will_cd"
+name = "Unbreakable Will Cooldown"
+mirror_name = "Force of Will Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [808330024976384, 812740956389376], source = "local_player", target = "any" }
+duration_secs = 120.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+modifiers = [
+  { adjust_duration_secs = -45.0, conditions = [{ type = "talent", id = "avoidance" }] },
+]
+
+[[effect]]
+id = "jolt_cd"
+name = "Jolt Cooldown"
+mirror_name = "Mind Snap Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [875060931854336, 875086701658112], source = "local_player", target = "any" }
+duration_secs = 18.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+modifiers = [
+  { adjust_duration_secs = -3.0, conditions = [{ type = "talent", id = "avoidance" }] },
+]
+
+[[effect]]
+id = "electrocute_cd"
+name = "Electrocute Cooldown"
+mirror_name = "Force Stun Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [808244125630464, 1679250608357376], source = "local_player", target = "any" }
+duration_secs = 60.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+modifiers = [
+  { adjust_duration_secs = -10.0, conditions = [{ type = "talent", id = "torturous_tactics" }] },
+]
+
+[[effect]]
+id = "whirlwind_cd"
+name = "Whirlwind Cooldown"
+mirror_name = "Force Lift Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [808334319943680, 3488187754217472, 3488187754217846], source = "local_player", target = "any" }
+comes_from = ["whirlwind"]
+duration_secs = 62.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+modifiers = [
+  { cancel = true, trigger = { type = "cast_canceled", abilities = [808334319943680, 3488187754217472, 3488187754217846] } },
+]
+
+[[effect]]
+id = "overload_cd"
+name = "Overload Cooldown"
+mirror_name = "Force Wave Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [808282780336128, 3414095273394176], source = "local_player", target = "any" }
+duration_secs = 20.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Balance", "Corruption", "Darkness", "Deception", "Hatred", "Infiltration", "KineticCombat", "Lightning", "Madness", "Seer", "Serenity", "Telekinetics"]
+
+[[effect]]
+id = "death_field_cd"
+name = "Death Field Cooldown"
+mirror_name = "Force in Balance Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [808433104191488, 2157001295527936], source = "local_player", target = "any" }
+duration_secs = 15.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Balance", "Hatred", "Madness", "Serenity"]
+modifiers = [
+  { add_charges = 1, conditions = [{ type = "talent", id = "deadly_field" }] },
+  { cancel = true, trigger = { type = "killing_blow" }, conditions = [{ type = "talent", id = "deadly_field" }] },
+  { cancel = true, trigger = { type = "ability_cast", abilities = [975399957823488, 975399957823820, 975399957823822, 975399957823824, 3428015262400512] }, conditions = [{ type = "talent", id = "deadly_field" }] },
+]

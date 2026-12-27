@@ -2,100 +2,65 @@
 # Effect IDs sourced from ORBS
 # These are debuffs applied to enemies, shown in a separate DOT overlay
 
-version = 1
+version = 3
 
 [[effect]]
 id = "affliction"
 name = "Affliction"
-display_target = "dot_tracker"
+mirror_name = "Weaken Mind"
+display_targets = ["dot_tracker"]
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   808192586022912,
-], source = "local_player", target = "any" }
-refresh_abilities = [{ ability = 808192586022912, on_first_damage = true }]
-duration_secs = 18.0
-is_affected_by_alacrity = true
-disciplines = ["Corruption", "Madness"]
-color = [62, 173, 28, 255]
-
-[[effect]]
-id = "weaken_mind"
-name = "Weaken Mind"
-display_target = "dot_tracker"
-track_outside_combat = false
-disciplines = ["Balance", "Seer"]
-trigger = { type = "effect_applied", effects = [
   812861215473664,
 ], source = "local_player", target = "any" }
-refresh_abilities = [{ ability = 812861215473664, on_first_damage = true }]
+refresh_abilities = [
+  { ability = 808192586022912, on_first_damage = true },
+  { ability = 812861215473664, on_first_damage = true },
+]
 duration_secs = 18.0
 is_affected_by_alacrity = true
-color = [153, 143, 121, 255]
+disciplines = ["Balance", "Corruption", "Madness", "Seer"]
+color = [62, 173, 28, 255]
 
 [[effect]]
 id = "creeping_terror"
 name = "Creeping Terror"
-display_target = "dot_tracker"
+mirror_name = "Sever Force"
+display_targets = ["dot_tracker"]
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   808424514256896,
+  813226287693824,
 ], source = "local_player", target = "any_except_local" }
-refresh_abilities = [{ ability = 808424514256896, on_first_damage = true }]
+disciplines = ["Balance", "Hatred", "Madness", "Serenity"]
+refresh_abilities = [
+  { ability = 808424514256896, on_first_damage = true },
+  { ability = 813226287693824, on_first_damage = true },
+]
 duration_secs = 18.0
 is_affected_by_alacrity = true
 color = [145, 66, 9, 255]
 
 [[effect]]
-id = "sever_force"
-name = "Sever Force"
-display_target = "dot_tracker"
-track_outside_combat = false
-trigger = { type = "effect_applied", effects = [
-  813226287693824,
-], source = "local_player", target = "any_except_local" }
-refresh_abilities = [{ ability = 813226287693824, on_first_damage = true }]
-duration_secs = 18.0
-is_affected_by_alacrity = true
-color = [64, 145, 76, 255]
-
-[[effect]]
-id = "force_breach"
-name = "Force Breach"
-display_target = "dot_tracker"
-track_outside_combat = false
-trigger = { type = "effect_applied", effects = [
-  964675424485376,
-], source = "local_player", target = "any" }
-refresh_abilities = [{ ability = 964675424485376, on_first_damage = true }]
-duration_secs = 18.0
-is_affected_by_alacrity = true
-color = [184, 79, 15, 255]
-
-
-[[effect]]
-id = "vital_shot"
-name = "Vital Shot (Dirty Fighting)"
-display_text = "Vital Shot"
-display_target = "dot_tracker"
-track_outside_combat = false
-trigger = { type = "effect_applied", effects = [
-  2115340112756736,
-], source = "local_player", target = "any" }
-refresh_abilities = [{ ability = 2115340112756736, on_first_damage = true }]
-disciplines = ["DirtyFighting"]
-duration_secs = 24.0
-is_affected_by_alacrity = true
-color = [64, 64, 145, 255]
-
-[[effect]]
 id = "corrosive_grenade_op"
-name = "Corrosive Grenade (Op)"
-display_target = "dot_tracker"
+name = "Corrosive Grenade"
+mirror_name = "Shrap Bomb"
+display_targets = ["dot_tracker"]
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
+  1703989619982336,
   1703989619982930,
+  807698664783872,
+  807698664784339,
 ], source = "local_player", target = "any" }
-refresh_abilities = [{ ability = 1703989619982930, on_first_damage = true }]
+disciplines = ["Lethality", "Ruffian"]
+refresh_abilities = [
+  { ability = 1703989619982336, on_first_damage = true },
+  { ability = 1703989619982930, on_first_damage = true },
+  { ability = 807698664783872, on_first_damage = true },
+  { ability = 807698664784339, on_first_damage = true },
+]
 is_aoe_refresh = true
 duration_secs = 24.0
 is_affected_by_alacrity = true
@@ -103,125 +68,70 @@ color = [32, 173, 7, 255]
 
 [[effect]]
 id = "corrosive_grenade_snipe"
-name = "Corrosive Grenade (Sniper)"
-display_target = "dot_tracker"
+name = "Corrosive Grenade"
+mirror_name = "Shrap Bomb"
+display_targets = ["dot_tracker"]
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
+  1703989619982336,
   1703989619982932,
+  807698664783872,
+  807698664784337,
 ], source = "local_player", target = "any" }
-refresh_abilities = [{ ability = 1703989619982932, on_first_damage = true }]
+disciplines = ["DirtyFighting", "Virulence"]
+refresh_abilities = [
+  { ability = 1703989619982336, on_first_damage = true },
+  { ability = 1703989619982932, on_first_damage = true },
+  { ability = 807698664783872, on_first_damage = true },
+  { ability = 807698664784337, on_first_damage = true },
+]
 is_aoe_refresh = true
 duration_secs = 24.0
 is_affected_by_alacrity = true
 color = [32, 173, 7, 255]
 
 [[effect]]
-id = "shrap_bomb_gs"
-name = "Shrap Bomb (Gunslinger)"
-display_target = "dot_tracker"
-track_outside_combat = false
-trigger = { type = "effect_applied", effects = [
-  807698664784337,
-], source = "local_player", target = "any" }
-refresh_abilities = [{ ability = 807698664784337, on_first_damage = true }]
-is_aoe_refresh = true
-duration_secs = 24.0
-is_affected_by_alacrity = true
-color = [148, 114, 34, 255]
-
-[[effect]]
-id = "shrap_bomb_ruffian"
-name = "Shrap Bomb (Ruffian)"
-display_target = "dot_tracker"
-track_outside_combat = false
-trigger = { type = "effect_applied", effects = [
-  807698664784339,
-], source = "local_player", target = "any" }
-refresh_abilities = [{ ability = 807698664784339, on_first_damage = true }]
-is_aoe_refresh = true
-duration_secs = 24.0
-is_affected_by_alacrity = true
-color = [148, 114, 34, 255]
-
-[[effect]]
 id = "scorch"
 name = "Scorch"
-display_target = "dot_tracker"
+mirror_name = "Plasmatize"
+display_targets = ["dot_tracker"]
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   3384812186370048,
+  3391666954174464,
 ], source = "local_player", target = "any" }
-refresh_abilities = [{ ability = 3384812186370048, on_first_damage = true }]
+disciplines = ["Pyrotech", "Plasmatech"]
+refresh_abilities = [
+  { ability = 3384812186370048, on_first_damage = true },
+  { ability = 3391666954174464, on_first_damage = true },
+]
 duration_secs = 30.0
 is_affected_by_alacrity = true
 color = [173, 46, 3, 255]
 
 [[effect]]
-id = "plasmatize"
-name = "Plasmatize"
-display_target = "dot_tracker"
-track_outside_combat = false
-trigger = { type = "effect_applied", effects = [
-  3391666954174464,
-], source = "local_player", target = "any" }
-refresh_abilities = [{ ability = 3391666954174464, on_first_damage = true }]
-duration_secs = 30.0
-is_affected_by_alacrity = true
-color = [173, 3, 171, 255]
-
-[[effect]]
-id = "incendiary_missile"
-name = "Incendiary Missile"
-enabled = false
-display_target = "dot_tracker"
-track_outside_combat = false
-trigger = { type = "effect_applied", effects = [
-  2027022700249344,
-], source = "local_player", target = "any" }
-refresh_abilities = [{ ability = 2027022700249088, on_first_damage = true }]
-duration_secs = 15.0
-is_affected_by_alacrity = true
-color = [204, 145, 37, 255]
-
-[[effect]]
-id = "serrated_bolt"
-name = "Serrated Bolt"
-enabled = false
-display_target = "dot_tracker"
-track_outside_combat = false
-trigger = { type = "effect_applied", effects = [
-  3418278571540736,
-  3394707791020290,
-], source = "local_player", target = "any" }
-refresh_abilities = [
-  { ability = 3418278571540480, on_first_damage = true },
-  { ability = 3394707791020032, on_first_damage = true },
-]
-duration_secs = 15.0
-is_affected_by_alacrity = true
-color = [144, 80, 204, 255]
-
-[[effect]]
 id = "incendiary_missile_continuous_fire"
-name = "Incendiary Missile (Continuous Fire)"
-display_text = "Incendiary Missile"
-display_target = "dot_tracker"
+name = "Incendiary Missile"
+mirror_name = "Incendiary Round"
+display_text = "{ability}"
+display_targets = ["dot_tracker"]
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   2027022700249344,
   3391477975613734,
 ], source = "local_player", target = "any" }
+disciplines = ["Pyrotech", "Plasmatech", "InnovativeOrdnance", "AssaultSpecialist"]
 refresh_abilities = [
   { ability = 2027022700249088, on_first_damage = true },
   { ability = 3391477975613440, on_first_damage = true },
 ]
 modifiers = [
-  { refill_duration = true, icd_secs = 2.5, icd_affected_by_alacrity = true, trigger = { type = "damage_taken", abilities = [
+  { refill_duration = true, retrigger_lockout_secs = 2.5, icd_affected_by_alacrity = true, trigger = { type = "damage_dealt", abilities = [
     814201245270016,
     2296252725198848,
     2292571938226176,
     801294868545536,
-  ] } },
+  ] }, conditions = [{ type = "gear", id = "continuous_fire" }] },
 ]
 duration_secs = 15.0
 is_affected_by_alacrity = true
@@ -229,92 +139,39 @@ color = [204, 145, 37, 255]
 
 [[effect]]
 id = "serrated_bolt_continuous_fire"
-name = "Serrated Bolt (Continuous Fire)"
-display_text = "Serrated Bolt"
-display_target = "dot_tracker"
+name = "Serrated Shot"
+mirror_name = "Serrated Bolt"
+display_targets = ["dot_tracker"]
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   3418278571540736,
   3394707791020290,
 ], source = "local_player", target = "any" }
+disciplines = ["InnovativeOrdnance", "AssaultSpecialist"]
 refresh_abilities = [
   { ability = 3418278571540480, on_first_damage = true },
   { ability = 3394707791020032, on_first_damage = true },
 ]
 modifiers = [
-  { refill_duration = true, icd_secs = 2.5, icd_affected_by_alacrity = true, trigger = { type = "damage_taken", abilities = [
+  { refill_duration = true, retrigger_lockout_secs = 2.5, icd_affected_by_alacrity = true, trigger = { type = "damage_dealt", abilities = [
     814201245270016,
     2296252725198848,
     2292571938226176,
     801294868545536,
-  ] } },
+  ] }, conditions = [{ type = "gear", id = "continuous_fire" }] },
 ]
 duration_secs = 15.0
 is_affected_by_alacrity = true
 color = [144, 80, 204, 255]
-
-[[effect]]
-id = "marked"
-name = "Marked"
-display_target = "dot_tracker"
-track_outside_combat = false
-trigger = { type = "effect_applied", effects = [
-  3418278571540762,
-], source = "local_player", target = "any" }
-refresh_abilities = [{ ability = 3418278571540480, on_first_damage = true }]
-duration_secs = 45.0
-is_affected_by_alacrity = true
-color = [144, 80, 204, 255]
-
-[[effect]]
-id = "incendiary_round"
-name = "Incendiary Round"
-display_target = "dot_tracker"
-track_outside_combat = false
-trigger = { type = "effect_applied", effects = [
-  3391477975613734,
-], source = "local_player", target = "any" }
-refresh_abilities = [{ ability = 3391477975613440, on_first_damage = true }]
-duration_secs = 15.0
-is_affected_by_alacrity = true
-color = [173, 72, 14, 255]
-
-[[effect]]
-id = "plasma_brand"
-name = "Plasma Brand"
-display_target = "dot_tracker"
-track_outside_combat = false
-trigger = { type = "effect_applied", effects = [
-  3429368177099009,
-], source = "local_player", target = "any" }
-icon_ability_id = 3429368177098752
-refresh_abilities = [
-  { ability = 3429368177098752, on_first_damage = true },
-  { ability = 3903584106184704, on_first_damage = true },
-]
-duration_secs = 12.0
-is_affected_by_alacrity = true
-color = [8, 157, 194, 255]
-
-[[effect]]
-id = "burning_purpose"
-name = "Burning Purpose"
-display_target = "dot_tracker"
-track_outside_combat = false
-trigger = { type = "effect_applied", effects = [
-  3429814853697796,
-], source = "local_player", target = "any" }
-refresh_abilities = [{ ability = 2210512293068800, on_first_damage = true }]
-duration_secs = 6.0
-is_affected_by_alacrity = true
-color = [194, 70, 8, 255]
 
 [[effect]]
 id = "draining_scream"
 name = "Draining Scream"
+mirror_name = "Burning Blade"
+disciplines = ["Vengeance", "Vigilance"]
 refresh_abilities = [
   { ability = 998270658674688, on_first_damage = true },
-  { ability = 1261367470325760, on_first_damage = true },
+  { ability = 1191698805817344, on_first_damage = true },
 ]
 duration_secs = 6.0
 is_affected_by_alacrity = true
@@ -322,57 +179,31 @@ color = [153, 27, 2, 255]
 display_targets = ["dot_tracker"]
 icon_ability_id = 998270658674688
 track_outside_combat = false
+modifiers = [
+  { refill_duration = true, retrigger_lockout_secs = 1.2, trigger = { type = "damage_dealt", abilities = [1261367470325760, 3903584106184704] }, conditions = [{ type = "gear", id = "hemophilic_slash" }] },
+]
 
 [effect.trigger]
 type = "effect_applied"
-effects = [807857578574081]
+effects = [807857578574081, 1280638988583168]
 source = "local_player"
 target = "any"
 
 [[effect]]
-id = "burning_blade"
-name = "Burning Blade"
-display_target = "dot_tracker"
-track_outside_combat = false
-trigger = { type = "effect_applied", effects = [
-  1280638988583168,
-], source = "local_player", target = "any" }
-refresh_abilities = [
-  { ability = 1191698805817344, on_first_damage = true },
-  { ability = 3903584106184704 },
-]
-icon_ability_id = 1191698805817344
-duration_secs = 6.0
-is_affected_by_alacrity = true
-color = [196, 148, 14, 255]
-
-[[effect]]
-id = "burning_slash"
-name = "Burning Overhead Slash"
-display_target = "dot_tracker"
-track_outside_combat = false
-trigger = { type = "effect_applied", effects = [
-  3429814853697536,
-], source = "local_player", target = "any" }
-refresh_abilities = [
-  { ability = 2210512293068800, on_first_damage = true },
-  { ability = 3903584106184704 },
-]
-icon_ability_id = 2210512293068800
-duration_secs = 6.0
-is_affected_by_alacrity = true
-color = [196, 148, 14, 255]
-
-
-[[effect]]
 id = "discharge"
 name = "Discharge"
-display_target = "dot_tracker"
+mirror_name = "Force Breach"
+display_targets = ["dot_tracker"]
 track_outside_combat = false
 trigger = { type = "effect_applied", effects = [
   808235535695872,
+  964675424485376,
 ], source = "local_player", target = "any" }
-refresh_abilities = [{ ability = 808235535695872, on_first_damage = true }]
+disciplines = ["Hatred", "Serenity"]
+refresh_abilities = [
+  { ability = 808235535695872, on_first_damage = true },
+  { ability = 964675424485376, on_first_damage = true },
+]
 duration_secs = 18.0
 is_affected_by_alacrity = true
 color = [126, 14, 196, 255]
@@ -380,6 +211,7 @@ color = [126, 14, 196, 255]
 [[effect]]
 id = "force_rend"
 name = "Force Rend"
+mirror_name = "Force Melt"
 duration_secs = 9.0
 is_affected_by_alacrity = true
 color = [123, 61, 240, 255]
@@ -395,6 +227,7 @@ target = "boss"
 [[effect]]
 id = "rupture"
 name = "Rupture"
+mirror_name = "Cauterize"
 refresh_abilities = [
   { ability = 3066602354376704, on_first_damage = true },
   { ability = 807827513802752, on_first_damage = true },
@@ -422,6 +255,7 @@ target = "boss"
 [[effect]]
 id = "deadly_saber"
 name = "Deadly Saber"
+mirror_name = "Overload Saber"
 is_refreshed_on_modify = true
 duration_secs = 6.0
 is_affected_by_alacrity = true
@@ -437,7 +271,8 @@ target = "boss"
 
 [[effect]]
 id = "burning_arsenal"
-name = "Burning (Arsenal)"
+name = "Burning"
+disciplines = ["Arsenal", "Gunnery"]
 duration_secs = 15.0
 is_affected_by_alacrity = true
 color = [80, 200, 80, 255]
@@ -446,104 +281,75 @@ track_outside_combat = false
 
 [effect.trigger]
 type = "effect_applied"
-effects = [4322399252119847]
+effects = [4322399252119847, 4322399252119861, 5046955939987724, 5047479925997836, 5047479925997842]
 source = "local_player"
 target = "any"
 
 [[effect]]
 id = "corrosive_dart_marksman"
-name = "Corrosive Dart Marksman"
+name = "Corrosive Dart"
+mirror_name = "Vital Shot"
 refresh_abilities = [
   { ability = 3394699201085440, trigger = "damage" },
-  { ability = 3465720780292096, on_first_damage = true },
-  { ability = 2300994369093632, trigger = "damage" },
-]
-duration_secs = 18.0
-is_affected_by_alacrity = true
-color = [80, 200, 80, 255]
-display_targets = ["dot_tracker"]
-disciplines = ["Marksmanship"]
-track_outside_combat = false
-
-[effect.trigger]
-type = "effect_applied"
-effects = [3465720780292096]
-source = "local_player"
-target = "any"
-
-[[effect]]
-id = "vital_shot_sharpshooter"
-name = "Vital Shot (Sharpshooter)"
-refresh_abilities = [
-  { ability = 2115340112756736, on_first_damage = true },
   { ability = 3404435891945472, trigger = "damage" },
-  { ability = 807157498904848, trigger = "damage" },
+  { ability = 3465720780292096, on_first_damage = true },
+  { ability = 2115340112756736, on_first_damage = true },
+  { ability = 2300994369093632, trigger = "damage" },
+  { ability = 2301861952487424, trigger = "damage" },
 ]
 duration_secs = 18.0
 is_affected_by_alacrity = true
 color = [80, 200, 80, 255]
 display_targets = ["dot_tracker"]
-disciplines = ["Sharpshooter"]
+disciplines = ["Marksmanship", "Sharpshooter"]
 track_outside_combat = false
 
 [effect.trigger]
 type = "effect_applied"
-effects = [2115340112756736]
+effects = [3465720780292096, 2115340112756736]
 source = "local_player"
 target = "any"
-
 
 [[effect]]
 id = "corrosive_dart"
-name = "Corrosive Dart Viru"
-display_text = "Corrosive Dart"
-refresh_abilities = [{ ability = 3465720780292096, on_first_damage = true }]
+name = "Corrosive Dart"
+mirror_name = "Vital Shot"
+refresh_abilities = [
+  { ability = 3465720780292096, on_first_damage = true },
+  { ability = 2115340112756736, on_first_damage = true },
+]
 duration_secs = 24.0
 is_affected_by_alacrity = true
 color = [145, 64, 98, 255]
 display_targets = ["dot_tracker"]
-disciplines = ["Virulence"]
+disciplines = ["DirtyFighting", "Virulence"]
 track_outside_combat = false
 
 [effect.trigger]
 type = "effect_applied"
-effects = [3465720780292096]
+effects = [3465720780292096, 2115340112756736]
 source = "local_player"
 target = "any"
 
-
-[[effect]]
-id = "vital_shot_sabo"
-name = "Vital Shot Sabo"
-display_text = "Vital Shot"
-refresh_abilities = [{ ability = 2115340112756736, on_first_damage = true }]
-duration_secs = 18.0
-is_affected_by_alacrity = true
-color = [80, 200, 80, 255]
-display_targets = ["dot_tracker"]
-disciplines = ["Saboteur"]
-track_outside_combat = false
-
-[effect.trigger]
-type = "effect_applied"
-effects = [2115340112756736]
-source = "local_player"
-target = "any"
 
 [[effect]]
 id = "corrosive_dart_engi"
-name = "Corrosive Dart Engi"
-refresh_abilities = [{ ability = 3465720780292096, on_first_damage = true }]
+name = "Corrosive Dart"
+mirror_name = "Vital Shot"
+refresh_abilities = [
+  { ability = 3465720780292096, on_first_damage = true },
+  { ability = 2115340112756736, on_first_damage = true },
+]
 duration_secs = 18.0
 is_affected_by_alacrity = true
 color = [80, 200, 80, 255]
 display_targets = ["dot_tracker"]
-disciplines = ["Engineering"]
+disciplines = ["Engineering", "Saboteur"]
 track_outside_combat = false
 
 [effect.trigger]
 type = "effect_applied"
-effects = [3465720780292096]
+effects = [3465720780292096, 2115340112756736]
 source = "local_player"
 target = "any"
 
@@ -551,26 +357,12 @@ target = "any"
 [[effect]]
 id = "interrogation_probe"
 name = "Interrogation Probe"
+mirror_name = "Shock Charge"
+disciplines = ["Engineering", "Saboteur"]
 refresh_abilities = [
   { ability = 879630777057280, on_first_damage = false },
-  { ability = 2299572734918656, trigger = "damage" },
-]
-duration_secs = 18.0
-is_affected_by_alacrity = true
-color = [80, 200, 80, 255]
-display_targets = ["dot_tracker"]
-
-[effect.trigger]
-type = "effect_applied"
-effects = [879630777057280]
-source = "local_player"
-target = "any"
-
-[[effect]]
-id = "shock_charge"
-name = "Shock Charge"
-refresh_abilities = [
   { ability = 1957100632670208, on_first_damage = false },
+  { ability = 2299572734918656, trigger = "damage" },
   { ability = 807264873086976, trigger = "damage" },
 ]
 duration_secs = 18.0
@@ -580,45 +372,36 @@ display_targets = ["dot_tracker"]
 
 [effect.trigger]
 type = "effect_applied"
-effects = [1957100632670208]
+effects = [879630777057280, 1957100632670208]
 source = "local_player"
 target = "any"
-
 
 [[effect]]
 id = "plasma_probe"
 name = "Plasma Probe"
-refresh_abilities = [{ ability = 993073748246528, on_first_damage = false }]
-refresh_scope = "source"
+mirror_name = "Incendiary Grenade"
+disciplines = ["Engineering", "Saboteur"]
+refresh_abilities = [
+  { ability = 993073748246528, on_first_damage = false },
+  { ability = 1159319047372800, on_first_damage = false },
+]
+tracked_per = "source"
 duration_secs = 9.0
+is_affected_by_alacrity = true
 color = [80, 200, 80, 255]
 display_targets = ["dot_tracker"]
 
 [effect.trigger]
 type = "ability_cast"
-abilities = [993073748246528]
+abilities = [993073748246528, 1159319047372800]
 source = "local_player"
 target = "any"
-
-[[effect]]
-id = "incendiary_grenade"
-name = "Incendiary Grenade"
-refresh_abilities = [{ ability = 1159319047372800, on_first_damage = false }]
-refresh_scope = "source"
-duration_secs = 9.0
-color = [80, 200, 80, 255]
-display_targets = ["dot_tracker"]
-
-[effect.trigger]
-type = "ability_cast"
-abilities = [1159319047372800]
-source = "local_player"
-target = "any"
-
 
 [[effect]]
 id = "weakening_blast"
 name = "Weakening Blast"
+mirror_name = "Hemorrhaging Blast"
+disciplines = ["DirtyFighting", "Virulence"]
 duration_secs = 10.0
 color = [80, 200, 80, 255]
 display_targets = ["dot_tracker"]
@@ -626,46 +409,40 @@ track_outside_combat = false
 
 [effect.trigger]
 type = "effect_applied"
-effects = [3440827149844480]
+effects = [3440827149844480, 3404620575539200]
 source = "local_player"
 target = "any"
-
-[[effect]]
-id = "hemmorrhaging_blast"
-name = "Hemorrhaging Blast"
-duration_secs = 10.0
-color = [80, 200, 80, 255]
-display_targets = ["dot_tracker"]
-track_outside_combat = false
-
-[effect.trigger]
-type = "effect_applied"
-effects = [3404620575539200]
-source = "local_player"
-target = "any"
-
 
 [[effect]]
 id = "corrosive_dart_op"
-name = "Corrosive Dart Lethality"
-refresh_abilities = [{ ability = 3465720780292096, on_first_damage = true }]
+name = "Corrosive Dart"
+mirror_name = "Vital Shot"
+refresh_abilities = [
+  { ability = 3465720780292096, on_first_damage = true },
+  { ability = 2115340112756736, on_first_damage = true },
+]
 duration_secs = 24.0
 is_affected_by_alacrity = true
 color = [80, 200, 80, 255]
 display_targets = ["dot_tracker"]
-disciplines = ["Lethality"]
+disciplines = ["Lethality", "Ruffian"]
 track_outside_combat = false
 
 [effect.trigger]
 type = "effect_applied"
-effects = [3465720780292096]
+effects = [3465720780292096, 2115340112756736]
 source = "local_player"
 target = "any"
 
 [[effect]]
 id = "toxic_blast"
 name = "Toxic Blast"
-refresh_abilities = [{ ability = 3440831444811776, on_first_damage = true }]
+mirror_name = "Sanguinary Shot"
+disciplines = ["Lethality", "Ruffian"]
+refresh_abilities = [
+  { ability = 3440831444811776, on_first_damage = true },
+  { ability = 3459828085161984, on_first_damage = true },
+]
 duration_secs = 10.0
 color = [80, 200, 80, 255]
 display_targets = ["dot_tracker"]
@@ -673,105 +450,66 @@ track_outside_combat = false
 
 [effect.trigger]
 type = "effect_applied"
-effects = [3440831444811776]
+effects = [3440831444811776, 3459828085161984]
 source = "local_player"
 target = "any"
 
 [[effect]]
 id = "corrosive_dart_concealment"
-name = "Corrosive Dart Concealment/Medicine"
-display_text = "Corrosive Dart"
-refresh_abilities = [{ ability = 3465720780292096, on_first_damage = true }]
+name = "Corrosive Dart"
+mirror_name = "Vital Shot"
+refresh_abilities = [
+  { ability = 3465720780292096, on_first_damage = true },
+  { ability = 2115340112756736, on_first_damage = true },
+]
 duration_secs = 18.0
 is_affected_by_alacrity = true
 color = [80, 200, 80, 255]
 display_targets = ["dot_tracker"]
-disciplines = ["Concealment", "Medicine"]
+disciplines = ["Concealment", "Medicine", "Scrapper", "Sawbones"]
 track_outside_combat = false
 
 [effect.trigger]
 type = "effect_applied"
-effects = [3465720780292096]
-source = "local_player"
-target = "any"
-
-[[effect]]
-id = "vital_shot_ruff"
-name = "Vital Shot Ruffian"
-display_text = "Vital Shot"
-refresh_abilities = [{ ability = 2115340112756736, on_first_damage = true }]
-duration_secs = 24.0
-is_affected_by_alacrity = true
-color = [80, 200, 80, 255]
-display_targets = ["dot_tracker"]
-disciplines = ["Ruffian"]
-track_outside_combat = false
-
-[effect.trigger]
-type = "effect_applied"
-effects = [2115340112756736]
-source = "local_player"
-target = "any"
-
-
-[[effect]]
-id = "vital_shot_scrapper"
-name = "Vital Shot Scrapper/Sawbones"
-display_text = "Vital Shot"
-refresh_abilities = [{ ability = 2115340112756736, on_first_damage = true }]
-duration_secs = 18.0
-is_affected_by_alacrity = true
-color = [80, 200, 80, 255]
-display_targets = ["dot_tracker"]
-disciplines = ["Scrapper", "Sawbones"]
-track_outside_combat = false
-
-[effect.trigger]
-type = "effect_applied"
-effects = [2115340112756736]
-source = "local_player"
-target = "any"
-
-[[effect]]
-id = "sanguinary_shot"
-name = "Sanginary Shot"
-refresh_abilities = [{ ability = 3459828085161984, on_first_damage = true }]
-duration_secs = 10.0
-color = [80, 200, 80, 255]
-display_targets = ["dot_tracker"]
-track_outside_combat = false
-
-[effect.trigger]
-type = "effect_applied"
-effects = [3459828085161984]
+effects = [3465720780292096, 2115340112756736]
 source = "local_player"
 target = "any"
 
 [[effect]]
 id = "bleeding_shatter"
-name = "Bleeding Shatter"
+name = "Shatter"
+mirror_name = "Plasma Brand"
+disciplines = ["Vengeance", "Vigilance"]
 refresh_abilities = [
   { ability = 1169953386397696, on_first_damage = true },
-  { ability = 1261367470325760, on_first_damage = true },
+  { ability = 3429368177098752, on_first_damage = true },
 ]
 duration_secs = 12.0
 is_affected_by_alacrity = true
 color = [80, 200, 80, 255]
 display_targets = ["dot_tracker"]
 icon_ability_id = 1169953386397696
+track_outside_combat = false
+modifiers = [
+  { refill_duration = true, retrigger_lockout_secs = 1.2, trigger = { type = "damage_dealt", abilities = [1261367470325760, 3903584106184704] }, conditions = [{ type = "gear", id = "hemophilic_slash" }] },
+]
 
 [effect.trigger]
 type = "effect_applied"
-effects = [1169953386397954]
+effects = [1169953386397954, 3429368177099009]
 source = "local_player"
 target = "any"
 
 [[effect]]
 id = "eviscerate"
 name = "Eviscerate"
+mirror_name = "Burning Purpose"
+disciplines = ["Vengeance", "Vigilance"]
 refresh_abilities = [
   { ability = 2210507998101504, on_first_damage = true },
-  { ability = 1261367470325760, on_first_damage = true },
+  { ability = 4575978416242688, on_first_damage = true },
+  { ability = 2210512293068800, on_first_damage = true },
+  { ability = 4575969826308096, on_first_damage = true },
 ]
 duration_secs = 6.0
 is_affected_by_alacrity = true
@@ -779,16 +517,59 @@ color = [194, 8, 29, 255]
 display_targets = ["dot_tracker"]
 icon_ability_id = 2210507998101504
 track_outside_combat = false
+modifiers = [
+  { refill_duration = true, retrigger_lockout_secs = 1.2, trigger = { type = "damage_dealt", abilities = [1261367470325760, 3903584106184704] }, conditions = [{ type = "gear", id = "hemophilic_slash" }] },
+]
 
 [effect.trigger]
 type = "effect_applied"
-effects = [3426078232150278]
+effects = [3426078232150278, 3429814853697796]
 source = "local_player"
 target = "any"
 
 [[effect]]
+id = "cauterized_coronary"
+name = "Cauterized Coronary"
+enabled = false
+trigger = { type = "effect_applied", effects = [4302797021380876, 4302797021380884], source = "local_player", target = "any" }
+comes_from = ["cauterized_coronary"]
+refresh_abilities = [
+  { ability = 3451633287561216, on_first_damage = true },
+  { ability = 3462722893119488, on_first_damage = true },
+]
+duration_secs = 9.0
+is_affected_by_alacrity = true
+track_outside_combat = false
+color = [194, 8, 29, 255]
+icon_ability_id = 3451633287561216
+display_targets = ["dot_tracker"]
+disciplines = ["Concentration", "Focus", "Fury", "Rage"]
+
+[[effect]]
+id = "bloody_focus"
+name = "Bloody Focus"
+enabled = false
+trigger = { type = "effect_applied", effects = [4268119455432704], source = "local_player", target = "any" }
+comes_from = ["burning_focus", "andeddus_malevolence"]
+refresh_abilities = [
+  { ability = 1261122657189888, on_first_damage = true },
+  { ability = 3915700208926720, on_first_damage = true },
+  { ability = 4584048659791872, on_first_damage = true },
+  { ability = 4584001415151616, on_first_damage = true },
+]
+duration_secs = 12.0
+is_affected_by_alacrity = true
+track_outside_combat = false
+color = [153, 27, 2, 255]
+icon_ability_id = 4268119455432704
+display_targets = ["dot_tracker"]
+disciplines = ["Carnage", "Combat"]
+
+[[effect]]
 id = "retractable_blade"
 name = "Retractable Blade"
+mirror_name = "Gut"
+disciplines = ["AdvancedPrototype", "Tactics"]
 duration_secs = 18.0
 is_affected_by_alacrity = true
 color = [194, 8, 29, 255]
@@ -798,23 +579,6 @@ refresh_abilities = [
   { ability = 2029831608860672, on_first_damage = true },
   { ability = 814278554681344, on_first_damage = true },
   { ability = 3915725978730496, on_first_damage = true },
-]
-
-[effect.trigger]
-type = "effect_applied"
-effects = [2029831608860928]
-source = "local_player"
-target = "any"
-
-[[effect]]
-id = "gut"
-name = "Gut"
-duration_secs = 18.0
-is_affected_by_alacrity = true
-color = [194, 8, 29, 255]
-display_targets = ["dot_tracker"]
-icon_ability_id = 2029878853501184
-refresh_abilities = [
   { ability = 2029878853500928, on_first_damage = true },
   { ability = 2021194429628416, on_first_damage = true },
   { ability = 3963988526235648, on_first_damage = true },
@@ -822,45 +586,26 @@ refresh_abilities = [
 
 [effect.trigger]
 type = "effect_applied"
-effects = [2029878853501184]
+effects = [2029831608860928, 2029878853501184]
 source = "local_player"
 target = "any"
 
 [[effect]]
 id = "affliction_lightning"
-name = "Affliction (Lightning)"
-display_text = "Affliction"
+name = "Affliction"
+mirror_name = "Weaken Mind"
+display_text = "{ability}"
 duration_secs = 18.0
 is_affected_by_alacrity = true
 color = [62, 173, 28, 255]
 display_targets = ["dot_tracker"]
-disciplines = ["Lightning"]
-icon_ability_id = 808192586022912
+disciplines = ["Lightning", "Telekinetics"]
 refresh_abilities = [
   { ability = 808192586022912, on_first_damage = true },
+  { ability = 812861215473664, on_first_damage = true },
   { ability = 863460225187840, trigger = "damage" },
   { ability = 4484383943688192, trigger = "damage" },
   { ability = 808484643799040, trigger = "damage" },
-]
-
-[effect.trigger]
-type = "effect_applied"
-effects = [808192586022912]
-source = "local_player"
-target = "any"
-
-[[effect]]
-id = "weaken_mind_tk"
-name = "Weaken Mind (Telekinetics)"
-display_text = "Weaken Mind"
-duration_secs = 18.0
-is_affected_by_alacrity = true
-color = [153, 143, 121, 255]
-display_targets = ["dot_tracker"]
-disciplines = ["Telekinetics"]
-icon_ability_id = 812861215473664
-refresh_abilities = [
-  { ability = 812861215473664, on_first_damage = true },
   { ability = 812796790964224, trigger = "damage" },
   { ability = 947130483081216, trigger = "damage" },
   { ability = 4525589859926016, trigger = "damage" },
@@ -868,6 +613,6 @@ refresh_abilities = [
 
 [effect.trigger]
 type = "effect_applied"
-effects = [812861215473664]
+effects = [808192586022912, 812861215473664]
 source = "local_player"
 target = "any"

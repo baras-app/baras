@@ -38,11 +38,15 @@ pub(super) async fn effects_loop(
         let sleep_ms = if open.any() { 30 } else { 500 };
         tokio::time::sleep(std::time::Duration::from_millis(sleep_ms)).await;
 
-        // Liveness facts like a new file getting content change without an event:
-        // while hidden, recheck once a second so overlays come back
-        if shared.auto_hide.is_auto_hidden() && last_stale_check.elapsed() >= std::time::Duration::from_secs(1) {
+        // Liveness facts like a new file getting content change without an event, and so does the time
+        // out of combat: recheck once a second
+        if last_stale_check.elapsed() >= std::time::Duration::from_secs(1) {
             last_stale_check = tokio::time::Instant::now();
-            overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
+            if shared.auto_hide.is_auto_hidden()
+                || (!in_combat && shared.config.read().await.overlay_behavior.hide_out_of_combat)
+            {
+                overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
+            }
         }
 
         if !open.any() {

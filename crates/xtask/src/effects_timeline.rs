@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use baras_core::log_folder::parse_log_filename;
 use baras_engine::effects::DefinitionSet;
 use baras_engine::log::LogParser;
-use baras_engine::{CueKind, Effects, Encounters, Engine, GameTime, TimerScope};
+use baras_engine::{CueKind, Effects, Encounters, Engine, GameTime, Settings, TimerScope};
 use baras_types::EffectDefinition;
 
 use crate::isolated::{Error, definitions_root};
@@ -28,13 +28,17 @@ pub struct EffectsTimelineArgs {
     /// Folder holding `effects/` and `encounters/` (defaults to bundled)
     #[arg(short, long)]
     definitions: Option<PathBuf>,
+
+    /// The player's alacrity in percent
+    #[arg(long, default_value_t = 0.0)]
+    alacrity: f32,
 }
 
 /// (definition id, source id, target id)
 type Key = (String, i64, i64);
 
 struct Snap {
-    expires_at: Option<GameTime>,
+    ends_at: Option<GameTime>,
     stacks: u8,
     displayed: bool,
 }
@@ -74,7 +78,11 @@ pub fn run(args: EffectsTimelineArgs) -> Result<(), Error> {
     let encounters = Encounters::from_folder(root.join("encounters"))?.with_scope(TimerScope::ForPhases);
     let mut engine = Engine::new()
         .with_encounters(encounters)
-        .with_effects(Effects::from_definitions(defs.clone()));
+        .with_effects(Effects::from_definitions(defs.clone()))
+        .with_settings(Settings {
+            alacrity_percent: args.alacrity,
+            ..Default::default()
+        });
 
     let mut w = BufWriter::new(File::create(out)?);
     let mut prev: BTreeMap<Key, Snap> = BTreeMap::new();
@@ -136,24 +144,24 @@ pub fn run(args: EffectsTimelineArgs) -> Result<(), Error> {
 
         // ─── Effect state diff ──────────────────────────────────────────────
         let mut next: BTreeMap<Key, Snap> = BTreeMap::new();
-        for e in engine.effect_tracker().into_iter().flat_map(|t| t.active_effects()) {
-            let key = (e.definition_id.clone(), e.source_entity_id, e.target_entity_id);
+        for (def, e) in engine.effect_tracker().into_iter().flat_map(|t| t.active_effects()) {
+            let key = (def.id.clone(), e.source_entity_id, e.target_entity_id);
             let snap = Snap {
-                expires_at: e.expires_at,
+                ends_at: e.ends_at,
                 stacks: e.stacks,
                 displayed: e.is_displayed(),
             };
             let label = || {
                 format!(
                     "{} {}#{}>{}#{}",
-                    e.definition_id,
+                    def.id,
                     e.source_name.as_str(),
                     e.source_entity_id,
                     e.target_name.as_str(),
                     e.target_entity_id
                 )
             };
-            let c = counts.entry(e.definition_id.clone()).or_default();
+            let c = counts.entry(def.id.clone()).or_default();
             match prev.get(&key) {
                 None => {
                     c.apply += 1;
@@ -161,15 +169,15 @@ pub fn run(args: EffectsTimelineArgs) -> Result<(), Error> {
                         "APPLY {} stacks={} expires={} shown={} text={:?}",
                         label(),
                         snap.stacks,
-                        fmt_time(snap.expires_at),
+                        fmt_time(snap.ends_at),
                         snap.displayed,
                         e.display_text
                     ));
                 }
                 Some(old) => {
-                    if old.expires_at != snap.expires_at {
+                    if old.ends_at != snap.ends_at {
                         c.expires += 1;
-                        lines_out.push(format!("EXPIRES {} {}", label(), fmt_time(snap.expires_at)));
+                        lines_out.push(format!("EXPIRES {} {}", label(), fmt_time(snap.ends_at)));
                     }
                     if old.stacks != snap.stacks {
                         c.stacks += 1;
@@ -230,7 +238,9 @@ fn print_coverage(defs: &DefinitionSet, counts: &BTreeMap<String, Counts>) {
         ("dot_tracker", |d| d.displays_on(baras_types::DisplayTarget::DotTracker)),
         ("modifiers", |d| !d.modifiers.is_empty()),
         ("refreshed_on_modify", |d| d.is_refreshed_on_modify),
-        ("alert_on_apply", |d| d.alert_on == baras_types::AlertTrigger::OnApply),
+        ("alert_on_start", |d| {
+            d.alerts.iter().any(|a| a.on == baras_types::AlertMoment::Start)
+        }),
     ];
 
     eprintln!(

@@ -1,0 +1,1045 @@
+version = 1
+
+[[tree]]
+discipline = "Concealment"
+default_gear = ["locked_and_loaded", "volatile_strike", "tactician"]
+
+[[tree.talent]]
+id = "defensive_stance"
+level = 23
+[tree.talent.imperial]
+name = "Defensive Stance"
+icon = "upgrade_buff"
+description = "Dealing damage with Laceration applies a Defensive Stance to you, increasing your damage reduction by 5% per stack. Lasts for 10 seconds and stacks up to 3 times."
+column = 1
+[tree.talent.republic]
+name = "Defensive Stance"
+icon = "upgrade_buff"
+description = "Dealing damage with Sucker Punch applies a Defensive Stance to you, increasing your damage reduction by 5% per stack. Lasts for 10 seconds and stacks up to 3 times."
+column = 3
+
+[[tree.talent]]
+id = "roll_knife"
+level = 23
+is_default = true
+[tree.talent.imperial]
+name = "Roll Knife"
+icon = "upgrade_cooldown"
+description = "Laceration's critical hit chance is increased by 10%. Activating Laceration reduces Stim Boost's cooldown by 10 seconds."
+column = 2
+[tree.talent.republic]
+name = "Rolling Fists"
+icon = "upgrade_cooldown"
+description = "Sucker Punch's critical hit chance is increased by 10%. Activating Sucker Punch reduces Pugnacity's cooldown by 10 seconds."
+column = 2
+
+[[tree.talent]]
+id = "relentless_blades"
+level = 23
+[tree.talent.imperial]
+name = "Relentless Blades"
+icon = "upgrade_damageDirect_weapon"
+description = "Laceration no longer costs energy, deals 10% more damage and slows the target by 50% for 6 seconds."
+column = 3
+[tree.talent.republic]
+name = "Relentless Fists"
+icon = "upgrade_damageDirect_weapon"
+description = "Sucker Punch no longer costs energy, deals 10% more damage and slows the target by 50% for 6 seconds."
+column = 1
+
+[[tree.talent]]
+id = "curbing_strategies"
+level = 27
+is_default = true
+[tree.talent.imperial]
+name = "Curbing Strategies"
+icon = "abl_ag_op_noxious_knives"
+description = "Overload Shot and Noxious Knives reduce the movement speed of targets they damage by 40% for 6 seconds. In addition, Noxious Knives deals 25% more damage."
+column = 1
+[tree.talent.republic]
+name = "Curbing Strategies"
+icon = "abl_ag_op_noxious_knives"
+description = "Quick Shot and Lacerating Blast reduce the movement speed of targets they damage by 40% for 6 seconds. In addition, Lacerating Blast deals 25% more damage."
+column = 1
+
+[[tree.talent]]
+id = "debilitate"
+level = 27
+[tree.talent.imperial]
+name = "Debilitate"
+icon = "hamstring"
+description = "Deals energy damage and stuns the target for 4 seconds."
+column = 2
+[tree.talent.republic]
+name = "Dirty Kick"
+icon = "dirtyKick"
+description = "Stuns the target for 4 seconds and deals kinetic damage."
+column = 3
+
+[[tree.talent]]
+id = "quick_countermeasures"
+level = 27
+[tree.talent.imperial]
+name = "Quick Countermeasures"
+icon = "evasion"
+description = "Reduces the cooldown of Evasion by 15 seconds. While Evasion is active, your movement speed is increased by 100% and the damage you take from area effects is reduced by 60%."
+column = 3
+[tree.talent.republic]
+name = "Strategic Surrender"
+icon = "evasion"
+description = "Reduces the cooldown of Dodge by 15 seconds. While Dodge is active, your movement speed is increased by 100% and the damage you take from area effects is reduced by 60%."
+column = 2
+
+[[tree.talent]]
+id = "crippling_throw"
+level = 39
+[tree.talent.imperial]
+name = "Crippling Throw"
+icon = "abl_ag_op_crippling_slice"
+description = "Throws a knife at the target, dealing kinetic damage and immobilizing it, preventing it from moving or turning for 4 seconds. Grants a Tactical Advantage."
+column = 1
+[tree.talent.republic]
+name = "Crippling Shot"
+icon = "abl_sm_sc_shank_shot"
+description = "Blasts the target, dealing kinetic damage and immobilizing it, preventing it from moving or turning for 4 seconds. Grants Upper Hand."
+column = 1
+
+[[tree.talent]]
+id = "the_best_defense"
+level = 39
+is_default = true
+[tree.talent.imperial]
+name = "The Best Defense"
+icon = "upgrade_debuff"
+description = "Crippling Slice now steals life from the target, healing you for 100% of the damage it deals and causing the target to deal 20% less damage to you for 6 seconds."
+column = 2
+[tree.talent.republic]
+name = "The Best Defense"
+icon = "upgrade_debuff"
+description = "Shank Shot now steals life from the target, healing you for 100% of the damage it deals and causing the target to deal 20% less damage to you for 6 seconds."
+column = 2
+
+[[tree.talent]]
+id = "crippling_wounds"
+level = 39
+[tree.talent.imperial]
+name = "Crippling Wounds"
+icon = "upgrade_critChance"
+description = "Crippling Slice causes the next direct damage attack against the target critically hit. This effect lasts 10 seconds."
+column = 3
+[tree.talent.republic]
+name = "Setup Shot"
+icon = "upgrade_critChance"
+description = "Shank Shot causes the next direct damage attack against the target critically hit. This effect lasts 10 seconds."
+column = 3
+
+[[tree.talent]]
+id = "tactical_critical"
+level = 43
+is_default = true
+[tree.talent.imperial]
+name = "Tactical Critical"
+icon = "agesmu_taccrit_7_0_imp"
+description = "Critically hitting with a direct damage attack applies Tactical Critical to you, which increases your critical hit chance by 2% per stack. Stacks up to 5 times and lasts 8 seconds. Activating Stim Boost purges movement based effects and grants 5 stacks of Tactical Critical."
+column = 1
+[tree.talent.republic]
+name = "Upper Critical"
+icon = "agesmu_taccrit_7_0_rep"
+description = "Critically hitting with a direct damage attack applies Upper Critical to you, which increases your critical hit chance by 2% per stack. Stacks up to 5 times and lasts 8 seconds. Activating Pugnacity purges movement based effects and grants 5 stacks of Upper Critical."
+column = 1
+
+[[tree.talent]]
+id = "advanced_stealth"
+level = 43
+[tree.talent.imperial]
+name = "Advanced Stealth"
+icon = "agesmu_advanced_stealth_imp"
+description = "Gaining a Tactical Advantage with an attack that breaks stealth applies Active Stealth for 6 seconds. While you are in Active Stealth your chance to dodge melee and ranged attacks is increased by 200% and your next direct damage attack critically hits. Dealing or taking damage breaks Active Stealth."
+column = 2
+[tree.talent.republic]
+name = "Advanced Stealth"
+icon = "agesmu_advanced_stealth_rep"
+description = "Gaining an Upper Hand with an attack that breaks stealth applies Active Stealth for 6 seconds. While you are in Active Stealth your chance to dodge melee and ranged attacks is increased by 200% and your next direct damage attack critically hits. Dealing or taking damage breaks Active Stealth."
+column = 2
+
+[[tree.talent]]
+id = "tactical_overdrive"
+level = 43
+[tree.talent.imperial]
+name = "Tactical Overdrive"
+icon = "Unstable_Stimpack_6_0"
+description = "Resets the cooldown of Stim Boost, Recuperative Nanotech, Volatile Substance, Lethal Strike, and Shield Probe and increases your Mastery by 20% for 15 seconds."
+column = 3
+[tree.talent.republic]
+name = "Hot Streak"
+icon = "Spinning_Blaster_6_0"
+description = "Resets the cooldown of Pugnacity, Kolto Cloud, Blood Boiler, Point Blank Shot, and Defense Screen and increases your Mastery by 20% for 15 seconds."
+column = 3
+
+[[tree.talent]]
+id = "infiltrator"
+level = 51
+is_default = true
+[tree.talent.imperial]
+name = "Infiltrator"
+icon = "stealth"
+description = "Increases movement speed by 15% and effective stealth level by 3."
+column = 1
+[tree.talent.republic]
+name = "Sneaky"
+icon = "stealth"
+description = "Increases movement speed by 15% and effective stealth level by 3."
+column = 2
+
+[[tree.talent]]
+id = "advanced_cloaking"
+level = 51
+[tree.talent.imperial]
+name = "Advanced Cloaking"
+icon = "coveredescape"
+description = "Reduces the cooldown of Cloaking Screen by 30 seconds and activating Cloaking Screen increases movement speed by 50% for 6 seconds."
+column = 2
+[tree.talent.republic]
+name = "Flee the Scene"
+icon = "coveredescape"
+description = "Reduces the cooldown of Disappearing Act by 30 seconds and activating Disappearing Act increases movement speed by 50% for 6 seconds."
+column = 1
+
+[[tree.talent]]
+id = "chem_resistant_inlays"
+level = 51
+[tree.talent.imperial]
+name = "Chem-resistant Inlays"
+icon = "armorunderlay3"
+description = "Increases damage reduction by 5%."
+column = 3
+[tree.talent.republic]
+name = "Scar Tissue"
+icon = "cyberneticexperiement"
+description = "Increases damage reduction by 5%."
+column = 3
+
+[[tree.talent]]
+id = "med_shield"
+level = 64
+[tree.talent.imperial]
+name = "Med Shield"
+icon = "medshield"
+description = "Your Shield Probe heals you for 5% of your maximum health when it collapses."
+column = 1
+[tree.talent.republic]
+name = "Med Screen"
+icon = "medshield"
+description = "Your Defense Screen heals you for 5% of your maximum health when it collapses."
+column = 1
+
+[[tree.talent]]
+id = "endorphin_rush"
+level = 64
+is_default = true
+[tree.talent.imperial]
+name = "Endorphin Rush"
+icon = "antitoxinprobe"
+description = "Adrenaline Probe now immediately restores 15 additional energy."
+column = 2
+[tree.talent.republic]
+name = "Keep Cool"
+icon = "coolhead"
+description = "Cool Head now immediately restores 15 additional energy."
+column = 2
+
+[[tree.talent]]
+id = "evasive_screen"
+level = 64
+[tree.talent.imperial]
+name = "Evasive Screen"
+icon = "abl_ag_op_evasive_screen"
+description = "When activated, Cloaking Screen grants 2 seconds of Evasion."
+column = 3
+[tree.talent.republic]
+name = "Skedaddle"
+icon = "abl_sm_sc_skedaddle"
+description = "When activated, Disappearing Act grants 2 seconds of Dodge."
+column = 3
+
+[[tree.talent]]
+id = "infiltrate"
+level = 68
+[tree.talent.imperial]
+name = "Infiltrate"
+icon = "abl_ag_op_infiltrate"
+description = "Cloaks all group members within 10 meters of you in a temporary stealth field that lasts 15 seconds. Cannot be used in combat. Only usable while in stealth mode."
+column = 1
+[tree.talent.republic]
+name = "Smuggle"
+icon = "abl_sm_sc_Smuggle"
+description = "Cloaks all group members within 10 meters of you in a temporary stealth field that lasts 15 seconds. Cannot be used in combat. Only usable while in stealth mode."
+column = 1
+
+[[tree.talent]]
+id = "flash_bang"
+level = 68
+[tree.talent.imperial]
+name = "Flash Bang"
+icon = "flashbang"
+description = "Detonates a flash bang that blinds the target for 8 seconds. Damage causes this effect to end prematurely. When Flash Bang ends it leaves behind Flash Powder that reduces the target's accuracy by 20% for 8 seconds."
+column = 2
+[tree.talent.republic]
+name = "Flash Grenade"
+icon = "flashGrenade"
+description = "Lobs a flash grenade that blinds the target for 8 seconds. Damage causes this effect to end prematurely. When Flash Grenade ends it leaves behind Flash Powder that reduces the target's accuracy by 20% for 8 seconds."
+column = 2
+
+[[tree.talent]]
+id = "holotraverse"
+level = 68
+is_default = true
+[tree.talent.imperial]
+name = "Holotraverse"
+icon = "op_teleport"
+description = "Supercharge your stealth generator, generating a Tactical Advantage and quickly moving you to a friendly or enemy target and increasing your movement speed by 75% for 3 seconds. Can be used while immobilized and purges any movement impairing effects. Does not break stealth. Cannot be used against enemy targets in cover."
+column = 3
+[tree.talent.republic]
+name = "Trick Move"
+icon = "scound_trick_move"
+description = "Override your stealth generator, generating an Upper Hand and quickly moving you to a friendly or enemy target and increasing your movement speed by 75% for 3 seconds. Can be used while immobilized and purges any movement impairing effects. Does not break stealth. Cannot be used against enemy targets in cover."
+column = 3
+
+[[tree.talent]]
+id = "evasive_imperative"
+level = 73
+is_default = true
+[tree.talent.imperial]
+name = "Evasive Imperative"
+icon = "sprint"
+description = "Every time you get attacked, the active cooldown of your Evasion is reduced by 3 seconds. This effect cannot occur more than once every 1.5 seconds."
+column = 1
+[tree.talent.republic]
+name = "Scramble"
+icon = "sprint"
+description = "Every time you get attacked, the active cooldown of your Dodge is reduced by 3 seconds. This effect cannot occur more than once every 1.5 seconds."
+column = 1
+
+[[tree.talent]]
+id = "jarring_strike"
+level = 73
+[tree.talent.imperial]
+name = "Jarring Strike"
+icon = "damagevulnerability"
+description = "When used from stealth, Backstab and Lethal Strike interrupt and knock down the target for 3 seconds. Player targets are immobilized for 3 seconds, rather than being knocked down."
+column = 2
+[tree.talent.republic]
+name = "K.O."
+icon = "damagevulnerability"
+description = "When used from stealth, Back Blast and Point Blank Shot interrupt and knock down the target for 3 seconds. Player targets are immobilized for 3 seconds, rather than being knocked down."
+column = 3
+
+[[tree.talent]]
+id = "blow_for_blow"
+level = 73
+[tree.talent.imperial]
+name = "Blow for Blow"
+icon = "abl_ag_op_eye_for_an_eye"
+description = "Activating Evasion grants Blow for Blow, returning 150% of direct single target tech and Force damage taken back to the attacker while Evasion is active."
+column = 3
+[tree.talent.republic]
+name = "Back At Ya"
+icon = "abl_sm_sc_had_it_coming"
+description = "Activating Dodge grants Back At Ya, returning 150% of direct single target tech and Force damage taken back to the attacker while Dodge is active."
+column = 2
+
+[[tree]]
+discipline = "Lethality"
+default_gear = ["overwhelming_offense", "locked_and_loaded", "tactician"]
+
+[[tree.talent]]
+id = "corrosive_return"
+level = 23
+[tree.talent.imperial]
+name = "Corrosive Return"
+icon = "upgrade_build_energy"
+description = "If Corrosive Assault would reduce your Tactical Advantage to zero, it is refunded instead. This effect can only occur once every 10 seconds."
+column = 1
+[tree.talent.republic]
+name = "Brutal Return"
+icon = "upgrade_build_energy"
+description = "If Brutal Shots would reduce your Upper Hand to zero, it is refunded instead. This effect can only occur once every 10 seconds."
+column = 3
+
+[[tree.talent]]
+id = "penetrating_strategies"
+level = 23
+is_default = true
+[tree.talent.imperial]
+name = "Penetrating Strategies"
+icon = "upgrade_damageSustained"
+description = "Increaes the armor penetration, critical hit chance, and critical hit damage of Corrosive Assault by 10%."
+column = 2
+[tree.talent.republic]
+name = "Penetrating Strategies"
+icon = "upgrade_damageSustained"
+description = "Increases the armor penetration, critical hit chance, and critical hit damage of Brutal Shots by 10%."
+column = 2
+
+[[tree.talent]]
+id = "corrosive_impair"
+level = 23
+[tree.talent.imperial]
+name = "Corrosive Impair"
+icon = "upgrade_damageDirect_weapon"
+description = "Corrosive Assault deals 10% additional weapon damage and slows the target by 50% for 6 seconds."
+column = 3
+[tree.talent.republic]
+name = "Brutal Impair"
+icon = "upgrade_damageDirect_weapon"
+description = "Brutal Shots deals 10% additional weapon damage and slows the target by 50% for 6 seconds."
+column = 1
+
+[[tree.talent]]
+id = "curbing_strategies"
+level = 27
+[tree.talent.imperial]
+name = "Curbing Strategies"
+icon = "abl_ag_op_noxious_knives"
+description = "Overload Shot and Noxious Knives reduce the movement speed of targets they damage by 40% for 6 seconds. In addition, Noxious Knives deals 25% more damage."
+column = 1
+[tree.talent.republic]
+name = "Curbing Strategies"
+icon = "abl_ag_op_noxious_knives"
+description = "Quick Shot and Lacerating Blast reduce the movement speed of targets they damage by 40% for 6 seconds. In addition, Lacerating Blast deals 25% more damage."
+column = 1
+
+[[tree.talent]]
+id = "sly_countermeasures"
+level = 27
+is_default = true
+[tree.talent.imperial]
+name = "Sly Countermeasures"
+icon = "evasion"
+description = "Increases the duration of Evasion by 2 seconds. While Evasion is active, the damage you take from area effects is reduced by 60%."
+column = 2
+[tree.talent.republic]
+name = "Sly Surrender"
+icon = "evasion"
+description = "Increases the duration of Dodge by 2 seconds. While Dodge is active, the damage you take from area effects is reduced by 60%."
+column = 2
+
+[[tree.talent]]
+id = "debilitate"
+level = 27
+[tree.talent.imperial]
+name = "Debilitate"
+icon = "hamstring"
+description = "Deals energy damage and stuns the target for 4 seconds."
+column = 3
+[tree.talent.republic]
+name = "Dirty Kick"
+icon = "dirtyKick"
+description = "Stuns the target for 4 seconds and deals kinetic damage."
+column = 3
+
+[[tree.talent]]
+id = "critical_grenade"
+level = 39
+is_default = true
+[tree.talent.imperial]
+name = "Critical Grenade"
+icon = "upgrade_critChance"
+description = "Corrosive Grenade increases the critical hit chance of your periodic poison effects to targets it affects by 20%."
+column = 1
+[tree.talent.republic]
+name = "Critical Bomb"
+icon = "upgrade_critChance"
+description = "Shrap Bomb increases the critical hit chance of your periodic bleed effects to targets it affects by 20%."
+column = 2
+
+[[tree.talent]]
+id = "corrosive_refund"
+level = 39
+[tree.talent.imperial]
+name = "Corrosive Refund"
+icon = "upgrade_lessCost_energy"
+description = "Corrosive Grenade refunds 2 energy for each target it hits."
+column = 2
+[tree.talent.republic]
+name = "Explosive Refund"
+icon = "upgrade_lessCost_energy"
+description = "Shrap Bomb refunds 2 energy for each target it hits."
+column = 3
+
+[[tree.talent]]
+id = "corrosive_defense"
+level = 39
+[tree.talent.imperial]
+name = "Corrosive Defense"
+icon = "upgrade_damageDirect_tech"
+description = "Corrosive Grenade deals 10% more initial damage and grants 2% damage reduction per target it hits for 10 seconds."
+column = 3
+[tree.talent.republic]
+name = "Shrap Defense"
+icon = "upgrade_damageDirect_tech"
+description = "Shrap Bomb deals 10% more initial damage and grants 2% damage reduction per target it hits for 10 seconds."
+column = 1
+
+[[tree.talent]]
+id = "tactical_stims"
+level = 43
+[tree.talent.imperial]
+name = "Tactical Stims"
+icon = "agesmu_stim_burst_7_0_imp"
+description = "Stim Boost's cooldown is reduced by 15 seconds. Activating Stim Boost purges movement impairing effects and maxes out your Tactical Advantage."
+column = 1
+[tree.talent.republic]
+name = "Artful Cunning"
+icon = "agesmu_advanced_stealth_rep"
+description = "Pugnacity's cooldown is reduced by 15 seconds. Pugnacity purges movement impairing effects and maxes out your Upper Hand."
+column = 3
+
+[[tree.talent]]
+id = "tactical_overdrive"
+level = 43
+[tree.talent.imperial]
+name = "Tactical Overdrive"
+icon = "Unstable_Stimpack_6_0"
+description = "Resets the cooldown of Stim Boost, Recuperative Nanotech, Volatile Substance, Lethal Strike, and Shield Probe and increases your Mastery by 20% for 15 seconds."
+column = 2
+[tree.talent.republic]
+name = "Hot Streak"
+icon = "Spinning_Blaster_6_0"
+description = "Resets the cooldown of Pugnacity, Kolto Cloud, Blood Boiler, Point Blank Shot, and Defense Screen and increases your Mastery by 20% for 15 seconds."
+column = 2
+
+[[tree.talent]]
+id = "tactical_offense"
+level = 43
+is_default = true
+[tree.talent.imperial]
+name = "Tactical Offense"
+icon = "agesmu_tac_stims_imp"
+description = "Having a Tactical Advantage increases your critical hit chance and all damage and healing dealt by 5%."
+column = 3
+[tree.talent.republic]
+name = "Leveraged Offense"
+icon = "agesmu_tac_stims_rep"
+description = "Having Upper Hand increases your critical hit chance and all damage and healing dealt by 5%."
+column = 1
+
+[[tree.talent]]
+id = "infiltrator"
+level = 51
+[tree.talent.imperial]
+name = "Infiltrator"
+icon = "stealth"
+description = "Increases movement speed by 15% and effective stealth level by 3."
+column = 1
+[tree.talent.republic]
+name = "Sneaky"
+icon = "stealth"
+description = "Increases movement speed by 15% and effective stealth level by 3."
+column = 2
+
+[[tree.talent]]
+id = "advanced_cloaking"
+level = 51
+is_default = true
+[tree.talent.imperial]
+name = "Advanced Cloaking"
+icon = "coveredescape"
+description = "Reduces the cooldown of Cloaking Screen by 30 seconds and activating Cloaking Screen increases movement speed by 50% for 6 seconds."
+column = 2
+[tree.talent.republic]
+name = "Flee the Scene"
+icon = "coveredescape"
+description = "Reduces the cooldown of Disappearing Act by 30 seconds and activating Disappearing Act increases movement speed by 50% for 6 seconds."
+column = 1
+
+[[tree.talent]]
+id = "chem_resistant_inlays"
+level = 51
+[tree.talent.imperial]
+name = "Chem-resistant Inlays"
+icon = "armorunderlay3"
+description = "Increases damage reduction by 5%."
+column = 3
+[tree.talent.republic]
+name = "Scar Tissue"
+icon = "cyberneticexperiement"
+description = "Increases damage reduction by 5%."
+column = 3
+
+[[tree.talent]]
+id = "med_shield"
+level = 64
+is_default = true
+[tree.talent.imperial]
+name = "Med Shield"
+icon = "medshield"
+description = "Your Shield Probe heals you for 5% of your maximum health when it collapses."
+column = 1
+[tree.talent.republic]
+name = "Med Screen"
+icon = "medshield"
+description = "Your Defense Screen heals you for 5% of your maximum health when it collapses."
+column = 1
+
+[[tree.talent]]
+id = "endorphin_rush"
+level = 64
+[tree.talent.imperial]
+name = "Endorphin Rush"
+icon = "antitoxinprobe"
+description = "Adrenaline Probe now immediately restores 15 additional energy."
+column = 2
+[tree.talent.republic]
+name = "Keep Cool"
+icon = "coolhead"
+description = "Cool Head now immediately restores 15 additional energy."
+column = 2
+
+[[tree.talent]]
+id = "evasive_screen"
+level = 64
+[tree.talent.imperial]
+name = "Evasive Screen"
+icon = "abl_ag_op_evasive_screen"
+description = "When activated, Cloaking Screen grants 2 seconds of Evasion."
+column = 3
+[tree.talent.republic]
+name = "Skedaddle"
+icon = "abl_sm_sc_skedaddle"
+description = "When activated, Disappearing Act grants 2 seconds of Dodge."
+column = 3
+
+[[tree.talent]]
+id = "infiltrate"
+level = 68
+[tree.talent.imperial]
+name = "Infiltrate"
+icon = "abl_ag_op_infiltrate"
+description = "Cloaks all group members within 10 meters of you in a temporary stealth field that lasts 15 seconds. Cannot be used in combat. Only usable while in stealth mode."
+column = 1
+[tree.talent.republic]
+name = "Smuggle"
+icon = "abl_sm_sc_Smuggle"
+description = "Cloaks all group members within 10 meters of you in a temporary stealth field that lasts 15 seconds. Cannot be used in combat. Only usable while in stealth mode."
+column = 1
+
+[[tree.talent]]
+id = "flash_bang"
+level = 68
+[tree.talent.imperial]
+name = "Flash Bang"
+icon = "flashbang"
+description = "Detonates a flash bang that blinds the target for 8 seconds. Damage causes this effect to end prematurely. When Flash Bang ends it leaves behind Flash Powder that reduces the target's accuracy by 20% for 8 seconds."
+column = 2
+[tree.talent.republic]
+name = "Flash Grenade"
+icon = "flashGrenade"
+description = "Lobs a flash grenade that blinds the target for 8 seconds. Damage causes this effect to end prematurely. When Flash Grenade ends it leaves behind Flash Powder that reduces the target's accuracy by 20% for 8 seconds."
+column = 2
+
+[[tree.talent]]
+id = "holotraverse"
+level = 68
+is_default = true
+[tree.talent.imperial]
+name = "Holotraverse"
+icon = "op_teleport"
+description = "Supercharge your stealth generator, generating a Tactical Advantage and quickly moving you to a friendly or enemy target and increasing your movement speed by 75% for 3 seconds. Can be used while immobilized and purges any movement impairing effects. Does not break stealth. Cannot be used against enemy targets in cover."
+column = 3
+[tree.talent.republic]
+name = "Trick Move"
+icon = "scound_trick_move"
+description = "Override your stealth generator, generating an Upper Hand and quickly moving you to a friendly or enemy target and increasing your movement speed by 75% for 3 seconds. Can be used while immobilized and purges any movement impairing effects. Does not break stealth. Cannot be used against enemy targets in cover."
+column = 3
+
+[[tree.talent]]
+id = "evasive_imperative"
+level = 73
+is_default = true
+[tree.talent.imperial]
+name = "Evasive Imperative"
+icon = "sprint"
+description = "Every time you get attacked, the active cooldown of your Evasion is reduced by 3 seconds. This effect cannot occur more than once every 1.5 seconds."
+column = 1
+[tree.talent.republic]
+name = "Scramble"
+icon = "sprint"
+description = "Every time you get attacked, the active cooldown of your Dodge is reduced by 3 seconds. This effect cannot occur more than once every 1.5 seconds."
+column = 1
+
+[[tree.talent]]
+id = "jarring_strike"
+level = 73
+[tree.talent.imperial]
+name = "Jarring Strike"
+icon = "damagevulnerability"
+description = "When used from stealth, Backstab and Lethal Strike interrupt and knock down the target for 3 seconds. Player targets are immobilized for 3 seconds, rather than being knocked down."
+column = 2
+[tree.talent.republic]
+name = "K.O."
+icon = "damagevulnerability"
+description = "When used from stealth, Back Blast and Point Blank Shot interrupt and knock down the target for 3 seconds. Player targets are immobilized for 3 seconds, rather than being knocked down."
+column = 3
+
+[[tree.talent]]
+id = "blow_for_blow"
+level = 73
+[tree.talent.imperial]
+name = "Blow for Blow"
+icon = "abl_ag_op_eye_for_an_eye"
+description = "Activating Evasion grants Blow for Blow, returning 150% of direct single target tech and Force damage taken back to the attacker while Evasion is active."
+column = 3
+[tree.talent.republic]
+name = "Back At Ya"
+icon = "abl_sm_sc_had_it_coming"
+description = "Activating Dodge grants Back At Ya, returning 150% of direct single target tech and Force damage taken back to the attacker while Dodge is active."
+column = 2
+
+[[tree]]
+discipline = "Medicine"
+default_gear = ["critical_surgery", "aggressive_treatment", "tactician"]
+
+[[tree.talent]]
+id = "kolto_stim"
+level = 23
+[tree.talent.imperial]
+name = "Kolto Stim"
+icon = "upgrade_lessCost_AP"
+description = "Kolto Injection heals for 10% more and when used on yourself grants an additional Tactical Advantage."
+column = 1
+[tree.talent.republic]
+name = "Underworld Tactics"
+icon = "upgrade_lessCost_AP"
+description = "Underworld Medicine heals for 10% more and when used on yourself grants an additional Upper Hand."
+column = 1
+
+[[tree.talent]]
+id = "kolto_burst"
+level = 23
+[tree.talent.imperial]
+name = "Kolto Burst"
+icon = "upgrade_increaseTargets"
+description = "Kolto Injection heals up to 8 allies within 8 meters of you for when used on yourself."
+column = 2
+[tree.talent.republic]
+name = "Medical Burst"
+icon = "upgrade_increaseTargets"
+description = "Underworld Medicine heals up to 8 allies within 8 meters of you for when used on yourself."
+column = 2
+
+[[tree.talent]]
+id = "reactive_substance"
+level = 23
+is_default = true
+[tree.talent.imperial]
+name = "Reactive Substance"
+icon = "upgrade_buff"
+description = "Kolto Injection applies a reactive substance to the target for 10 seconds. If the target is dealt damage during this time, they heal for and the effect is removed. Stacks up to 2 times."
+column = 3
+[tree.talent.republic]
+name = "Reactive Substance"
+icon = "upgrade_buff"
+description = "Underworld Medicine applies a reactive substance to the target for 10 seconds. If the target is dealt damage during this time, they heal for and the effect is removed. Stacks up to 2 times."
+column = 3
+
+[[tree.talent]]
+id = "curbing_strategies"
+level = 27
+is_default = true
+[tree.talent.imperial]
+name = "Curbing Strategies"
+icon = "abl_ag_op_noxious_knives"
+description = "Overload Shot and Noxious Knives reduce the movement speed of targets they damage by 40% for 6 seconds. In addition, Noxious Knives deals 25% more damage."
+column = 1
+[tree.talent.republic]
+name = "Curbing Strategies"
+icon = "abl_ag_op_noxious_knives"
+description = "Quick Shot and Lacerating Blast reduce the movement speed of targets they damage by 40% for 6 seconds. In addition, Lacerating Blast deals 25% more damage."
+column = 1
+
+[[tree.talent]]
+id = "clever_countermeasures"
+level = 27
+[tree.talent.imperial]
+name = "Clever Countermeasures"
+icon = "evasion"
+description = "Increases the duration of Evasion by 2 seconds. In addition, activating Evasion grants a Tactical Advantage."
+column = 2
+[tree.talent.republic]
+name = "Clever Surrender"
+icon = "evasion"
+description = "Increases the duration of Dodge by 2 seconds. In addition, activating Dodge grants an Upper Hand."
+column = 2
+
+[[tree.talent]]
+id = "debilitate"
+level = 27
+[tree.talent.imperial]
+name = "Debilitate"
+icon = "hamstring"
+description = "Deals energy damage and stuns the target for 4 seconds."
+column = 3
+[tree.talent.republic]
+name = "Dirty Kick"
+icon = "dirtyKick"
+description = "Stuns the target for 4 seconds and deals kinetic damage."
+column = 3
+
+[[tree.talent]]
+id = "nanotech_stim"
+level = 39
+[tree.talent.imperial]
+name = "Nanotech Stim"
+icon = "upgrade_cooldown"
+description = "For each target affected by Recuperative Nanotech, the cooldown of Stim Boost is reduced by 2 seconds."
+column = 1
+[tree.talent.republic]
+name = "Nutrient Rich Technologies"
+icon = "upgrade_cooldown"
+description = "For each target affected by Kolto Cloud, the cooldown of Pugnacity is reduced by 2 seconds."
+column = 2
+
+[[tree.talent]]
+id = "nano_mark"
+level = 39
+is_default = true
+[tree.talent.imperial]
+name = "Nano Mark"
+icon = "upgrade_damageSustained"
+description = "Initial target of Recuperative Nanotech receives 10% increased healing from you for the duration of Recuperative Nanotech."
+column = 2
+[tree.talent.republic]
+name = "Kolto Mark"
+icon = "upgrade_damageSustained"
+description = "The initial target of Kolto Cloud receives 10% increased healing from you for the duration of Kolto Cloud."
+column = 3
+
+[[tree.talent]]
+id = "critical_nanotech"
+level = 39
+[tree.talent.imperial]
+name = "Critical Nanotech"
+icon = "upgrade_critChance"
+description = "For each subsequent target affected by Recuperative Nanotech, the critical hit chance of Recuperative Nanotech is increased by 10%."
+column = 3
+[tree.talent.republic]
+name = "Critical Cloud"
+icon = "upgrade_critChance"
+description = "For each subsequent target affected by Kolto Cloud, the critical hit chance of Kolto Cloud is increased by 10%."
+column = 1
+
+[[tree.talent]]
+id = "stim_burst"
+level = 43
+[tree.talent.imperial]
+name = "Stim Burst"
+icon = "agesmu_stim_burst_7_0_imp"
+description = "Activating Stim Boost increases your healing done by 15% for 15 seconds."
+column = 1
+[tree.talent.republic]
+name = "In the Zone"
+icon = "agesmu_taccrit_7_0_rep"
+description = "Activating Pugnacity increases your healing done by 15% for 15 seconds."
+column = 2
+
+[[tree.talent]]
+id = "tactical_overdrive"
+level = 43
+[tree.talent.imperial]
+name = "Tactical Overdrive"
+icon = "Unstable_Stimpack_6_0"
+description = "Resets the cooldown of Stim Boost, Recuperative Nanotech, Volatile Substance, Lethal Strike, and Shield Probe and increases your Mastery by 20% for 15 seconds."
+column = 2
+[tree.talent.republic]
+name = "Hot Streak"
+icon = "Spinning_Blaster_6_0"
+description = "Resets the cooldown of Pugnacity, Kolto Cloud, Blood Boiler, Point Blank Shot, and Defense Screen and increases your Mastery by 20% for 15 seconds."
+column = 3
+
+[[tree.talent]]
+id = "tactical_effectiveness"
+level = 43
+is_default = true
+[tree.talent.imperial]
+name = "Tactical Effectiveness"
+icon = "agesmu_tac_stims_imp"
+description = "Having a Tactical Advantage increases all damage and healing dealt by 5%."
+column = 3
+[tree.talent.republic]
+name = "Healer's Edge"
+icon = "agesmu_tac_stims_rep"
+description = "Having an Upper Hand increases all damage and healing dealt by 5%."
+column = 1
+
+[[tree.talent]]
+id = "infiltrator"
+level = 51
+is_default = true
+[tree.talent.imperial]
+name = "Infiltrator"
+icon = "stealth"
+description = "Increases movement speed by 15% and effective stealth level by 3."
+column = 1
+[tree.talent.republic]
+name = "Sneaky"
+icon = "stealth"
+description = "Increases movement speed by 15% and effective stealth level by 3."
+column = 2
+
+[[tree.talent]]
+id = "advanced_cloaking"
+level = 51
+[tree.talent.imperial]
+name = "Advanced Cloaking"
+icon = "coveredescape"
+description = "Reduces the cooldown of Cloaking Screen by 30 seconds and activating Cloaking Screen increases movement speed by 50% for 6 seconds."
+column = 2
+[tree.talent.republic]
+name = "Flee the Scene"
+icon = "coveredescape"
+description = "Reduces the cooldown of Disappearing Act by 30 seconds and activating Disappearing Act increases movement speed by 50% for 6 seconds."
+column = 1
+
+[[tree.talent]]
+id = "chem_resistant_inlays"
+level = 51
+[tree.talent.imperial]
+name = "Chem-resistant Inlays"
+icon = "armorunderlay3"
+description = "Increases damage reduction by 5%."
+column = 3
+[tree.talent.republic]
+name = "Scar Tissue"
+icon = "cyberneticexperiement"
+description = "Increases damage reduction by 5%."
+column = 3
+
+[[tree.talent]]
+id = "med_shield"
+level = 64
+[tree.talent.imperial]
+name = "Med Shield"
+icon = "medshield"
+description = "Your Shield Probe heals you for 5% of your maximum health when it collapses."
+column = 1
+[tree.talent.republic]
+name = "Med Screen"
+icon = "medshield"
+description = "Your Defense Screen heals you for 5% of your maximum health when it collapses."
+column = 1
+
+[[tree.talent]]
+id = "endorphin_rush"
+level = 64
+is_default = true
+[tree.talent.imperial]
+name = "Endorphin Rush"
+icon = "antitoxinprobe"
+description = "Adrenaline Probe now immediately restores 15 additional energy."
+column = 2
+[tree.talent.republic]
+name = "Keep Cool"
+icon = "coolhead"
+description = "Cool Head now immediately restores 15 additional energy."
+column = 2
+
+[[tree.talent]]
+id = "evasive_screen"
+level = 64
+[tree.talent.imperial]
+name = "Evasive Screen"
+icon = "abl_ag_op_evasive_screen"
+description = "When activated, Cloaking Screen grants 2 seconds of Evasion."
+column = 3
+[tree.talent.republic]
+name = "Skedaddle"
+icon = "abl_sm_sc_skedaddle"
+description = "When activated, Disappearing Act grants 2 seconds of Dodge."
+column = 3
+
+[[tree.talent]]
+id = "infiltrate"
+level = 68
+[tree.talent.imperial]
+name = "Infiltrate"
+icon = "abl_ag_op_infiltrate"
+description = "Cloaks all group members within 10 meters of you in a temporary stealth field that lasts 15 seconds. Cannot be used in combat. Only usable while in stealth mode."
+column = 1
+[tree.talent.republic]
+name = "Smuggle"
+icon = "abl_sm_sc_Smuggle"
+description = "Cloaks all group members within 10 meters of you in a temporary stealth field that lasts 15 seconds. Cannot be used in combat. Only usable while in stealth mode."
+column = 1
+
+[[tree.talent]]
+id = "flash_bang"
+level = 68
+is_default = true
+[tree.talent.imperial]
+name = "Flash Bang"
+icon = "flashbang"
+description = "Detonates a flash bang that blinds the target for 8 seconds. Damage causes this effect to end prematurely. When Flash Bang ends it leaves behind Flash Powder that reduces the target's accuracy by 20% for 8 seconds."
+column = 2
+[tree.talent.republic]
+name = "Flash Grenade"
+icon = "flashGrenade"
+description = "Lobs a flash grenade that blinds the target for 8 seconds. Damage causes this effect to end prematurely. When Flash Grenade ends it leaves behind Flash Powder that reduces the target's accuracy by 20% for 8 seconds."
+column = 2
+
+[[tree.talent]]
+id = "holotraverse"
+level = 68
+[tree.talent.imperial]
+name = "Holotraverse"
+icon = "op_teleport"
+description = "Supercharge your stealth generator, generating a Tactical Advantage and quickly moving you to a friendly or enemy target and increasing your movement speed by 75% for 3 seconds. Can be used while immobilized and purges any movement impairing effects. Does not break stealth. Cannot be used against enemy targets in cover."
+column = 3
+[tree.talent.republic]
+name = "Trick Move"
+icon = "scound_trick_move"
+description = "Override your stealth generator, generating an Upper Hand and quickly moving you to a friendly or enemy target and increasing your movement speed by 75% for 3 seconds. Can be used while immobilized and purges any movement impairing effects. Does not break stealth. Cannot be used against enemy targets in cover."
+column = 3
+
+[[tree.talent]]
+id = "evasive_imperative"
+level = 73
+is_default = true
+[tree.talent.imperial]
+name = "Evasive Imperative"
+icon = "sprint"
+description = "Every time you get attacked, the active cooldown of your Evasion is reduced by 3 seconds. This effect cannot occur more than once every 1.5 seconds."
+column = 1
+[tree.talent.republic]
+name = "Scramble"
+icon = "sprint"
+description = "Every time you get attacked, the active cooldown of your Dodge is reduced by 3 seconds. This effect cannot occur more than once every 1.5 seconds."
+column = 1
+
+[[tree.talent]]
+id = "jarring_strike"
+level = 73
+[tree.talent.imperial]
+name = "Jarring Strike"
+icon = "damagevulnerability"
+description = "When used from stealth, Backstab and Lethal Strike interrupt and knock down the target for 3 seconds. Player targets are immobilized for 3 seconds, rather than being knocked down."
+column = 2
+[tree.talent.republic]
+name = "K.O."
+icon = "damagevulnerability"
+description = "When used from stealth, Back Blast and Point Blank Shot interrupt and knock down the target for 3 seconds. Player targets are immobilized for 3 seconds, rather than being knocked down."
+column = 3
+
+[[tree.talent]]
+id = "blow_for_blow"
+level = 73
+[tree.talent.imperial]
+name = "Blow for Blow"
+icon = "abl_ag_op_eye_for_an_eye"
+description = "Activating Evasion grants Blow for Blow, returning 150% of direct single target tech and Force damage taken back to the attacker while Evasion is active."
+column = 3
+[tree.talent.republic]
+name = "Back At Ya"
+icon = "abl_sm_sc_had_it_coming"
+description = "Activating Dodge grants Back At Ya, returning 150% of direct single target tech and Force damage taken back to the attacker while Dodge is active."
+column = 2

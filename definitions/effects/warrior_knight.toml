@@ -1,0 +1,352 @@
+version = 3
+
+# Saber Ward is in dcds.toml
+
+# ─── All disciplines ───────────────────────────────────────────────────────────
+
+[[effect]]
+id = "force_charge_cd"
+name = "Force Charge Cooldown"
+mirror_name = "Force Leap Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [807750204391424, 812105301229568], source = "local_player", target = "any" }
+duration_secs = 15.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Vengeance", "Vigilance", "Watchman"]
+modifiers = [
+  { cancel = true, trigger = { type = "ability_cast", abilities = [995337196011520, 1681844768604160] } },
+  { add_charges = 1, conditions = [{ type = "talent", id = "interloper" }] },
+  { cancel = true, trigger = { type = "combat_end" }, conditions = [{ type = "discipline", disciplines = ["Defense", "Focus", "Immortal", "Rage", "Vengeance", "Vigilance"] }] },
+  { adjust_duration_secs = -1.0, retrigger_lockout_secs = 1.5, trigger = { type = "damage_taken" }, conditions = [{ type = "talent", id = "warmonger" }] },
+]
+
+[[effect]]
+id = "mad_dash_cd"
+name = "Mad Dash Cooldown"
+mirror_name = "Blade Blitz Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3602532668538880, 3618351033090048], source = "local_player", target = "any" }
+comes_from = ["mad_dash"]
+duration_secs = 35.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Vengeance", "Vigilance", "Watchman"]
+
+[[effect]]
+id = "unleash_cd"
+name = "Unleash Cooldown"
+mirror_name = "Resolute Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [807823218835456, 3625291700240384], source = "local_player", target = "any" }
+duration_secs = 120.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Vengeance", "Vigilance", "Watchman"]
+modifiers = [
+  { adjust_duration_secs = -30.0, conditions = [{ type = "talent", id = "payback" }] },
+  { adjust_duration_secs = -30.0, conditions = [{ type = "talent", id = "inexorable" }] },
+]
+
+[[effect]]
+id = "force_choke_cd"
+name = "Force Choke Cooldown"
+mirror_name = "Force Stasis Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [807754499358720, 1261925816074240], source = "local_player", target = "any" }
+duration_secs = 60.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Vengeance", "Vigilance", "Watchman"]
+modifiers = [
+  { adjust_duration_secs = -2.0, trigger = { type = "damage_dealt", abilities = [2211062048882688, 2211203782803456] }, conditions = [{ type = "talent", id = "crushing_grip" }] },
+]
+
+[[effect]]
+id = "intimidating_roar_cd"
+name = "Intimidating Roar Cooldown"
+mirror_name = "Awe Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [1596770056404992, 1596834480914432], source = "local_player", target = "any" }
+duration_secs = 60.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Vengeance", "Vigilance", "Watchman"]
+
+[[effect]]
+id = "disruption_cd"
+name = "Disruption Cooldown"
+mirror_name = "Force Kick Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3433285187272704, 997020823191552], source = "local_player", target = "any" }
+duration_secs = 12.0
+persist_past_death = true
+is_affected_by_alacrity = false
+cooldown_ready_secs = 10.0
+color = [130, 150, 190, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Vengeance", "Vigilance", "Watchman"]
+modifiers = [
+  { cancel = true, trigger = { type = "ability_cast", abilities = [807750204391424, 812105301229568] }, conditions = [{ type = "talent", id = "field_commander" }] },
+]
+
+[[effect]]
+id = "ravage_cd"
+name = "Ravage Cooldown"
+mirror_name = "Blade Barrage Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [1261367470325760, 3903584106184704], source = "local_player", target = "any" }
+duration_secs = 18.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Vengeance", "Vigilance", "Watchman"]
+modifiers = [
+  { cancel = true, trigger = { type = "ability_cast", abilities = [1169953386397696, 3429368177098752] }, conditions = [{ type = "discipline", disciplines = ["Vengeance", "Vigilance"] }] },
+]
+
+[[effect]]
+id = "furious_power"
+name = "Furious Power"
+mirror_name = "Force Clarity"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4267054303543552, 4328931897377050], source = "local_player", target = "any" }
+comes_from = ["furious_power"]
+show_single_stack = true
+duration_secs = 15.0
+is_affected_by_alacrity = false
+color = [230, 180, 40, 255]
+icon_ability_id = 4267054303543296
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Vengeance", "Vigilance", "Watchman"]
+
+[[effect]]
+id = "fearless_victor"
+name = "Fearless Victor"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4505802945593604], source = "local_player", target = "any" }
+comes_from = ["fearless_victor"]
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 4505802945593604
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Vengeance", "Vigilance", "Watchman"]
+modifiers = [
+  { refill_duration = true, trigger = { type = "damage_dealt", abilities = [807801743998976, 807827513802752, 807857578574081, 808123866546176, 812156840837120, 812178315673600, 947001634062336, 996140354895872, 998270658674688, 1009763991158784, 1148263801552896, 1169953386397696, 1169953386397954, 1191698805817344, 1259666663276824, 1259670958243840, 1261122657189888, 1261711067709440, 1261715362676736, 1261719657644297, 1263330270380032, 1263338860314624, 1280638988583168, 1582223002173440, 2145542322782208, 2210507998101504, 2210512293068800, 2211062048882688, 2211203782803456, 3361602183102464, 3409001442181120, 3426078232150278, 3429368177098752, 3429368177099009, 3429814853697796, 3434638101970944, 3451633287561216, 3455541707800576, 3455541707800846, 3460047128494080, 3460562524569600, 3460841697443840, 3460841697444169, 3461554662014976, 3462722893119488, 3503361873674240, 3503417708249088, 3903554041413632, 3915700208926720, 4083955552747520, 4469811119652864, 4498411306876928, 4575969826308096, 4575978416242688, 4584001415151616, 4584048659791872] } },
+]
+
+[[effect]]
+id = "nimble_master"
+name = "Nimble Master"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [807793154064688, 812169725739284], source = "local_player", target = "any" }
+comes_from = ["nimble_master"]
+duration_secs = 12.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 807793154064688
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Vengeance", "Vigilance", "Watchman"]
+
+[[effect]]
+id = "vicious_thirst"
+name = "Vicious Thirst"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4505807240560928], source = "local_player", target = "any" }
+comes_from = ["vicious_thirst"]
+is_refreshed_on_modify = true
+show_single_stack = true
+duration_secs = 10.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 4505807240560928
+display_targets = ["effects_a"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Vengeance", "Vigilance", "Watchman"]
+
+[[effect]]
+id = "smash_cd"
+name = "Smash Cooldown"
+mirror_name = "Force Sweep Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [807801743998976, 812178315673600], source = "local_player", target = "any" }
+conditions = [{ type = "any_of", conditions = [{ type = "not", condition = { type = "talent", id = "indignant_rumination" } }, { type = "not", condition = { type = "effect_active", effects = [4490259458949405, 4456294857572649] } }] }]
+duration_secs = 15.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Watchman"]
+modifiers = [
+  { adjust_duration_secs = -9.0, conditions = [{ type = "discipline", disciplines = ["Annihilation", "Watchman"] }] },
+  { adjust_duration_secs = -3.0, conditions = [{ type = "discipline", disciplines = ["Concentration", "Focus", "Fury", "Rage"] }] },
+  { adjust_duration_secs = -1.0, retrigger_lockout_secs = 1.0, trigger = { type = "damage_dealt", abilities = [1259692433080320, 1261706772742144] }, conditions = [{ type = "talent", id = "quickness" }] },
+  { adjust_duration_secs = -1.0, trigger = { type = "ability_cast", abilities = [898601647603712, 947362411315200, 807720139620352, 996200484438016, 807827513802752, 947001634062336, 996140354895872, 3460047128494080, 998270658674688, 1191698805817344, 2145542322782208, 3461554662014976, 3451633287561216, 3462722893119488] }, conditions = [{ type = "discipline", disciplines = ["Concentration", "Fury"] }] },
+  { cancel = true, trigger = { type = "effect_applied", effects = [4499643962490880, 4470957875920896] }, conditions = [{ type = "talent", id = "obliteration" }] },
+  { adjust_duration_secs = -1.0, trigger = { type = "ability_cast", abilities = [898601647603712, 947362411315200, 807806038966272, 998060205277184, 807827513802752, 947001634062336, 996140354895872, 3460047128494080, 1582223002173440, 812156840837120, 998270658674688, 1191698805817344, 2145542322782208, 3461554662014976, 3451633287561216, 3462722893119488] }, conditions = [{ type = "discipline", disciplines = ["Focus", "Rage"] }] },
+  { cancel = true, trigger = { type = "effect_applied", effects = [4490310998556672, 4468776032534528] }, conditions = [{ type = "talent", id = "obliteration" }] },
+]
+
+[[effect]]
+id = "vicious_throw_cd"
+name = "Vicious Throw Cooldown"
+mirror_name = "Dispatch Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [2145542322782208, 3461554662014976], source = "local_player", target = "any" }
+conditions = [{ type = "any_of", conditions = [{ type = "not", condition = { type = "talent", id = "indignant_rumination" } }, { type = "not", condition = { type = "effect_active", effects = [4490259458949405, 4456294857572649] } }] }]
+duration_secs = 10.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Annihilation", "Carnage", "Combat", "Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Watchman"]
+modifiers = [
+  { cancel = true, trigger = { type = "effect_applied", effects = [3191525773148160, 3188858598457344] } },
+  { adjust_duration_secs = -1.0, retrigger_lockout_secs = 1.0, trigger = { type = "damage_dealt", abilities = [1259692433080320, 1261706772742144] }, conditions = [{ type = "talent", id = "quickness" }] },
+]
+
+# ─── Rage / Focus and Fury / Concentration ─────────────────────────────────────
+
+[[effect]]
+id = "force_scream_cd"
+name = "Force Scream Cooldown"
+mirror_name = "Blade Storm Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [998270658674688, 1191698805817344], source = "local_player", target = "any" }
+conditions = [{ type = "any_of", conditions = [{ type = "not", condition = { type = "talent", id = "indignant_rumination" } }, { type = "not", condition = { type = "effect_active", effects = [4490259458949405, 4456294857572649] } }] }]
+duration_secs = 12.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concentration", "Defense", "Focus", "Fury", "Immortal", "Rage", "Vengeance", "Vigilance"]
+modifiers = [
+  { adjust_duration_secs = -3.0, conditions = [{ type = "discipline", disciplines = ["Vengeance", "Vigilance"] }] },
+]
+
+[[effect]]
+id = "force_crush_cd"
+name = "Force Crush Cooldown"
+mirror_name = "Force Exhaustion Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [1148263801552896, 1263338860314624], source = "local_player", target = "any" }
+conditions = [{ type = "any_of", conditions = [{ type = "not", condition = { type = "talent", id = "indignant_rumination" } }, { type = "not", condition = { type = "effect_active", effects = [4490259458949405, 4456294857572649] } }] }]
+duration_secs = 18.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concentration", "Focus", "Fury", "Rage"]
+
+[[effect]]
+id = "raging_burst_cd"
+name = "Raging Burst Cooldown"
+mirror_name = "Focused Burst Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3434638101970944, 3460562524569600], source = "local_player", target = "any" }
+conditions = [{ type = "any_of", conditions = [{ type = "not", condition = { type = "talent", id = "indignant_rumination" } }, { type = "not", condition = { type = "effect_active", effects = [4490259458949405, 4456294857572649] } }] }]
+duration_secs = 12.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concentration", "Focus", "Fury", "Rage"]
+modifiers = [
+  { adjust_duration_secs = -1.0, trigger = { type = "ability_cast", abilities = [898601647603712, 947362411315200, 807720139620352, 996200484438016, 807827513802752, 947001634062336, 996140354895872, 3460047128494080, 998270658674688, 1191698805817344, 2145542322782208, 3461554662014976, 3451633287561216, 3462722893119488] }, conditions = [{ type = "discipline", disciplines = ["Concentration", "Fury"] }] },
+  { cancel = true, trigger = { type = "effect_applied", effects = [4499643962490880, 4470957875920896] }, conditions = [{ type = "talent", id = "obliteration" }] },
+  { adjust_duration_secs = -1.0, trigger = { type = "ability_cast", abilities = [898601647603712, 947362411315200, 807806038966272, 998060205277184, 807827513802752, 947001634062336, 996140354895872, 3460047128494080, 1582223002173440, 812156840837120, 998270658674688, 1191698805817344, 2145542322782208, 3461554662014976, 3451633287561216, 3462722893119488] }, conditions = [{ type = "discipline", disciplines = ["Focus", "Rage"] }] },
+  { cancel = true, trigger = { type = "effect_applied", effects = [4490310998556672, 4468776032534528] }, conditions = [{ type = "talent", id = "obliteration" }] },
+]
+
+[[effect]]
+id = "obliterate_cd"
+name = "Obliterate Cooldown"
+mirror_name = "Zealous Leap Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [1009763991158784, 1263330270380032], source = "local_player", target = "any" }
+conditions = [{ type = "any_of", conditions = [{ type = "not", condition = { type = "talent", id = "indignant_rumination" } }, { type = "not", condition = { type = "effect_active", effects = [4490259458949405, 4456294857572649] } }] }]
+duration_secs = 12.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concentration", "Focus", "Fury", "Rage"]
+modifiers = [
+  { adjust_duration_secs = -1.0, trigger = { type = "ability_cast", abilities = [898601647603712, 947362411315200, 807720139620352, 996200484438016, 807827513802752, 947001634062336, 996140354895872, 3460047128494080, 998270658674688, 1191698805817344, 2145542322782208, 3461554662014976, 3451633287561216, 3462722893119488] }, conditions = [{ type = "discipline", disciplines = ["Concentration", "Fury"] }] },
+  { cancel = true, trigger = { type = "effect_applied", effects = [4499643962490880, 4470957875920896] }, conditions = [{ type = "talent", id = "obliteration" }] },
+  { adjust_duration_secs = -1.0, trigger = { type = "ability_cast", abilities = [898601647603712, 947362411315200, 807806038966272, 998060205277184, 807827513802752, 947001634062336, 996140354895872, 3460047128494080, 1582223002173440, 812156840837120, 998270658674688, 1191698805817344, 2145542322782208, 3461554662014976, 3451633287561216, 3462722893119488] }, conditions = [{ type = "discipline", disciplines = ["Focus", "Rage"] }] },
+  { cancel = true, trigger = { type = "effect_applied", effects = [4490310998556672, 4468776032534528] }, conditions = [{ type = "talent", id = "obliteration" }] },
+]
+
+[[effect]]
+id = "furious_strike_cd"
+name = "Furious Strike Cooldown"
+mirror_name = "Concentrated Slice Cooldown"
+display_text = "{ability}"
+enabled = false
+trigger = { type = "ability_cast", abilities = [3451633287561216, 3462722893119488], source = "local_player", target = "any" }
+conditions = [{ type = "any_of", conditions = [{ type = "not", condition = { type = "talent", id = "indignant_rumination" } }, { type = "not", condition = { type = "effect_active", effects = [4490259458949405, 4456294857572649] } }] }]
+duration_secs = 9.0
+persist_past_death = true
+is_affected_by_alacrity = true
+cooldown_ready_secs = 10.0
+color = [214, 96, 40, 255]
+display_targets = ["cooldowns"]
+disciplines = ["Concentration", "Focus", "Fury", "Rage"]
+modifiers = [
+  { cancel = true, trigger = { type = "ability_cast", abilities = [1582223002173440, 812156840837120] }, conditions = [{ type = "gear", id = "syns_second_amulet" }] },
+]
+
+[[effect]]
+id = "obliterator"
+name = "Obliterator"
+display_text = "{effect}"
+enabled = false
+trigger = { type = "effect_applied", effects = [4267054303543608, 4328931897377060], source = "local_player", target = "any" }
+comes_from = ["perseverance"]
+duration_secs = 2.0
+is_affected_by_alacrity = false
+color = [215, 120, 195, 255]
+icon_ability_id = 1009763991158784
+display_targets = ["effects_a"]
+disciplines = ["Concentration", "Focus", "Fury", "Rage"]

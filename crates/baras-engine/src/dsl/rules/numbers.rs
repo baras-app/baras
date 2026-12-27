@@ -110,12 +110,20 @@ pub(crate) fn in_effect(effect: &EffectDefinition, index: usize) -> Vec<BadNumbe
     check.seconds(effect.duration_secs, &spot, "duration_secs");
     check.seconds(effect.cooldown_ready_secs, &spot, "cooldown_ready_secs");
     check.seconds(effect.show_at_secs, &spot, "show_at_secs");
-    check.seconds(effect.alert_countdown_secs, &spot, "alert_countdown_secs");
+    check.seconds(effect.retrigger_lockout_secs, &spot, "retrigger_lockout_secs");
+    check.conditions(&effect.conditions, &spot.key("conditions"));
+    for (i, alert) in effect.alerts.iter().enumerate() {
+        let spot = spot.key("alerts").at(i);
+        check.seconds(alert.secs, &spot, "secs");
+        check.seconds(alert.retrigger_lockout_secs, &spot, "retrigger_lockout_secs");
+        check.conditions(&alert.conditions, &spot.key("conditions"));
+    }
     for (i, modifier) in effect.modifiers.iter().enumerate() {
         let spot = spot.key("modifiers").at(i);
         check.signed_seconds(modifier.adjust_duration_secs, &spot, "adjust_duration_secs");
-        check.seconds(modifier.icd_secs, &spot, "icd_secs");
+        check.seconds(modifier.retrigger_lockout_secs, &spot, "retrigger_lockout_secs");
         check.seconds(modifier.max_duration_secs, &spot, "max_duration_secs");
+        check.conditions(&modifier.conditions, &spot.key("conditions"));
     }
     check.out
 }
@@ -174,6 +182,8 @@ impl Numbers {
         match condition {
             // Time left is never below 0, but comparing it to less than that does no harm
             Condition::TimerTimeRemaining { value, .. } => self.signed_seconds(*value, spot, "value"),
+            Condition::AbilityUsed { within_secs, .. } => self.seconds(*within_secs, spot, "within_secs"),
+            Condition::Health { percent, .. } => self.seconds(*percent, spot, "percent"),
             Condition::AllOf { conditions } | Condition::AnyOf { conditions } => {
                 self.conditions(conditions, &spot.key("conditions"));
             }

@@ -10,8 +10,8 @@ pub struct CooldownEntry {
     pub remaining_secs: f32,
     pub total_secs: f32,
     pub icon_ability_id: u64,
-    /// 0 = don't show, 1 = single charge, 2+ = show count
     pub charges: u8,
+    /// Above 1 the charges are shown, also at 0
     pub max_charges: u8,
     /// Fallback if no icon
     pub color: [u8; 4],
@@ -58,7 +58,11 @@ impl CooldownEntry {
         share_of(self.total_secs - self.remaining_secs, self.total_secs).unwrap_or(1.0)
     }
 
+    /// Empty without an end
     pub(crate) fn format_time(&self, european: bool) -> String {
+        if self.total_secs <= 0.0 && !self.is_in_ready_state {
+            return String::new();
+        }
         baras_types::formatting::format_countdown(self.remaining_secs, "s", "Ready", european)
     }
 }

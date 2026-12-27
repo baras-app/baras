@@ -4,7 +4,7 @@ use std::fmt;
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use baras_engine::dsl::Problem;
+use baras_engine::dsl::{Level as ProblemLevel, Problem};
 use baras_engine::shown;
 use serde_json::{Map, Value};
 use tracing::field::{Field, Visit};
@@ -44,6 +44,9 @@ pub fn note(text: impl fmt::Display) {
 
 /// A mistake in a definition file, as compilers write theirs: `file:line: level[code] item: message`
 pub fn problem(problem: &Problem) {
+    if problem.level == ProblemLevel::Warning && QUIET.load(Ordering::Relaxed) {
+        return;
+    }
     if !AS_JSON.load(Ordering::Relaxed) {
         return print(format_args!("{problem}"));
     }
@@ -71,6 +74,9 @@ fn print(line: fmt::Arguments<'_>) {
     let _ = writeln!(std::io::stderr().lock(), "{line}");
 }
 
+/// Where the engine logs the problems its loader finds
+const ENGINE_PROBLEMS: &str = "baras_engine::dsl::rules::problem";
+
 /// The engine's log lines, in the same shape
 pub struct EngineLines;
 
@@ -78,6 +84,10 @@ impl<S: Subscriber> Layer<S> for EngineLines {
     fn on_event(&self, event: &Event<'_>, _: Context<'_, S>) {
         let mut said = Said::default();
         event.record(&mut said);
+        // `Definitions::load` has said these, with what became of the entry
+        if event.metadata().target() == ENGINE_PROBLEMS && said.message.contains(" error[") {
+            return;
+        }
         let level = match *event.metadata().level() {
             Level::ERROR => "error",
             Level::WARN => "warning",

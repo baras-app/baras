@@ -229,14 +229,16 @@ impl DotTrackerOverlay {
     }
 
     fn draw_wrapped_name(&mut self, name: &str, x: f32, middle: f32, font_size: f32) {
-        const MAX_LINES: usize = 2;
         let text_color = self.frame.text_color();
+        let row_height = self.icon_size() + SPACING;
+        let font_size = font_size.min(self.icon_size());
         let line_height = font_size + 2.0;
+        let max_lines = if line_height * 2.0 <= row_height + 0.01 { 2 } else { 1 };
         let max_width = self.name_width() - SPACING;
         let mut lines = wrap_words(&mut self.frame, name, font_size, max_width);
-        if lines.len() > MAX_LINES {
+        if lines.len() > max_lines {
             // Cut with "…" when drawn
-            let rest = lines.split_off(MAX_LINES - 1);
+            let rest = lines.split_off(max_lines - 1);
             lines.push(rest.join(" "));
         }
 
@@ -271,12 +273,11 @@ impl DotTrackerOverlay {
             if self.config.show_effect_names || icon.is_none() {
                 label.push_str(&dot.name);
             }
-            if self.config.show_source_name && !dot.source_name.is_empty() {
-                label.push_str(&format!(" ({})", dot.source_name));
-            }
+            let show_source = self.config.show_source_name && !dot.source_name.is_empty();
 
             let color = color_from_rgba(dot.color);
-            let mut bar = ProgressBar::for_list(&self.frame, label, dot.progress(), color);
+            let mut bar = ProgressBar::for_list(&self.frame, label, dot.progress(), color)
+                .with_sub_label(show_source.then(|| dot.source_name.clone()));
             if self.config.show_countdown {
                 bar = bar.with_right_text(dot.format_time(self.european_number_format));
             }

@@ -3,6 +3,30 @@ use std::collections::HashSet;
 use super::*;
 
 impl Trigger {
+    /// `matches` judges each branch of an `any_of` alone, with that branch's own filters
+    pub fn any_branch(&self, matches: &impl Fn(&Self) -> bool) -> bool {
+        match self {
+            Self::AnyOf { conditions } => conditions.iter().any(|branch| branch.any_branch(matches)),
+            _ => matches(self),
+        }
+    }
+
+    /// Itself unless it is an `any_of`
+    pub fn branches(&self) -> Vec<&Self> {
+        match self {
+            Self::AnyOf { conditions } => conditions.iter().flat_map(Self::branches).collect(),
+            _ => vec![self],
+        }
+    }
+
+    /// The one that stands for an `any_of` where only one can: its icon, whose effect it is
+    pub fn first_branch(&self) -> &Self {
+        match self {
+            Self::AnyOf { conditions } => conditions.first().map_or(self, Self::first_branch),
+            _ => self,
+        }
+    }
+
     pub fn contains_combat_start(&self) -> bool {
         match self {
             Self::CombatStart => true,
@@ -17,9 +41,11 @@ impl Trigger {
             Self::AbilityCast { source, .. }
             | Self::EffectApplied { source, .. }
             | Self::EffectRemoved { source, .. }
+            | Self::StacksChanged { source, .. }
             | Self::DamageTaken { source, .. }
             | Self::DamageDealt { source, .. }
             | Self::HealingTaken { source, .. }
+            | Self::HealingDealt { source, .. }
             | Self::ThreatModified { source, .. } => Some(source),
             _ => None,
         }
@@ -31,9 +57,11 @@ impl Trigger {
             Self::AbilityCast { target, .. }
             | Self::EffectApplied { target, .. }
             | Self::EffectRemoved { target, .. }
+            | Self::StacksChanged { target, .. }
             | Self::DamageTaken { target, .. }
             | Self::DamageDealt { target, .. }
             | Self::HealingTaken { target, .. }
+            | Self::HealingDealt { target, .. }
             | Self::ThreatModified { target, .. }
             | Self::TargetSet { target, .. } => Some(target),
             _ => None,
@@ -45,9 +73,11 @@ impl Trigger {
             Self::AbilityCast { source, .. }
             | Self::EffectApplied { source, .. }
             | Self::EffectRemoved { source, .. }
+            | Self::StacksChanged { source, .. }
             | Self::DamageTaken { source, .. }
             | Self::DamageDealt { source, .. }
             | Self::HealingTaken { source, .. }
+            | Self::HealingDealt { source, .. }
             | Self::ThreatModified { source, .. } => Some(source),
             _ => None,
         }
@@ -58,9 +88,11 @@ impl Trigger {
             Self::AbilityCast { target, .. }
             | Self::EffectApplied { target, .. }
             | Self::EffectRemoved { target, .. }
+            | Self::StacksChanged { target, .. }
             | Self::DamageTaken { target, .. }
             | Self::DamageDealt { target, .. }
             | Self::HealingTaken { target, .. }
+            | Self::HealingDealt { target, .. }
             | Self::ThreatModified { target, .. }
             | Self::TargetSet { target, .. } => Some(target),
             _ => None,
@@ -75,7 +107,8 @@ impl Trigger {
             | Self::DamageDealt { abilities, .. }
             | Self::HealingTaken { abilities, .. }
             | Self::HealingDealt { abilities, .. }
-            | Self::ThreatModified { abilities, .. } => abilities,
+            | Self::ThreatModified { abilities, .. }
+            | Self::CastCanceled { abilities } => abilities,
             _ => &[],
         }
     }
@@ -87,22 +120,29 @@ impl Trigger {
             | Self::DamageDealt { abilities, .. }
             | Self::HealingTaken { abilities, .. }
             | Self::HealingDealt { abilities, .. }
-            | Self::ThreatModified { abilities, .. } => Some(abilities),
+            | Self::ThreatModified { abilities, .. }
+            | Self::CastCanceled { abilities } => Some(abilities),
             _ => None,
         }
     }
 
-    /// Effect applied/removed only; empty otherwise
+    /// Empty for triggers without an effect list
     pub fn effects(&self) -> &[EffectSelector] {
         match self {
-            Self::EffectApplied { effects, .. } | Self::EffectRemoved { effects, .. } => effects,
+            Self::EffectApplied { effects, .. }
+            | Self::EffectRemoved { effects, .. }
+            | Self::StacksChanged { effects, .. }
+            | Self::TargetDied { effects } => effects,
             _ => &[],
         }
     }
 
     pub fn effects_mut(&mut self) -> Option<&mut Vec<EffectSelector>> {
         match self {
-            Self::EffectApplied { effects, .. } | Self::EffectRemoved { effects, .. } => Some(effects),
+            Self::EffectApplied { effects, .. }
+            | Self::EffectRemoved { effects, .. }
+            | Self::StacksChanged { effects, .. }
+            | Self::TargetDied { effects } => Some(effects),
             _ => None,
         }
     }
@@ -133,6 +173,13 @@ impl Trigger {
                 .any(|c| c.matches_effect_applied(effect_id, effect_name)),
             _ => false,
         }
+    }
+
+    pub fn is_about_stacks_of(&self, effect_id: u64, effect_name: Option<&str>) -> bool {
+        self.any_branch(&|branch| {
+            matches!(branch, Self::StacksChanged { effects, .. }
+                if effects.iter().any(|s| s.matches(effect_id, effect_name)))
+        })
     }
 
     pub fn matches_effect_removed(&self, effect_id: u64, effect_name: Option<&str>) -> bool {
@@ -173,7 +220,7 @@ impl Trigger {
 
     pub fn matches_healing_taken(&self, ability_id: u64, ability_name: Option<&str>) -> bool {
         match self {
-            Self::HealingTaken { abilities, .. } => {
+            Self::HealingTaken { abilities, .. } | Self::HealingDealt { abilities, .. } => {
                 !abilities.is_empty() && abilities.iter().any(|s| s.matches(ability_id, ability_name))
             }
             Self::AnyOf { conditions } => conditions
@@ -254,43 +301,43 @@ impl Trigger {
         }
     }
 
-    pub fn matches_charges_changed(
+    pub fn matches_stacks_changed(
         &self,
         effect_id: u64,
         effect_name: Option<&str>,
-        old_charges: u8,
-        new_charges: u8,
+        old_stacks: u8,
+        new_stacks: u8,
     ) -> bool {
         match self {
-            Self::ChargesChanged { effects, direction } => {
+            Self::StacksChanged { effects, direction, .. } => {
                 if !effects.is_empty() && !effects.iter().any(|s| s.matches(effect_id, effect_name)) {
                     return false;
                 }
                 match direction {
-                    Some(ChargeDirection::Increased) => new_charges > old_charges,
-                    Some(ChargeDirection::Decreased) => new_charges < old_charges,
-                    Some(ChargeDirection::Neutral) => new_charges == old_charges,
+                    Some(StackDirection::Increased) => new_stacks > old_stacks,
+                    Some(StackDirection::Decreased) => new_stacks < old_stacks,
+                    Some(StackDirection::Neutral) => new_stacks == old_stacks,
                     None => true,
                 }
             }
             Self::AnyOf { conditions } => conditions
                 .iter()
-                .any(|c| c.matches_charges_changed(effect_id, effect_name, old_charges, new_charges)),
+                .any(|c| c.matches_stacks_changed(effect_id, effect_name, old_stacks, new_stacks)),
             _ => false,
         }
     }
 
-    pub fn matches_self_charges_changed(&self, old_charges: u8, new_charges: u8) -> bool {
+    pub fn matches_self_stacks_changed(&self, old_stacks: u8, new_stacks: u8) -> bool {
         match self {
-            Self::SelfChargesChanged { direction } => match direction {
-                Some(ChargeDirection::Increased) => new_charges > old_charges,
-                Some(ChargeDirection::Decreased) => new_charges < old_charges,
-                Some(ChargeDirection::Neutral) => new_charges == old_charges,
+            Self::SelfStacksChanged { direction } => match direction {
+                Some(StackDirection::Increased) => new_stacks > old_stacks,
+                Some(StackDirection::Decreased) => new_stacks < old_stacks,
+                Some(StackDirection::Neutral) => new_stacks == old_stacks,
                 None => true,
             },
             Self::AnyOf { conditions } => conditions
                 .iter()
-                .any(|c| c.matches_self_charges_changed(old_charges, new_charges)),
+                .any(|c| c.matches_self_stacks_changed(old_stacks, new_stacks)),
             _ => false,
         }
     }
@@ -360,6 +407,64 @@ impl Trigger {
             Self::CombatEnd => true,
             Self::AnyOf { conditions } => conditions.iter().any(Self::contains_combat_end),
             _ => false,
+        }
+    }
+
+    /// Its hits come with a stack count, for `EffectModifier::per_stack`
+    pub fn has_stacks(&self) -> bool {
+        match self {
+            Self::EffectApplied { .. } | Self::StacksChanged { .. } | Self::SelfStacksChanged { .. } => true,
+            Self::AnyOf { conditions } => conditions.iter().any(Self::has_stacks),
+            _ => false,
+        }
+    }
+
+    /// Its hits land on someone, for `EffectHolder::HitTarget`
+    pub fn has_hit_target(&self) -> bool {
+        match self {
+            Self::DamageTaken { .. }
+            | Self::DamageDealt { .. }
+            | Self::HealingTaken { .. }
+            | Self::HealingDealt { .. }
+            | Self::EffectApplied { .. }
+            | Self::EffectRemoved { .. } => true,
+            Self::AnyOf { conditions } => conditions.iter().any(Self::has_hit_target),
+            _ => false,
+        }
+    }
+
+    /// Can start an effect. Not asked of an `any_of` but of its branches
+    pub fn starts_effects(&self) -> bool {
+        match self {
+            Self::AbilityCast { .. }
+            | Self::EffectApplied { .. }
+            | Self::EffectRemoved { .. }
+            | Self::StacksChanged { .. }
+            | Self::DamageTaken { .. }
+            | Self::DamageDealt { .. }
+            | Self::HealingTaken { .. }
+            | Self::HealingDealt { .. }
+            | Self::While => true,
+            Self::HealthBelow { on, .. } => *on != EffectHolder::HitTarget,
+            _ => false,
+        }
+    }
+
+    /// The effects of every `target_died` in it
+    pub fn died_with(&self) -> Vec<&EffectSelector> {
+        match self {
+            Self::TargetDied { effects } => effects.iter().collect(),
+            Self::AnyOf { conditions } => conditions.iter().flat_map(Self::died_with).collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// The abilities of every `cast_canceled` in it
+    pub fn canceled_casts(&self) -> Vec<&AbilitySelector> {
+        match self {
+            Self::CastCanceled { abilities } => abilities.iter().collect(),
+            Self::AnyOf { conditions } => conditions.iter().flat_map(Self::canceled_casts).collect(),
+            _ => Vec::new(),
         }
     }
 

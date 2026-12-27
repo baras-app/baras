@@ -10,7 +10,7 @@ pub fn emit_effect_signals(event: &CombatEvent, out: &mut Vec<Signal>) {
             if event.target.kind == EntityKind::Empty {
                 return;
             }
-            let charges = if event.details.charges > 0 {
+            let stacks = if event.details.charges > 0 {
                 Some(correct_apply_charges(event.effect.id, event.details.charges as u8))
             } else {
                 None
@@ -23,7 +23,7 @@ pub fn emit_effect_signals(event: &CombatEvent, out: &mut Vec<Signal>) {
                 source: (&event.source).into(),
                 target: (&event.target).into(),
                 timestamp: event.timestamp,
-                charges,
+                stacks,
             });
         }
         effect_type_id::REMOVEEFFECT => {
@@ -44,7 +44,7 @@ pub fn emit_effect_signals(event: &CombatEvent, out: &mut Vec<Signal>) {
             if event.target.kind == EntityKind::Empty {
                 return;
             }
-            out.push(Signal::EffectChargesChanged {
+            out.push(Signal::EffectStacksChanged {
                 effect_id: event.effect.id,
                 effect_name: event.effect.name,
                 ability_id: event.ability.id,
@@ -52,7 +52,7 @@ pub fn emit_effect_signals(event: &CombatEvent, out: &mut Vec<Signal>) {
                 source: (&event.source).into(),
                 target: (&event.target).into(),
                 timestamp: event.timestamp,
-                charges: event.details.charges as u8,
+                stacks: event.details.charges as u8,
             });
         }
         effect_type_id::SPEND => {
@@ -90,7 +90,7 @@ pub fn emit_action_signals(event: &CombatEvent, cache: &Session, out: &mut Vec<S
     } else if matches!(
         eid,
         effect_id::FAILEDEFFECT | effect_id::ABILITYINTERRUPT | effect_id::ABILITYCANCEL
-    ) && event.source.kind == EntityKind::Npc
+    ) && matches!(event.source.kind, EntityKind::Npc | EntityKind::Player)
     {
         out.push(Signal::AbilityFailed {
             ability_id: event.ability.id,

@@ -242,7 +242,7 @@ from the abilities they use, and only from casts, damage and healing. An effect 
 source, so it proves nothing. File: `crates/baras-engine/src/session/players.rs`.
 
 An effect limited to certain disciplines never matches a player whose discipline is unknown. A missing icon is better than
-the wrong one. File: `crates/baras-engine/src/effects/tracker/filters.rs`.
+the wrong one. File: `crates/baras-engine/src/effects/players/filters.rs`.
 
 ## What counts as boss damage
 
@@ -272,7 +272,7 @@ damage they absorb. File: `crates/baras-engine/src/fight/mechanics/boss_shields.
 
 ## Effects
 
-The rules are in `crates/baras-engine/src/effects/tracker/`.
+The rules are in `crates/baras-engine/src/effects/`.
 
 ### The removal line decides, the duration is a guess
 
@@ -280,30 +280,30 @@ The rules are in `crates/baras-engine/src/effects/tracker/`.
 by a second or more, and a refresh that arrives just after your zero creates a second copy.
 
 **What the engine does:** the game's removal line ends an effect. The duration only hides it when that line is late. For a
-few seconds after that, a refresh can still bring it back. File: `crates/baras-engine/src/effects/tracker/tick.rs`.
+few seconds after that, a refresh can still bring it back. File: `crates/baras-engine/src/effects/ends/tick.rs`.
 
 ### Removals can arrive late, or without a source
 
 - When a DoT is applied again, the removal of the *old* one can be logged up to a second *after* the new one. Obeying it
   deletes a DoT that is still running. The engine ignores a removal that comes right after a refresh.
-  File: `crates/baras-engine/src/effects/tracker/apply.rs`.
+  File: `crates/baras-engine/src/effects/ends/mod.rs`.
 - When an NPC disappears, its effects are removed by a line with an empty source `[]`. If you look effects up by source and
   target you will not find it. The engine clears what a target carried when that target dies, and lets the duration end the
   rest. Don't write a fallback that removes any effect with the same name. It would take other players' copies with it.
 - Entering an instance writes the area line twice, with the running effects listed in between. Clearing effects on both
-  throws away the list. The engine clears only when the area changes. File: `crates/baras-engine/src/effects/tracker/signal.rs`.
+  throws away the list. The engine clears only when the area changes. File: `crates/baras-engine/src/effects/signal.rs`.
 
 ### Two casters, one target
 
 Two healers can each have a HoT on the same player, so an effect is stored by source *and* target. A few buffs are the
 opposite: only one can exist per target, whoever cast it. A definition says which with `single_instance_per_target` and
-`refresh_scope`.
+`tracked_per`.
 
 ### The logged target of a cast is often wrong
 
 For most casts the game writes the caster as the target. The engine follows each player's target changes and uses that
 instead. A friendly ability cast with an enemy targeted lands on the caster.
-Files: `crates/baras-engine/src/session/emit.rs`, `crates/baras-engine/src/effects/tracker/signal.rs`.
+Files: `crates/baras-engine/src/session/emit.rs`, `crates/baras-engine/src/effects/players/mod.rs`.
 
 ## When one thing drives another
 

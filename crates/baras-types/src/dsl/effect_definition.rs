@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    AbilitySelector, AlertTrigger, AudioConfig, Discipline, DisciplineFilter, DisplayTarget, EffectModifier,
-    EffectSelector, EntityFilter, RefreshAbility, RefreshScope, Trigger,
+    AbilitySelector, Condition, Discipline, DisciplineFilter, DisplayTarget, EffectAlert, EffectAudio, EffectContent,
+    EffectModifier, EffectSelector, EntityFilter, RefreshAbility, TrackedPer, Trigger,
 };
 
 const DEFAULT_EFFECT_COLOR: [u8; 4] = [128, 128, 128, 255];
@@ -13,6 +13,10 @@ pub struct EffectDefinition {
     pub id: String,
 
     pub name: String,
+
+    /// The name on the Republic side of a mirror pair; `name` is the Imperial one then
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mirror_name: Option<String>,
 
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display_text: Option<String>,
@@ -28,6 +32,15 @@ pub struct EffectDefinition {
 
     // ─── Trigger ────────────────────────────────────────────────────────────
     pub trigger: Trigger,
+
+    /// All must be true for the trigger to fire
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub conditions: Vec<Condition>,
+
+    /// Talents and gear one of which gives it. Blocks nothing: the log only has it when one is there. Lists gray it out
+    /// while none is picked
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub comes_from: Vec<String>,
 
     /// Only expire via duration_secs (cooldowns that shouldn't end when the buff is consumed).
     /// Cooldowns (DisplayTarget::Cooldowns) always ignore effect removed events.
@@ -52,8 +65,8 @@ pub struct EffectDefinition {
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub is_refreshed_on_modify: bool,
 
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default_charges: Option<u8>,
+    #[serde(default, alias = "default_charges", skip_serializing_if = "Option::is_none")]
+    pub default_stacks: Option<u8>,
 
     /// Game keeps at most one instance per target across all sources (e.g. Kolto Shell, Trauma Probe); any
     /// caster's reapply refreshes the original caster's instance, which retains credit.
@@ -65,11 +78,20 @@ pub struct EffectDefinition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duration_secs: Option<f32>,
 
+    /// The player changed a bundled effect's duration: modifiers without a trigger leave it alone
+    #[serde(skip)]
+    pub is_duration_from_player: bool,
+
     /// duration = base_duration / (1 + alacrity_percent/100)
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub is_affected_by_alacrity: bool,
 
-    /// Seconds of light-blue "ready" state after the cooldown expires (0 = disabled)
+    /// The ability has several charges that come back one after another: the bar is the recharge that runs, the count
+    /// the charges left. Stacks are the game's own count of an effect. None = 1
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_charges: Option<u8>,
+
+    /// Seconds it is still drawn as ready once it is up (0 = not)
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_zero_f32")]
     pub cooldown_ready_secs: f32,
 
@@ -130,7 +152,10 @@ pub struct EffectDefinition {
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub show_single_stack: bool,
 
-    // ─── Discipline Scoping ────────────────────────────────────────────────
+    // ─── Scoping ────────────────────────────────────────────────────────────
+    #[serde(default, skip_serializing_if = "EffectContent::is_all")]
+    pub content: EffectContent,
+
     /// Local player's discipline; empty = all. Does not affect NPCs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub disciplines: Vec<Discipline>,
@@ -146,9 +171,17 @@ pub struct EffectDefinition {
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub ignore_refreshes: bool,
 
-    /// Which axis of (source, target) identifies "the same instance": `Source` collapses targets, `Target` sources.
-    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_default_refresh_scope")]
-    pub refresh_scope: RefreshScope,
+    /// Seconds to ignore the trigger after it last fired, for the same instance key
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retrigger_lockout_secs: Option<f32>,
+
+    /// What there is one of: one per caster and target, per caster whoever it lands on, or per target whoever cast it
+    #[serde(
+        default,
+        alias = "refresh_scope",
+        skip_serializing_if = "crate::serde_defaults::is_default_tracked_per"
+    )]
+    pub tracked_per: TrackedPer,
 
     #[serde(default, skip_serializing_if = "crate::serde_defaults::is_false")]
     pub persist_past_death: bool,
@@ -170,23 +203,20 @@ pub struct EffectDefinition {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub is_alert: bool,
 
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub alert_text: Option<String>,
+    /// With `is_alert` all of them fire with the trigger
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub alerts: Vec<EffectAlert>,
 
-    #[serde(default, skip_serializing_if = "crate::serde_defaults::is_alert_trigger_none")]
-    pub alert_on: AlertTrigger,
-
-    /// With `alert_on == Countdown`: trailing window in seconds (0..10) the live alert shows
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub alert_countdown_secs: Option<f32>,
-
-    // ─── Audio ─────────────────────────────────────────────────────────────────
-    #[serde(default, skip_serializing_if = "AudioConfig::is_default")]
-    pub audio: AudioConfig,
+    #[serde(default, skip_serializing_if = "EffectAudio::is_default")]
+    pub audio: EffectAudio,
 
     // ─── Modifiers ────────────────────────────────────────────────────────────
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub modifiers: Vec<EffectModifier>,
+}
+
+pub(crate) fn side_name<'a>(name: &'a str, mirror_name: Option<&'a str>, is_republic: bool) -> &'a str {
+    mirror_name.filter(|_| is_republic).unwrap_or(name)
 }
 
 impl EffectDefinition {
@@ -198,28 +228,12 @@ impl EffectDefinition {
         self.display_targets.contains(&target)
     }
 
-    pub fn display_text(&self) -> &str {
-        self.display_text.as_deref().unwrap_or(&self.name)
+    pub fn name_for(&self, is_republic: bool) -> &str {
+        side_name(&self.name, self.mirror_name.as_deref(), is_republic)
     }
 
-    pub fn is_effect_applied_trigger(&self) -> bool {
-        matches!(self.trigger, Trigger::EffectApplied { .. })
-    }
-
-    pub fn is_effect_removed_trigger(&self) -> bool {
-        matches!(self.trigger, Trigger::EffectRemoved { .. })
-    }
-
-    pub fn is_ability_cast_trigger(&self) -> bool {
-        matches!(self.trigger, Trigger::AbilityCast { .. })
-    }
-
-    pub fn is_damage_taken_trigger(&self) -> bool {
-        matches!(self.trigger, Trigger::DamageTaken { .. })
-    }
-
-    pub fn is_healing_taken_trigger(&self) -> bool {
-        matches!(self.trigger, Trigger::HealingTaken { .. })
+    pub fn display_text_for(&self, is_republic: bool) -> &str {
+        (self.display_text.as_deref()).unwrap_or_else(|| self.name_for(is_republic))
     }
 
     pub fn find_refresh_ability(&self, ability_id: u64, ability_name: Option<&str>) -> Option<&RefreshAbility> {
@@ -240,13 +254,13 @@ impl EffectDefinition {
         if let Some(id) = self.icon_ability_id {
             return id;
         }
-        match &self.trigger {
-            Trigger::EffectApplied { effects, .. } | Trigger::EffectRemoved { effects, .. } => {
-                effects.iter().find_map(|s| match s {
-                    EffectSelector::Id(id) => Some(*id),
-                    EffectSelector::Name(_) => None,
-                })
-            }
+        match self.trigger.first_branch() {
+            Trigger::EffectApplied { effects, .. }
+            | Trigger::EffectRemoved { effects, .. }
+            | Trigger::StacksChanged { effects, .. } => effects.iter().find_map(|s| match s {
+                EffectSelector::Id(id) => Some(*id),
+                EffectSelector::Name(_) => None,
+            }),
             Trigger::AbilityCast { abilities, .. }
             | Trigger::DamageTaken { abilities, .. }
             | Trigger::HealingTaken { abilities, .. } => abilities.iter().find_map(|s| match s {
@@ -259,24 +273,16 @@ impl EffectDefinition {
     }
 
     pub fn source_filter(&self) -> &EntityFilter {
-        match &self.trigger {
-            Trigger::EffectApplied { source, .. }
-            | Trigger::EffectRemoved { source, .. }
-            | Trigger::AbilityCast { source, .. }
-            | Trigger::DamageTaken { source, .. }
-            | Trigger::HealingTaken { source, .. } => source,
-            _ => &EntityFilter::Any,
-        }
+        self.trigger
+            .first_branch()
+            .source_filter()
+            .unwrap_or(&EntityFilter::Any)
     }
 
     pub fn target_filter(&self) -> &EntityFilter {
-        match &self.trigger {
-            Trigger::EffectApplied { target, .. }
-            | Trigger::EffectRemoved { target, .. }
-            | Trigger::AbilityCast { target, .. }
-            | Trigger::DamageTaken { target, .. }
-            | Trigger::HealingTaken { target, .. } => target,
-            _ => &EntityFilter::Any,
-        }
+        self.trigger
+            .first_branch()
+            .target_filter()
+            .unwrap_or(&EntityFilter::Any)
     }
 }

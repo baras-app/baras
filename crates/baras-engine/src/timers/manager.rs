@@ -18,7 +18,6 @@ use super::audio::cues::format_alert_text;
 use super::reactive::ReactiveTracker;
 use super::run::FightRun;
 use super::signals::handlers as signal_handlers;
-use super::signals::matching::any_branch;
 use super::{ActiveTimer, TimerKey, TimerPreferences, TimerTrigger, TriggerContext};
 use crate::fight::matching::trigger_eval::FilterContext;
 use crate::fight::mechanics::{TimerEvents, evaluate_conditions};
@@ -288,7 +287,7 @@ impl TimerManager {
     ) -> Vec<Arc<LoadedTimer>> {
         self.definitions_for_kind(kind)
             .iter()
-            .filter(|d| any_branch(&d.trigger, &matches) && self.is_definition_active(d, encounter, now))
+            .filter(|d| d.trigger.any_branch(&matches) && self.is_definition_active(d, encounter, now))
             .cloned()
             .collect()
     }
@@ -603,7 +602,7 @@ impl TimerManager {
             .filter_map(|(key, timer)| {
                 if let Some(def) = self.definitions.get(timer.id())
                     && let Some(ref cancel_trigger) = def.cancel_trigger
-                    && any_branch(cancel_trigger, &trigger_matches)
+                    && cancel_trigger.any_branch(&trigger_matches)
                 {
                     Some(key.clone())
                 } else {

@@ -43,6 +43,17 @@ pub(crate) enum IconCorner {
     BottomRight,
 }
 
+impl IconCorner {
+    /// Left end and baseline, from the icon's top left
+    fn text_position(self, width: f32, font_size: f32, size: f32) -> (f32, f32) {
+        match self {
+            Self::TopLeft => (2.0, font_size * 0.75 + 3.0),
+            Self::TopRight => (size - width - 2.0, font_size + 2.0),
+            Self::BottomRight => (size - width - 2.0, size - 3.0),
+        }
+    }
+}
+
 pub fn tile_icon(ability_id: u64, icon: &Option<IconData>, show: bool) -> Option<(u64, &IconData)> {
     icon.as_ref().filter(|_| show).map(|icon| (ability_id, icon))
 }
@@ -88,22 +99,74 @@ impl<'a> IconTile<'a> {
             frame.stroke_rounded_rect(x, y, size, size, Self::RADIUS, 1.0, color);
         }
 
+        let shrink = self.text_shrink(frame, size);
         if let Some(IconText { text, font_size, color }) = self.center {
-            TextLine::new(text, font_size, color, TextLook::Heavy)
+            TextLine::new(text, font_size * shrink, color, TextLook::Heavy)
                 .with_bold(true)
                 .with_align(Align::Center)
                 .draw_middle(frame, x + size / 2.0, y + size / 2.0);
         }
         for (corner, IconText { text, font_size, color }) in self.badges {
-            let text_x = match corner {
-                IconCorner::TopLeft => x + 2.0,
-                _ => x + size - frame.measure_icon_text(text, *font_size) - 2.0,
-            };
-            let text_y = match corner {
-                IconCorner::BottomRight => y + size - 3.0,
-                _ => y + font_size + 2.0,
-            };
-            frame.draw_icon_badge(text, text_x, text_y, *font_size, *color);
+            let font_size = font_size * shrink;
+            let (text_x, text_y) = corner.text_position(frame.measure_icon_text(text, font_size), font_size, size);
+            frame.draw_icon_badge(text, x + text_x, y + text_y, font_size, *color);
         }
     }
+
+    /// What the texts are multiplied by so that none covers another or leaves the icon
+    fn text_shrink(&self, frame: &mut OverlayFrame, size: f32) -> f32 {
+        const STEP: f32 = 0.04;
+        const MIN: f32 = 0.3;
+        let Some(center) = self.center else {
+            return 1.0;
+        };
+        // Measured as zeros: a ticking countdown would change the size with every digit
+        let mut width = |text: &IconText| {
+            let zeros = text.text.replace(|c: char| c.is_ascii_digit(), "0");
+            frame.measure_icon_text(&zeros, text.font_size)
+        };
+        let center_width = width(&center);
+        if self.badges.is_empty() {
+            return (size * 0.9 / center_width.max(1.0)).min(1.0);
+        }
+        let badges: Vec<_> = self.badges.iter().map(|(c, t)| (*c, t.font_size, width(t))).collect();
+
+        let mut shrink = 1.0;
+        while shrink > MIN {
+            let font_size = center.font_size * shrink;
+            let text_x = (size - center_width * shrink) / 2.0;
+            let center_box = text_box(
+                (text_x, size / 2.0 + font_size * 0.35),
+                center_width * shrink,
+                font_size,
+            );
+            let mut boxes = vec![center_box];
+            boxes.extend(badges.iter().map(|&(corner, font_size, width)| {
+                let (font_size, width) = (font_size * shrink, width * shrink);
+                text_box(corner.text_position(width, font_size, size), width, font_size)
+            }));
+            let is_inside = boxes.iter().all(|b| b[0] >= 0.0 && b[2] <= size);
+            let is_apart = (1..boxes.len()).all(|i| boxes[..i].iter().all(|b| !overlaps(b, &boxes[i])));
+            if is_inside && is_apart {
+                break;
+            }
+            shrink -= STEP;
+        }
+        shrink
+    }
+}
+
+/// Left, top, right and bottom of digits with their outline, like the plate of `draw_icon_badge`
+fn text_box((x, baseline): (f32, f32), width: f32, font_size: f32) -> [f32; 4] {
+    let pad = (font_size * 0.15).max(1.0);
+    [
+        x - pad,
+        baseline - font_size * 0.75 - pad,
+        x + width + pad,
+        baseline + pad,
+    ]
+}
+
+fn overlaps(a: &[f32; 4], b: &[f32; 4]) -> bool {
+    a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]
 }

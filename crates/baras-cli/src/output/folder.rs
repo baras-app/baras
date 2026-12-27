@@ -33,6 +33,21 @@ impl From<&LogIndex> for FolderReport {
     }
 }
 
+impl FolderReport {
+    /// The same player is the same number in every log
+    pub fn hide_names(&mut self) {
+        let mut seen = Vec::new();
+        for player in self.logs.iter_mut().filter_map(|log| log.player.as_mut()) {
+            let at = seen.iter().position(|id| *id == player.id).unwrap_or_else(|| {
+                seen.push(player.id);
+                seen.len() - 1
+            });
+            player.id = at as i64 + 1;
+            player.name = format!("Player {}", player.id);
+        }
+    }
+}
+
 impl From<&LogEntry> for ListedLog {
     fn from(log: &LogEntry) -> Self {
         let contents = log.contents.as_ref();

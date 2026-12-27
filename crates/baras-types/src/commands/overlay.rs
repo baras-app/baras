@@ -11,5 +11,7 @@ pub struct OverlayStatus {
     #[serde(default)]
     pub auto_hidden: bool,
     #[serde(default)]
+    pub raid_auto_hidden: bool,
+    #[serde(default)]
     pub offscreen: Vec<String>,
 }

@@ -4,8 +4,8 @@ use std::collections::HashSet;
 
 use baras_types::history::{self, BossStatTab, ContentTag, PullFilter, PullSortKey};
 use baras_types::{
-    BreakdownMode, CombatLogSortColumn, DataTab, LogEventCategory, RaidDebuff, SortDirection, ThreatEventKind,
-    TimeRange,
+    BreakdownMode, CombatLogSortColumn, DataTab, Discipline, EffectList, LogEventCategory, RaidDebuff, SortDirection,
+    ThreatEventKind, TimeRange,
 };
 use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -261,32 +261,24 @@ pub struct EncounterBuilderState {
     pub sidebar_collapsed: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Default, Store)]
+#[derive(Debug, Clone, PartialEq, Store)]
 pub struct EffectsEditorState {
+    pub tab: EffectList,
     pub expanded_effect: Option<String>,
     pub search_query: String,
-    pub hide_disabled_effects: bool,
-    pub filters: EffectFilters,
-    pub sidebar_collapsed: bool,
+    /// `None` = the one the player is on
+    pub kit_discipline: Option<Discipline>,
 }
 
-/// Discipline-tied effects, general ones (no discipline, live on every class), or both
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub enum EffectScope {
-    #[default]
-    Both,
-    ClassOnly,
-    GeneralOnly,
-}
-
-/// Empty / `None` = all
-#[derive(Debug, Clone, PartialEq, Default)]
-pub struct EffectFilters {
-    pub origin: Option<String>,
-    pub overlays: Vec<String>,
-    /// Class pair label, "All classes" or "Unassigned"; `None` = the logged-in character's class
-    pub class: Option<String>,
-    pub scope: EffectScope,
+impl Default for EffectsEditorState {
+    fn default() -> Self {
+        Self {
+            tab: EffectList::Kit,
+            expanded_effect: None,
+            search_query: String::new(),
+            kit_discipline: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Store)]

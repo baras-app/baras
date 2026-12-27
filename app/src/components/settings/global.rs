@@ -7,6 +7,9 @@ use crate::types::OverlayType;
 
 use super::draft::SettingsDraft;
 use super::frame_style::FrameStyleSection;
+use super::widgets::{NumberRow, Row};
+use crate::components::multi_select::{Entry, MultiSelect};
+use crate::overlay_catalog;
 
 #[component]
 pub fn GlobalTab(draft: SettingsDraft, on_open_overlay: EventHandler<OverlayType>) -> Element {
@@ -45,11 +48,20 @@ pub fn GlobalTab(draft: SettingsDraft, on_open_overlay: EventHandler<OverlayType
     }
 }
 
+fn overlay_entries() -> Vec<Entry> {
+    let mut out: Vec<Entry> = Vec::new();
+    for (category, defs) in overlay_catalog::categories() {
+        out.push((category.to_string(), Vec::new()));
+        out.extend((defs.iter()).map(|d| (d.kind.label().to_string(), vec![d.kind.config_key().to_string()])));
+    }
+    out
+}
+
 #[component]
 pub fn BehaviorTab() -> Element {
     // App-wide, not per profile: they persist on toggle, independent of the draft and its Save
     let Config { value: config, loaded } = use_config();
-    let behavior = use_memo(move || config.read().overlay_behavior);
+    let behavior = use_memo(move || config.read().overlay_behavior.clone());
     let show_cancelled = use_memo(move || config.read().timer_display.show_cancelled);
     // The slider keeps its own value while dragging; seeded once the config has loaded
     let mut overlay_fps = use_signal(|| config.peek().overlay_fps);
@@ -107,6 +119,49 @@ pub fn BehaviorTab() -> Element {
                 "Hide in Conversations"
             }
             p { class: "hint", "Hide every overlay during in-game conversations." }
+            label { class: "settings-check",
+                input {
+                    r#type: "checkbox",
+                    checked: behavior().hide_out_of_combat,
+                    onchange: move |e: Event<FormData>| {
+                        let enabled = e.checked();
+                        Config::save("settings", move |cfg| {
+                            cfg.overlay_behavior.hide_out_of_combat = enabled;
+                        });
+                    },
+                }
+                "Hide Out of Combat"
+            }
+            p { class: "hint", "Hide overlays once combat has been over for a while, and show them again when it starts." }
+            if behavior().hide_out_of_combat {
+                NumberRow {
+                    label: "Hide After",
+                    value: behavior().hide_out_of_combat_secs as f64,
+                    min: 0.0,
+                    max: 600.0,
+                    unit: "sec",
+                    on_change: move |v: f64| {
+                        Config::save("settings", move |cfg| {
+                            cfg.overlay_behavior.hide_out_of_combat_secs = v as u16;
+                        });
+                    },
+                }
+                Row { label: "Keep Showing",
+                    MultiSelect {
+                        any_label: "None",
+                        noun: "overlays",
+                        entries: overlay_entries(),
+                        picked: behavior().keep_out_of_combat,
+                        title: "Overlays that stay up out of combat",
+                        group_toggle: true,
+                        on_change: move |picked: Vec<String>| {
+                            Config::save("settings", move |cfg| {
+                                cfg.overlay_behavior.keep_out_of_combat = picked;
+                            });
+                        },
+                    }
+                }
+            }
         }
 
         div { class: "settings-section",

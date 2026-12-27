@@ -47,6 +47,7 @@ static HISTORY_CSS: Asset = asset!("/assets/history.css");
 static COMPARE_CSS: Asset = asset!("/assets/compare.css");
 static REPLAY_CSS: Asset = asset!("/assets/replay.css");
 static CHARACTERS_CSS: Asset = asset!("/assets/characters.css");
+static EFFECTS_CSS: Asset = asset!("/assets/effects.css");
 static THEMES_DIR: Asset = asset!("/assets/themes", AssetOptions::folder());
 /// Font Awesome 6.5.1 Free, shipped as a folder so its CSS finds `../webfonts/`
 static FONT_AWESOME: Asset = asset!("/assets/fontawesome", AssetOptions::folder());
@@ -77,6 +78,7 @@ pub fn App() -> Element {
     let mut move_mode = use_signal(|| false);
     let mut rearrange_mode = use_signal(|| false);
     let auto_hidden = use_signal(|| false);
+    let raid_auto_hidden = use_signal(|| false);
     let mut offscreen = use_signal(Vec::<String>::new);
     let overlay_status = OverlayStatusSignals {
         enabled: overlays_enabled,
@@ -84,6 +86,7 @@ pub fn App() -> Element {
         move_mode,
         rearrange_mode,
         auto_hidden,
+        raid_auto_hidden,
         offscreen,
     };
     let profile_guard = use_profile_switch_guard();
@@ -401,6 +404,7 @@ pub fn App() -> Element {
         link { rel: "stylesheet", href: COMPARE_CSS }
         link { rel: "stylesheet", href: REPLAY_CSS }
         link { rel: "stylesheet", href: CHARACTERS_CSS }
+        link { rel: "stylesheet", href: EFFECTS_CSS }
         // Themes after the components: a theme's component overrides win ties
         for t in crate::theme::THEMES {
             link { key: "{t.id}", rel: "stylesheet", href: "{THEMES_DIR}/{t.id}.css" }
@@ -609,7 +613,7 @@ pub fn App() -> Element {
                                 if overlays_auto_hidden {
                                     span {
                                         class: "auto-hide-indicator",
-                                        title: "Overlays auto-hidden (not live)",
+                                        title: "Overlays auto-hidden",
                                         i { class: "fa-solid fa-eye-slash" }
                                         " Auto"
                                     }
@@ -631,7 +635,7 @@ pub fn App() -> Element {
                                     button {
                                         class: if is_rearrange { "btn btn-header-overlay active" } else { "btn btn-header-overlay" },
                                         title: "Rearrange raid frames",
-                                        disabled: !is_visible || is_move_mode || overlays_auto_hidden,
+                                        disabled: !is_visible || is_move_mode || raid_auto_hidden(),
                                         onclick: move |_| {
                                             spawn(async move {
                                                 if let Some(new_mode) = toast.ok(api::toggle_raid_rearrange().await, "Couldn't rearrange raid frames") {
@@ -645,7 +649,7 @@ pub fn App() -> Element {
                                         button {
                                             class: "btn btn-header-overlay",
                                             title: "Read player names off the game's raid frames (OCR)",
-                                            disabled: !is_visible || overlays_auto_hidden,
+                                            disabled: !is_visible || raid_auto_hidden(),
                                             onclick: move |_| {
                                                 let mut toast = toast;
                                                 spawn(async move {
@@ -923,7 +927,7 @@ pub fn App() -> Element {
                             button {
                                 class: if is_rearrange { "btn btn-control btn-rearrange btn-active" } else { "btn btn-control btn-rearrange" },
                                 title: "Drag raid frames into a new order",
-                                disabled: !is_visible || !raid_on || is_move_mode || overlays_auto_hidden,
+                                disabled: !is_visible || !raid_on || is_move_mode || raid_auto_hidden(),
                                 onclick: move |_| { spawn(async move {
                                     if let Some(new_mode) = toast.ok(api::toggle_raid_rearrange().await, "Couldn't rearrange raid frames") {
                                         rearrange_mode.set(new_mode);
@@ -936,7 +940,7 @@ pub fn App() -> Element {
                                 button {
                                     class: "btn btn-control",
                                     title: "Read player names off the game's raid frames (OCR)",
-                                    disabled: !is_visible || !raid_on || overlays_auto_hidden,
+                                    disabled: !is_visible || !raid_on || raid_auto_hidden(),
                                     onclick: move |_| {
                                     let mut toast = toast;
                                     spawn(async move {

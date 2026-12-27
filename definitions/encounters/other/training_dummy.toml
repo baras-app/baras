@@ -22,9 +22,16 @@ name = "Dummy"
 start_trigger = { type = "combat_start" }
 
 [[boss.phases]]
+id = "otd_sub40"
+name = "Sub-40%"
+start_trigger = { type = "boss_hp_below", hp_percent = 40.0, selector = ["Operations Training Dummy"] }
+conditions = [{ type = "discipline", disciplines = ["Hatred", "Darkness", "Deception", "Serenity", "KineticCombat", "Infiltration"] }]
+
+[[boss.phases]]
 id = "otd_sub30"
 name = "Sub-30%"
 start_trigger = { type = "boss_hp_below", hp_percent = 30.0, selector = ["Operations Training Dummy"] }
+conditions = [{ type = "not", condition = { type = "discipline", disciplines = ["Hatred", "Darkness", "Deception", "Serenity", "KineticCombat", "Infiltration"] } }]
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Warzone Training Dummy
@@ -46,9 +53,16 @@ name = "Dummy"
 start_trigger = { type = "combat_start" }
 
 [[boss.phases]]
+id = "wtd_sub40"
+name = "Sub-40%"
+start_trigger = { type = "boss_hp_below", hp_percent = 40.0, selector = ["Warzone Training Dummy"] }
+conditions = [{ type = "discipline", disciplines = ["Hatred", "Darkness", "Deception", "Serenity", "KineticCombat", "Infiltration"] }]
+
+[[boss.phases]]
 id = "wtd_sub30"
 name = "Sub-30%"
 start_trigger = { type = "boss_hp_below", hp_percent = 30.0, selector = ["Warzone Training Dummy"] }
+conditions = [{ type = "not", condition = { type = "discipline", disciplines = ["Hatred", "Darkness", "Deception", "Serenity", "KineticCombat", "Infiltration"] } }]
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Combat Training Target
@@ -70,6 +84,13 @@ name = "Dummy"
 start_trigger = { type = "combat_start" }
 
 [[boss.phases]]
+id = "ctt_sub40"
+name = "Sub-40%"
+start_trigger = { type = "boss_hp_below", hp_percent = 40.0, selector = ["Combat Training Target"] }
+conditions = [{ type = "discipline", disciplines = ["Hatred", "Darkness", "Deception", "Serenity", "KineticCombat", "Infiltration"] }]
+
+[[boss.phases]]
 id = "ctt_sub30"
 name = "Sub-30%"
 start_trigger = { type = "boss_hp_below", hp_percent = 30.0, selector = ["Combat Training Target"] }
+conditions = [{ type = "not", condition = { type = "discipline", disciplines = ["Hatred", "Darkness", "Deception", "Serenity", "KineticCombat", "Infiltration"] } }]

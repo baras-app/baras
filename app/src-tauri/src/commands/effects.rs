@@ -2,35 +2,40 @@
 //! as sparse overrides of bundled effects or full custom definitions (`UserEffects`).
 
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager, State};
 
 use baras_engine::effects::{
     DefinitionConfig, DefinitionSet, EFFECTS_DSL_VERSION, UserEffects, eq_ignoring_toggles, parse_effect_definitions,
+    upgraded_import,
 };
-use baras_types::{EffectDefinition, EffectImportDiff, EffectImportPreview, EffectListItem};
+use baras_engine::game_data::{internal_name, model_ability_name};
+use baras_types::{EffectAlert, EffectDefinition, EffectImportDiff, EffectImportPreview, EffectListItem};
 
-use crate::service::{ServiceHandle, load_bundled_effects};
+use crate::service::{ServiceHandle, edit_user_effects, load_bundled_effects, load_user_effects};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helper Functions
 // ─────────────────────────────────────────────────────────────────────────────
 
-const NO_TRIGGER_ERR: &str = "Trigger must be set before saving";
-
 /// A load failure is an error, never an empty set: saving over it would wipe the file.
 fn load_effects(app_handle: &AppHandle) -> Result<(DefinitionSet, UserEffects), String> {
     let bundled = load_bundled_effects(app_handle);
     let user = match baras_core::paths::user_effects_file() {
-        Some(p) => UserEffects::load(&p, &bundled).map_err(|e| e.to_string())?,
+        Some(p) => load_user_effects(&p, &bundled).map_err(|e| e.to_string())?,
         None => UserEffects::default(),
     };
     Ok((bundled, user))
 }
 
-fn save_user_effects(user: &UserEffects) -> Result<(), String> {
+fn edit_effects<T>(
+    app_handle: &AppHandle,
+    change: impl FnOnce(&mut UserEffects, &DefinitionSet) -> Result<T, String>,
+) -> Result<T, String> {
     let path = baras_core::paths::user_effects_file().ok_or("Cannot determine user effects path")?;
-    user.save(&path).map_err(|e| e.to_string())
+    let bundled = load_bundled_effects(app_handle);
+    edit_user_effects(&path, &bundled, |user| change(user, &bundled))
 }
 
 fn upsert(user: &mut UserEffects, def: &EffectDefinition, bundled: &DefinitionSet) -> Result<(), String> {
@@ -40,8 +45,8 @@ fn upsert(user: &mut UserEffects, def: &EffectDefinition, bundled: &DefinitionSe
 /// A bundled effect only counts as overridden when it differs beyond the toggles
 fn list_item(def: &EffectDefinition, bundled: &DefinitionSet) -> EffectListItem {
     match bundled.get(&def.id) {
-        Some(b) => EffectListItem::from_definition(def, !eq_ignoring_toggles(def, b), true),
-        None => EffectListItem::from_definition(def, true, false),
+        Some(b) => EffectListItem::from_definition(def, !eq_ignoring_toggles(def, b), Some(b)),
+        None => EffectListItem::from_definition(def, true, None),
     }
 }
 
@@ -62,13 +67,13 @@ pub async fn update_effect_definition(
     service: State<'_, ServiceHandle>,
     effect: EffectListItem,
 ) -> Result<(), String> {
-    if !effect.has_valid_trigger() {
-        return Err(NO_TRIGGER_ERR.to_string());
+    if let Some(problem) = effect.save_problem() {
+        return Err(problem.to_string());
     }
 
-    let (bundled, mut user) = load_effects(&app_handle)?;
-    upsert(&mut user, &effect.to_definition(), &bundled)?;
-    save_user_effects(&user)?;
+    edit_effects(&app_handle, |user, bundled| {
+        upsert(user, &effect.to_definition(), bundled)
+    })?;
 
     let _ = service.reload_effect_definitions().await;
     Ok(())
@@ -83,21 +88,26 @@ pub async fn set_effect_toggles(
     enabled: Option<bool>,
     audio: Option<bool>,
 ) -> Result<(), String> {
-    let (bundled, mut user) = load_effects(&app_handle)?;
-    let merged = user.apply(&bundled);
-    for id in &effect_ids {
-        let Some(mut def) = merged.get(id).cloned() else {
-            continue;
-        };
-        if let Some(v) = enabled {
-            def.enabled = v;
+    edit_effects(&app_handle, |user, bundled| {
+        let merged = user.apply(bundled);
+        for id in &effect_ids {
+            let Some(mut def) = merged.get(id).cloned() else {
+                continue;
+            };
+            if let Some(v) = enabled {
+                def.enabled = v;
+            }
+            if let Some(v) = audio {
+                if def.audio.enabled && !v {
+                    // Keeps the sound it had without naming one, for when it is switched on again
+                    def.alerts = def.audio.live_alerts(&def.alerts, def.is_alert);
+                }
+                def.audio.enabled = v && def.alerts.iter().any(EffectAlert::is_audible);
+            }
+            upsert(user, &def, bundled)?;
         }
-        if let Some(v) = audio {
-            def.audio.enabled = v;
-        }
-        upsert(&mut user, &def, &bundled)?;
-    }
-    save_user_effects(&user)?;
+        Ok(())
+    })?;
 
     let _ = service.reload_effect_definitions().await;
     Ok(())
@@ -109,21 +119,20 @@ pub async fn create_effect_definition(
     service: State<'_, ServiceHandle>,
     mut effect: EffectListItem,
 ) -> Result<EffectListItem, String> {
-    if !effect.has_valid_trigger() {
-        return Err(NO_TRIGGER_ERR.to_string());
+    if let Some(problem) = effect.save_problem() {
+        return Err(problem.to_string());
     }
 
     if effect.id.is_empty() {
         effect.id = baras_engine::dsl::slugify(&effect.name);
     }
 
-    let (bundled, mut user) = load_effects(&app_handle)?;
-    if bundled.get(&effect.id).is_some() || user.contains(&effect.id) {
-        return Err(format!("Effect with ID '{}' already exists", effect.id));
-    }
-
-    upsert(&mut user, &effect.to_definition(), &bundled)?;
-    save_user_effects(&user)?;
+    edit_effects(&app_handle, |user, bundled| {
+        if bundled.get(&effect.id).is_some() || user.contains(&effect.id) {
+            return Err(format!("Effect with ID '{}' already exists", effect.id));
+        }
+        upsert(user, &effect.to_definition(), bundled)
+    })?;
     effect.is_user_override = true;
 
     let _ = service.reload_effect_definitions().await;
@@ -137,11 +146,12 @@ pub async fn delete_effect_definition(
     service: State<'_, ServiceHandle>,
     effect_id: String,
 ) -> Result<(), String> {
-    let (bundled, mut user) = load_effects(&app_handle)?;
-    if !user.remove(&effect_id) && bundled.get(&effect_id).is_none() {
-        return Err(format!("Effect '{}' not found", effect_id));
-    }
-    save_user_effects(&user)?;
+    edit_effects(&app_handle, |user, bundled| {
+        if !user.remove(&effect_id) && bundled.get(&effect_id).is_none() {
+            return Err(format!("Effect '{}' not found", effect_id));
+        }
+        Ok(())
+    })?;
 
     let _ = service.reload_effect_definitions().await;
     Ok(())
@@ -183,8 +193,9 @@ pub async fn export_effects_toml(app_handle: AppHandle, effect_ids: Option<Vec<S
     toml::to_string_pretty(&config).map_err(|e| format!("Failed to serialize effects: {}", e))
 }
 
-fn parse_import(toml_content: &str) -> Result<DefinitionConfig, String> {
-    parse_effect_definitions(toml_content).map_err(|e| format!("Failed to read the file: {e}"))
+fn parse_import(toml_content: &str, bundled: &DefinitionSet) -> Result<Vec<EffectDefinition>, String> {
+    let config = parse_effect_definitions(toml_content).map_err(|e| format!("Failed to read the file: {e}"))?;
+    Ok(upgraded_import(config, bundled))
 }
 
 #[tauri::command]
@@ -192,19 +203,19 @@ pub async fn preview_import_effects(
     app_handle: AppHandle,
     toml_content: String,
 ) -> Result<EffectImportPreview, String> {
-    let config = parse_import(&toml_content)?;
+    let (bundled, user) = load_effects(&app_handle)?;
+    let imported = parse_import(&toml_content, &bundled)?;
     let mut errors = Vec::new();
 
-    if config.effects.is_empty() {
+    if imported.is_empty() {
         errors.push("No effects found in file".to_string());
     }
 
-    let (bundled, user) = load_effects(&app_handle)?;
     let current = user.apply(&bundled);
-    let imported_ids: std::collections::HashSet<&str> = config.effects.iter().map(|e| e.id.as_str()).collect();
+    let imported_ids: std::collections::HashSet<&str> = imported.iter().map(|e| e.id.as_str()).collect();
 
     let (mut effects_to_replace, mut effects_to_add) = (Vec::new(), Vec::new());
-    for effect in &config.effects {
+    for effect in &imported {
         let diff = EffectImportDiff {
             id: effect.id.clone(),
             name: effect.name.clone(),
@@ -233,12 +244,11 @@ pub async fn import_effects_toml(
     service: State<'_, ServiceHandle>,
     toml_content: String,
 ) -> Result<(), String> {
-    let config = parse_import(&toml_content)?;
-    let (bundled, mut user) = load_effects(&app_handle)?;
-    for imported in &config.effects {
-        upsert(&mut user, imported, &bundled)?;
-    }
-    save_user_effects(&user)?;
+    edit_effects(&app_handle, |user, bundled| {
+        parse_import(&toml_content, bundled)?
+            .iter()
+            .try_for_each(|imported| upsert(user, imported, bundled))
+    })?;
 
     let _ = service.reload_effect_definitions().await;
     Ok(())
@@ -257,23 +267,25 @@ static ICON_NAME_CACHE: std::sync::OnceLock<Mutex<HashMap<u64, String>>> = std::
 /// Lowercase filename → PNG bytes
 static ICON_PNG_CACHE: std::sync::OnceLock<HashMap<String, Vec<u8>>> = std::sync::OnceLock::new();
 
+fn icons_dir(app_handle: &AppHandle) -> PathBuf {
+    app_handle
+        .path()
+        .resolve("icons", tauri::path::BaseDirectory::Resource)
+        .ok()
+        .filter(|p| p.exists())
+        .unwrap_or_else(|| {
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .ancestors()
+                .nth(2)
+                .map(|p| p.to_path_buf())
+                .unwrap_or_else(|| PathBuf::from("."))
+                .join("assets/icons")
+        })
+}
+
 fn get_icon_name_mapping(app_handle: &AppHandle) -> Option<&Mutex<HashMap<u64, String>>> {
     Some(ICON_NAME_CACHE.get_or_init(|| {
-        let icons_dir = app_handle
-            .path()
-            .resolve("icons", tauri::path::BaseDirectory::Resource)
-            .ok()
-            .filter(|p| p.exists())
-            .unwrap_or_else(|| {
-                PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                    .ancestors()
-                    .nth(2)
-                    .map(|p| p.to_path_buf())
-                    .unwrap_or_else(|| PathBuf::from("."))
-                    .join("assets/icons")
-            });
-
-        let csv_path = icons_dir.join("icons.csv");
+        let csv_path = icons_dir(app_handle).join("icons.csv");
         let mut map = HashMap::new();
 
         if let Ok(content) = std::fs::read_to_string(&csv_path) {
@@ -298,34 +310,11 @@ fn get_icon_name_mapping(app_handle: &AppHandle) -> Option<&Mutex<HashMap<u64, S
     }))
 }
 
-#[tauri::command]
-pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<String, String> {
-    let icon_name = {
-        let cache = get_icon_name_mapping(&app_handle).ok_or("Failed to load icon mapping")?;
-        let map = cache.lock().map_err(|_| "Lock poisoned")?;
-        map.get(&ability_id).cloned()
-    };
-
-    let icon_name = icon_name.ok_or_else(|| format!("No icon mapping for ability {}", ability_id))?;
-
-    let icons_dir = app_handle
-        .path()
-        .resolve("icons", tauri::path::BaseDirectory::Resource)
-        .ok()
-        .filter(|p| p.exists())
-        .unwrap_or_else(|| {
-            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .ancestors()
-                .nth(2)
-                .map(|p| p.to_path_buf())
-                .unwrap_or_else(|| PathBuf::from("."))
-                .join("assets/icons")
-        });
-
-    let zip_path = icons_dir.join("icons.zip");
+/// As a data URL. `icon` is the file name in icons.zip without `.png`, in any case
+fn icon_data_url(app_handle: &AppHandle, icon: &str) -> Result<String, String> {
     let cache = ICON_PNG_CACHE.get_or_init(|| {
         let mut map = HashMap::new();
-        let Ok(file) = std::fs::File::open(&zip_path) else {
+        let Ok(file) = std::fs::File::open(icons_dir(app_handle).join("icons.zip")) else {
             return map;
         };
         let Ok(mut archive) = ZipArchive::new(std::io::BufReader::new(file)) else {
@@ -333,7 +322,7 @@ pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<
         };
         for i in 0..archive.len() {
             if let Ok(mut entry) = archive.by_index(i)
-                && let Ok(name) = entry.name().map(|n| n.to_string())
+                && let Ok(name) = entry.name().map(|n| n.to_lowercase())
                 && name.ends_with(".png")
             {
                 let mut data = Vec::new();
@@ -345,12 +334,48 @@ pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<
         map
     });
 
-    let lookup_key = format!("{icon_name}.png");
-    if let Some(png_data) = cache.get(&lookup_key) {
-        use base64::Engine;
-        let base64_data = base64::engine::general_purpose::STANDARD.encode(png_data);
-        return Ok(format!("data:image/png;base64,{}", base64_data));
-    }
+    let Some(png_data) = cache.get(&format!("{}.png", icon.to_lowercase())) else {
+        return Err(format!("Icon '{icon}' not found in icons.zip"));
+    };
+    use base64::Engine;
+    let base64_data = base64::engine::general_purpose::STANDARD.encode(png_data);
+    Ok(format!("data:image/png;base64,{base64_data}"))
+}
 
-    Err(format!("Icon '{}' not found in icons.zip", icon_name))
+#[tauri::command]
+pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<String, String> {
+    let icon_name = {
+        let cache = get_icon_name_mapping(&app_handle).ok_or("Failed to load icon mapping")?;
+        let map = cache.lock().map_err(|_| "Lock poisoned")?;
+        map.get(&ability_id).cloned()
+    };
+    let icon_name = icon_name.ok_or_else(|| format!("No icon mapping for ability {}", ability_id))?;
+    icon_data_url(&app_handle, &icon_name)
+}
+
+/// Reads the file each time: only an open editor asks
+#[tauri::command]
+pub async fn get_ability_names(app_handle: AppHandle, ids: Vec<u64>) -> Vec<(u64, String)> {
+    let content = std::fs::read_to_string(icons_dir(&app_handle).join("icons.csv")).unwrap_or_default();
+    let mut names: HashMap<u64, String> = (content.lines())
+        .filter_map(|line| {
+            let (id, rest) = line.split_once(',')?;
+            let id = id.parse().ok().filter(|id| ids.contains(id))?;
+            Some((id, rest.rsplit_once(',')?.0.to_string()))
+        })
+        .collect();
+    // Boss abilities without an icon are not in the file
+    for id in ids {
+        if let Entry::Vacant(entry) = names.entry(id)
+            && let Some(name) = model_ability_name(id as i64).or_else(|| internal_name(id as i64))
+        {
+            entry.insert(name.to_string());
+        }
+    }
+    names.into_iter().collect()
+}
+
+#[tauri::command]
+pub async fn get_icon_by_name(app_handle: AppHandle, icon: String) -> Result<String, String> {
+    icon_data_url(&app_handle, &icon)
 }

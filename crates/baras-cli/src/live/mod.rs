@@ -1,6 +1,6 @@
 mod feed;
 mod followed_log;
-mod messages;
+pub mod messages;
 mod port;
 mod stream;
 
@@ -14,10 +14,10 @@ use baras_engine::{Checkpoint, Live, Log};
 use clap::{Args, ValueEnum};
 use serde::Deserialize;
 
-use crate::LogArgs;
 use crate::definitions::Definitions;
 use crate::error::CliError;
 use crate::stderr;
+use crate::{LogArgs, PlayerArgs};
 
 use feed::Feed;
 use followed_log::{FollowedLog, Trouble};
@@ -53,6 +53,8 @@ pub struct LiveArgs {
     all_sounds: bool,
     #[command(flatten)]
     log: LogArgs,
+    #[command(flatten)]
+    player: PlayerArgs,
     /// What to send
     #[arg(
         long,
@@ -67,7 +69,7 @@ pub struct LiveArgs {
 pub enum Part {
     /// The fight going on and its players, and the result of each that ended
     Fights,
-    /// Bosses, phases and boss timers
+    /// Boss timers, and their sounds with cues
     Encounters,
     /// Buffs, debuffs and cooldowns
     Effects,
@@ -147,18 +149,19 @@ pub fn run(args: LiveArgs) -> Result<(), CliError> {
             live = live.resume_from(checkpoint, parsed.encounters);
         }
     }
-    if encounters || effects {
+    // A fight is named, split and ended by its boss, whether or not the timers are asked for
+    if encounters || effects || args.with.contains(&Part::Fights) {
         let definitions = Definitions::load(&args.log)?;
-        if encounters {
-            let mut encounters = definitions.encounters()?;
-            if args.all_sounds {
-                encounters = encounters.with_all_sounds();
-            }
-            log.definitions_hash = encounters.hash();
-            live = live.with_encounters(encounters);
+        let mut encounters = definitions.encounters()?;
+        if args.all_sounds {
+            encounters = encounters.with_all_sounds();
         }
+        log.definitions_hash = encounters.hash();
+        live = live.with_encounters(encounters);
         if effects {
-            live = live.with_effects(definitions.effects()?);
+            live = live
+                .with_effects(definitions.effects()?)
+                .with_settings(args.player.settings(&definitions)?);
         }
     }
 

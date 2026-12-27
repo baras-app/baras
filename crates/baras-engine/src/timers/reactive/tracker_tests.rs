@@ -228,7 +228,7 @@ fn effect_on(entity: i64, effect: i64, secs: f64) -> Signal {
         source: Party::player(1),
         target: Party::npc(entity, NPC),
         timestamp: at(secs),
-        charges: None,
+        stacks: None,
     }
 }
 

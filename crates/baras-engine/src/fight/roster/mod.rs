@@ -11,6 +11,7 @@ mod tracking;
 
 use hashbrown::{HashMap, HashSet};
 
+use crate::game_data::Discipline;
 use baras_types::Position;
 
 pub use baras_types::{ActiveShield, NpcHealth};
@@ -28,6 +29,8 @@ pub(crate) use tracking::{track_event_entities, update_entity_hp};
 #[derive(Debug, Clone, Default)]
 pub struct Roster {
     pub players: HashMap<i64, PlayerInfo>,
+    /// Of the player who logs. None while the log has not said it
+    pub local_discipline: Option<Discipline>,
     /// Logged at this pull's start, by player log id
     pub gear: HashMap<i64, PlayerGear>,
     pub npcs: HashMap<i64, NpcInfo>,

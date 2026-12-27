@@ -129,7 +129,7 @@ fn signal_npc_log_id(signal: &Signal) -> Option<i64> {
         // Effect signals: the NPC is the target
         Signal::EffectApplied { target, .. }
         | Signal::EffectRemoved { target, .. }
-        | Signal::EffectChargesChanged { target, .. }
+        | Signal::EffectStacksChanged { target, .. }
             if target.kind == EntityKind::Npc =>
         {
             Some(target.id)
@@ -178,7 +178,7 @@ mod tests {
             source: Party::npc(1, 300),
             target: Party::npc(2, target_npc_id),
             timestamp: Default::default(),
-            charges: None,
+            stacks: None,
         };
 
         assert!(shield_signal_matches(&trigger, &applied_to(100), &ctx));
