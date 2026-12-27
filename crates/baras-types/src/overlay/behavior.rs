@@ -16,6 +16,9 @@ pub struct OverlayBehavior {
     /// Config keys of the overlays it leaves open
     #[serde(default)]
     pub keep_out_of_combat: Vec<String>,
+    /// A fight clicked in the Data Explorer shows until the next one starts
+    #[serde(default)]
+    pub follow_data_explorer: bool,
     /// Cooldown ready pulse and timer emphasis flash; opt-in
     #[serde(default)]
     pub animations: bool,
@@ -37,6 +40,7 @@ impl Default for OverlayBehavior {
             hide_out_of_combat: false,
             hide_out_of_combat_secs: default_hide_out_of_combat_secs(),
             keep_out_of_combat: Vec::new(),
+            follow_data_explorer: false,
             animations: false,
             icon_wipe: true,
         }

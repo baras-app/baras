@@ -87,6 +87,7 @@ fn fields(data: &CombatData) -> BTreeMap<String, String> {
         is_warzone,
         enemy_frames,
         pvp_scorecard,
+        picked: _,
     } = data;
     let mut fields = BTreeMap::from([
         ("player_entity_id".to_string(), debug(player_entity_id)),

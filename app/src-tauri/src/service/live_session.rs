@@ -129,9 +129,12 @@ impl LiveSession {
     // Fight on the overlays
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// Until the next fight starts. False in combat, or without such a finished fight
-    pub(super) fn pick_fight(&mut self, fight_id: u64) -> bool {
-        if self.engine.fight().is_some() || self.engine.finished_fight(fight_id).is_none() {
+    /// Until the next fight starts, `None` for the newest. False when that changes nothing
+    pub(super) fn pick_fight(&mut self, fight: Option<u64>) -> bool {
+        let Some(fight_id) = fight else {
+            return self.picked.take().is_some();
+        };
+        if self.in_combat() || self.engine.finished_fight(fight_id).is_none() {
             return false;
         }
         // The newest needs no pick: its live view knows more than its summary
@@ -149,9 +152,14 @@ impl LiveSession {
 
     /// For good, so the overlays stay on the new fight once it is over
     fn unpick_in_combat(&mut self) {
-        if self.picked.is_some() && self.engine.fight().is_some() {
+        if self.picked.is_some() && self.in_combat() {
             self.picked = None;
         }
+    }
+
+    /// Not in the grace window after combat: a pick there counts, unless the fight goes on
+    fn in_combat(&self) -> bool {
+        self.engine.fight().is_some_and(|fight| fight.is_in_combat())
     }
 
     // ─────────────────────────────────────────────────────────────────────────

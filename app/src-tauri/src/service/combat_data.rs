@@ -1,8 +1,9 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use super::LiveSession;
 use super::player_icons::{PlayerIcons, icons_by_id};
+use super::{LiveSession, OverlayUpdate};
+use crate::mailbox;
 use crate::state::SharedState;
 use baras_engine::dsl::LoadedBoss;
 use baras_engine::fight::PvpScore;
@@ -32,10 +33,43 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
     shown_data(&session)
 }
 
+/// Sends while it holds the session, so data from before a pick can never arrive after it
+pub(super) async fn send_combat_data(shared: &SharedState, overlay_tx: &mailbox::Sender<OverlayUpdate>) {
+    shared
+        .read_session(|session| {
+            if let Some(data) = shown_data(session)
+                && !data.metrics.is_empty()
+            {
+                overlay_tx.send(OverlayUpdate::DataUpdated(data));
+            }
+        })
+        .await;
+}
+
+/// For the overlays. False when nothing changes: in combat, without such a finished fight, or with the setting off
+pub(super) async fn pick_fight(shared: &SharedState, fight: Option<u64>) -> bool {
+    let follows = async || shared.config.read().await.overlay_behavior.follow_data_explorer;
+    if fight.is_some() && !follows().await {
+        return false;
+    }
+    let Some(session) = shared.session.read().await.clone() else {
+        return false;
+    };
+    let picked = session.write().await.pick_fight(fight);
+    // Turned off since the first look: that has dropped the pick already, maybe just before this one
+    if fight.is_some() && !follows().await {
+        return session.write().await.pick_fight(None);
+    }
+    picked
+}
+
 /// The fight picked in the Data Explorer, else the newest
 fn shown_data(session: &LiveSession) -> Option<CombatData> {
     match session.picked_fight() {
-        Some(fight) => Some(summary_data(session, fight)),
+        Some(fight) => Some(CombatData {
+            picked: true,
+            ..summary_data(session, fight)
+        }),
         None => combat_data(session),
     }
 }
@@ -112,6 +146,7 @@ fn live_data(
         is_warzone: pvp.is_some_and(|pvp| pvp.kind() == PvpAreaKind::Warzone),
         enemy_frames,
         pvp_scorecard,
+        picked: false,
     })
 }
 
@@ -201,6 +236,7 @@ fn summary_data(engine: &Engine, summary: &FinishedFight) -> CombatData {
         // Historical hydration: the match is over, enemy frames are stale
         enemy_frames: Vec::new(),
         pvp_scorecard,
+        picked: false,
         metrics,
     }
 }
@@ -373,6 +409,8 @@ pub struct CombatData {
     pub is_warzone: bool,
     pub enemy_frames: Vec<EnemyFrame>,
     pub pvp_scorecard: Option<PvpScorecardData>,
+    /// In the Data Explorer, so what only shows live fights leaves it alone
+    pub picked: bool,
 }
 
 impl CombatData {

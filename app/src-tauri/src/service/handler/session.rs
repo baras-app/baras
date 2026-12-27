@@ -98,12 +98,9 @@ impl ServiceHandle {
         crate::service::calculate_combat_data(&self.shared).await
     }
 
-    /// Until the next fight starts. Nothing changes in combat
-    pub async fn show_fight_on_overlays(&self, fight_id: u64) {
-        let Some(session) = self.shared.session.read().await.clone() else {
-            return;
-        };
-        if session.write().await.pick_fight(fight_id) {
+    /// Until the next fight starts, `None` for the newest. Nothing changes in combat, or with the setting off
+    pub async fn show_fight_on_overlays(&self, fight: Option<u64>) {
+        if crate::service::combat_data::pick_fight(&self.shared, fight).await {
             let _ = self.send(ServiceCommand::RefreshCombatData);
         }
     }
