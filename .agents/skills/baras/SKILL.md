@@ -31,9 +31,9 @@ Role: this agent is the user's primary maintenance agent for this repo. The user
 
 ## Engine discipline (applies to every log question)
 
-- Log analysis goes through the engine: parse-worker JSON summaries, SQL/Python on the per-pull parquet, timers via the real replay (xtask replay-check / `scripts/boss_replay_check.py`). Full procedure: `~/baras/.claude/skills/log-numbers/SKILL.md` (agreed to port essentially as-is when the analysis skill is built).
+- Log analysis goes through the engine: parse-worker JSON summaries, SQL/Python on the per-pull parquet, timers via the real replay (xtask replay-check / `scripts/boss_replay_check.py`). Full procedure: the `baras-cli` skill.
 - `grep` is fine for strings, IDs and literal counts; raw log lines only for parsing-level problems (unparsed lines, changed formats, undetected events).
-- Never rebuild game logic (pulls, kills/wipes, phases, challenge windows, targets, timers) in a script — the engine took a year to get right; scripts got it wrong and cost the user hours.
+- Never rebuild game logic (pulls, kills/wipes, phases, challenge windows, targets, timers) in a script — the engine's results are matched against Parsely and hand-rolled scripts get the edge cases wrong.
 
 ## Gates (what CI runs)
 
@@ -52,7 +52,7 @@ Role: this agent is the user's primary maintenance agent for this repo. The user
 
 ## Commit and PR conventions (repo hygiene)
 
-Claude's commit subjects ran 150–165 characters — the book goes in the subject line, not a body. The user wants tidy history:
+History stays readable: subject = what changed, body = why (optional), PR = detail.
 
 - **Subject:** `type(scope): sentence`, ≤72 chars hard (aim ~60), lowercase after the colon, no trailing period, says what changes for a player or developer, never file names.
 - **Types:** feat, fix, refactor, perf, chore, docs, test. **Scope** = area: engine, parser, overlays, effects, settings, cli, xtask, definitions, ci, release.
@@ -61,6 +61,10 @@ Claude's commit subjects ran 150–165 characters — the book goes in the subje
 - **PRs:** only when the user asks; one change per PR; branch from fresh master as `feat|fix|chore/<slug>`; Draft until ready; rebase/merge master before review; land or close within 14 days (the weekly triage flags rot). PR body: What / Why / How tested (name the real log used) / Closes #N.
 - External PR verdicts: draft them for the user to post — never comment on or merge a GitHub PR unasked.
 
-## Framework status
+## Skill inventory
 
-Built 2026-12-28: `baras-cli` (log analysis, ported from log-numbers), `baras-gates` (health routine), `baras-triage` (weekly report + dispatch list), `draft-release` (release prep, extended update-changelog). Research (boss definitions, flashpoint drafts, report-review) is OUT OF SCOPE by user decision; the deep corpus stays on-demand reading only. Verdicts: [references/claude-corpus-map.md](references/claude-corpus-map.md).
+- `baras-cli` — log analysis through the engine.
+- `baras-gates` — the CI health routine.
+- `baras-triage` — repo-state report and dispatch list.
+- `draft-release` — version, changelog and release preflight.
+- Research (boss definitions, flashpoint drafts, report review) is out of scope; the deep corpus is on-demand reading in `.claude/skills/`, with verdicts in [references/claude-corpus-map.md](references/claude-corpus-map.md).

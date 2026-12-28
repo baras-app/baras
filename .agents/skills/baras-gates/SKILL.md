@@ -30,7 +30,7 @@ CI workflows: **Check** (lint + test), **Build** (release/bundle), **Audit** (sc
 - `just check` — `cargo check` on the Tauri backend **and** the wasm32 frontend. A cold workspace is many minutes;
   for a one-crate change the quick sanity is `cargo check -q -p <crate>` (baras-types: ~7s cold).
 - `just lint` — the PR gate: fmt check, then clippy `--workspace --exclude app-ui --all-targets -- -D warnings`, then `cd app && cargo clippy --target wasm32-unknown-unknown -- -D warnings`.
-- `just test` — `cargo test --locked --workspace --exclude app-ui`. Fixture tests need `test-log-files/` (18 logs present).
+- `just test` — `cargo test --locked --workspace --exclude app-ui`. Fixture tests need `test-log-files/` (gitignored local logs).
 - `just deny` — cargo-deny: advisories, licenses, sources, duplicate versions. This is the **Audit** workflow.
 - `just effects-diff` — replays every test log and diffs effect-tracker timelines against the golden baseline; run after touching effect definitions.
   If no baseline exists, `just effects-golden` writes one — only do that when the current state is the intended one, and say so.
@@ -46,7 +46,7 @@ CI workflows: **Check** (lint + test), **Build** (release/bundle), **Audit** (sc
 
 ## Interpreting failures
 
-- **deny advisories** (today's red Audit): read the `cargo deny check advisories` output for crate + advisory ID. Options: bump the dep (then gates again), or a scoped ignore with a comment in `deny.toml` — only with the user's sign-off. Never add a blanket ignore.
+- **deny advisories** (the Audit workflow): read the `cargo deny check advisories` output for crate + advisory ID. Options: bump the dep (then gates again), or a scoped ignore with a comment in `deny.toml` — only with the user's sign-off. Never add a blanket ignore.
 - **wasm-only clippy**: remember the frontend check is `cd app && cargo clippy --target wasm32-unknown-unknown -- -D warnings`.
 - **test failures that mention logs**: confirm `test-log-files/` exists before blaming code.
 - **local green, CI red**: usually `-D warnings` flagging something `cargo check` tolerated, or the macOS/Windows platform job. Name which.

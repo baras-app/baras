@@ -12,10 +12,10 @@ metadata:
 
 # baras-cli — answers from the engine, not from scripts
 
-The parser, encounter state machine, phases, counters and challenge tracker took a year and are matched against Parsely.
-Re-deriving any of it in a script gets kills, wipes, resets, windows and targets subtly wrong:
-December 2026 a script ran a wiped Ultimate Hunter pull 400s into trash and reported "Felshade adds" in a fight that has none.
-The engine is the tool; its parquet is the scalpel.
+The engine already computes pulls, kills and wipes, phases, counters, challenge windows and timers, and its results are
+matched against Parsely. A script that re-derives any of that gets the edge cases wrong (wipe resets, trash after a wipe,
+run-backs, target attribution) and its numbers cannot be defended.
+Use its JSON summaries for game logic and its per-pull parquet for event slicing.
 
 ## When to Use
 
@@ -79,7 +79,7 @@ DuckDB via the CLI if present (`duckdb -c "select …"`), else through uv (nothi
 uv run -q --with duckdb python -c "
 import duckdb
 print(duckdb.sql(\"\"\"select target_name, sum(damage_effective) dmg from '$S/out/0016.parquet'
-  where source_name = 'Dúbs' and phase_id = 'burn' group by all order by dmg desc\"\"\"))"
+  where source_name = 'Player' and phase_id = 'burn' group by all order by dmg desc\"\"\"))"
 ```
 
 Polars/pandas on the parquet are fine too. Caveats:
@@ -97,7 +97,7 @@ Never simulate timers, phases or counters in a script.
 
 ## 5. Comparing with Parsely
 
-- User pastes Parsely's table. Compare **totals** first: match to the unit when window and targets match (Brontes Burn, Dec 2026: Dúbs 2,766,450 both). Then compare duration (`total / per_second`).
+- When the user supplies Parsely's table, compare **totals** first: they match to the unit when the window and targets match. Then compare duration (`total / per_second`).
 - Parsely's `challengeDefinitions[].targets` is not a damage filter; an NPC Parsely doesn't list doesn't count for us either.
 - Explain a mismatch from summary + parquet splits, never by re-deriving the window from log lines.
 

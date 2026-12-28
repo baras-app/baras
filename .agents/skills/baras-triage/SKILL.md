@@ -13,11 +13,11 @@ metadata:
 # Weekly triage — one report, one dispatch list
 
 Read-only sweep of the repo's health, delivered as a report the user acts on by dispatching workflows.
-Scheduled Mondays 09:00 (~/baras); also run on request. Facts only from git / gh / just — never from another agent's notes.
+Weekly cadence is the intended use; run when asked. Facts only from git / gh / just — never from another agent's notes.
 
 ## When to Use
 
-- The weekly scheduled run (Mondays 09:00).
+- The weekly sweep, on request.
 - The user asks for repo state: "what needs attention", "check the PRs/CI/branches", "is anything broken".
 - Before deciding what to work on in a session.
 
@@ -33,8 +33,8 @@ Work in `~/baras`. Each step's raw output is the evidence; summarize after.
 5. **Issues.** `gh issue list --state open --json number,title,labels,createdAt,updatedAt`. Flag: new this week,
    untouched > 30 days, and bugs **with a log attached** — those can be reproduced with the `baras-cli` skill (offer it).
 6. **Branches.** `git branch -vv` vs `git branch -r`. Flag: local branches on no remote with real commits
-   (`git log master..<b> --oneline | wc -l`), merged branches still around, branches ≥ 100 commits behind master
-   (drift like `draft/flashpoint-timers` at ~1,100). List the top offenders with counts.
+   (`git log master..<b> --oneline | wc -l`), merged branches still around, branches ≥ 100 commits behind master.
+   List the top offenders with counts.
 7. **Release state.** `jq -r .version app/src-tauri/tauri.conf.json`; newest `changelogs/*.md` vs newest tag
    (`git tag --sort=-creatordate | head -3`); flag a version with no changelog or changelog/tag mismatch.
 8. **Disk/deps (optional).** `du -sh target` if it exists; when the user wants dependency drift, `cargo update --dry-run 2>&1 | tail -5`.
