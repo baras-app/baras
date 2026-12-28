@@ -53,10 +53,6 @@ check: css-check
   cargo check -p app
   cd app && cargo check --target wasm32-unknown-unknown
 
-# Regenerate the palette themes in app/assets/themes from scripts/gen_themes.py
-gen-themes:
-  python3 scripts/gen_themes.py
-
 # Fail on a CSS class name claimed by more than one feature (the stylesheets are one namespace), on sizing that breaks small windows (docs/ui-sizing.md), and on raw colors or new base-family classes (docs/ui-patterns.md)
 css-check:
   python3 tools/css/check_css_classes.py
@@ -167,12 +163,6 @@ cli-parse log *args:
   {{cli}} parse {{quote(log)}} --out "{{cli_out}}/{{file_stem(log)}}" {{args}}
   @echo "✓ {{cli_out}}/{{file_stem(log)}}"
 
-# Write one fight of a log (its fight_id in summary.json) as a log of its own in target/cli/cuts
-[no-cd]
-cli-cut log fight *args:
-  @mkdir -p "{{cli_out}}/cuts"
-  {{cli}} cut {{quote(log)}} --fight {{fight}} --out "{{cli_out}}/cuts" {{args}}
-
 # Print who played, when and where in a folder of logs
 [no-cd]
 cli-logs folder=(justfile_directory() / "test-log-files"):
@@ -187,11 +177,6 @@ cli-check path=(justfile_directory() / "definitions"):
 [no-cd]
 cli-replay log speed="20" *args:
   {{cli}} live --replay {{quote(log)}} --speed {{speed}} {{args}}
-
-# Follow the log the game is writing (args: --log-dir FOLDER, --with fights, …)
-[no-cd]
-cli-live *args:
-  {{cli}} live {{args}}
 
 # ─────────────────────────────────────────────────────────────────────────
 # Regression tools
@@ -272,6 +257,3 @@ bake-boss-maps:
   python3 scripts/bake_boss_map_pages.py --xtask target/release/xtask --index "{{maps_repo}}/pages.v2.toml" \
     --encounters definitions/encounters/operations --logs test-log-files/operations
 
-# Sync bundled definitions with Parsely's metadata snapshot (assets/game-data/parsely_metadata.json): --fetch refreshes it, --slugs / --boss-damage pick what to sync, --write applies
-parsely-sync *args:
-  python3 -I scripts/parsely_sync.py {{args}}

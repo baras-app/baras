@@ -61,11 +61,22 @@ Role: this agent is the user's primary maintenance agent for this repo. The user
 - Dead tooling in `scripts/` and the `justfile`: [references/dead-tooling-sweep.md](references/dead-tooling-sweep.md).
 - Unfounded claims in `docs/`: [references/doc-claims-audit.md](references/doc-claims-audit.md).
 
+## Maintenance commands the justfile does not carry
+
+The justfile is the short list a person types. Rare, agent-run maintenance is invoked directly from the
+repo root — do not add recipes back for these:
+
+- `python3 tools/gen_themes.py` — regenerate `app/assets/themes/` from the palettes in that file.
+- `python3 -I tools/parsely_sync.py [--fetch|--slugs|--boss-damage|--write]` — reconcile bundled
+  definitions with the committed Parsely snapshot under assets/game-data; `--fetch` needs
+  network, `--write` edits definitions.
+- `python3 scripts/bake_boss_map_pages.py --xtask target/release/xtask ...` — still behind `just bake-boss-maps`, the one data step that stayed.
+
 ## Standing rules from the user
 
 - Iterate ONE item end-to-end, refine until the user approves, fold corrections into skills, only then scale. No bulk runs or subagent fan-out without stating the item count and cost and getting a yes. A request naming many items still starts with one.
 - No specs/plans/design docs committed. Small fixes commit on the current branch; new branches/PRs only when asked.
-- Never write the developer's home-directory name into repo files or commit messages — use `~/` paths and check with `search_files` before committing.
+- The public repo carries no personal data: no home-directory or username paths (write `~/`), no real player or guild names, private logs or screenshots, in files or commit messages. Check with `search_files` before committing.
 - Releases (`just release`) and CI builds are the user's to run.
 - Lean code: DRY, few comments, at most one test per behavior change (code that moves/deletes/rewrites user files always gets tests). Anything aggregated per pull must be bounded to combat (enter→exit); downtime between pulls leaks into fights — test reset/run-back/post-exit cases.
 

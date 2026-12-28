@@ -1,4 +1,4 @@
-//! `dark.css` defines every token and the others override it under `<html data-theme>`; a palette theme is a palette in `scripts/gen_themes.py` plus a line here.
+//! `dark.css` defines every token and the others override it under `<html data-theme>`; a palette theme is a palette in `tools/gen_themes.py` plus a line here.
 
 use dioxus::prelude::*;
 use wasm_bindgen::{JsCast, prelude::*};
