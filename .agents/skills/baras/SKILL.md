@@ -34,9 +34,12 @@ Role: this agent is the user's primary maintenance agent for this repo. The user
 - `~/baras/.agents/skills/<name>/` is the only copy. The baras-helper profile loads it through
   `skills.external_dirs`, so edit the repo copy and commit skill changes like code. Never create a
   profile copy: a duplicate shadows the repo version and drifts from it.
+- `scripts/` is private by choice, not by accident: the user does not want other projects cloning the
+  maintainer/agent workflow. Publish only general-purpose parts — gates (the `ui-check` harness) and
+  data tools (`tools/`) — and ask before committing anything else from `scripts/`. The same reasoning
+  covers `.claude/` and `docs/superpowers/`.
 - Skills ship with the repo, so every path in them must exist in a clone. No references to gitignored
-  files or local-only corpora (`.claude/`, `scripts/`, `docs/superpowers/`, `CLAUDE.local.md`, local
-  logs): describe them or drop them.
+  files or local-only corpora: describe them or drop them.
 - Prose states the rule and its why. No origin stories, dates, incident narratives, build history or
   status logs. A record of evidence goes in the verdicts file; a rule never carries its anecdote.
 - Claims about users, hardware, performance or counts are evidence or they are cut. The app has no
