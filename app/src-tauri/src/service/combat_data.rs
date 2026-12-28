@@ -1,8 +1,11 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use super::player_icons::{PlayerIcons, icons_by_id};
+use super::{LiveSession, OverlayUpdate};
+use crate::mailbox;
 use crate::state::SharedState;
+use baras_engine::dsl::LoadedBoss;
 use baras_engine::fight::PvpScore;
 use baras_engine::fight::metrics::{IncomingDamageRow, PlayerMetrics};
 use baras_engine::fight::summary::{ChallengePlayerSummary, ChallengeSummary, FinishedFight};
@@ -16,6 +19,9 @@ use baras_overlay::{
 #[cfg(test)]
 #[path = "combat_data_recording_tests.rs"]
 mod recording_tests;
+#[cfg(test)]
+#[path = "combat_data_tests.rs"]
+mod tests;
 
 /// Dimmed with a counter after this long absent from the log.
 const ENEMY_STALE_SECS: i64 = 20;
@@ -24,7 +30,48 @@ pub(super) async fn calculate_combat_data(shared: &Arc<SharedState>) -> Option<C
     let session_guard = shared.session.read().await;
     let session = session_guard.as_ref()?;
     let session = session.read().await;
-    combat_data(&session)
+    shown_data(&session)
+}
+
+/// Sends while it holds the session, so data from before a pick can never arrive after it
+pub(super) async fn send_combat_data(shared: &SharedState, overlay_tx: &mailbox::Sender<OverlayUpdate>) {
+    shared
+        .read_session(|session| {
+            if let Some(data) = shown_data(session)
+                && !data.metrics.is_empty()
+            {
+                overlay_tx.send(OverlayUpdate::DataUpdated(data));
+            }
+        })
+        .await;
+}
+
+/// For the overlays. False when nothing changes: in combat, without such a finished fight, or with the setting off
+pub(super) async fn pick_fight(shared: &SharedState, fight: Option<u64>) -> bool {
+    let follows = async || shared.config.read().await.overlay_behavior.follow_data_explorer;
+    if fight.is_some() && !follows().await {
+        return false;
+    }
+    let Some(session) = shared.session.read().await.clone() else {
+        return false;
+    };
+    let picked = session.write().await.pick_fight(fight);
+    // Turned off since the first look: that has dropped the pick already, maybe just before this one
+    if fight.is_some() && !follows().await {
+        return session.write().await.pick_fight(None);
+    }
+    picked
+}
+
+/// The fight picked in the Data Explorer, else the newest
+fn shown_data(session: &LiveSession) -> Option<CombatData> {
+    match session.picked_fight() {
+        Some(fight) => Some(CombatData {
+            picked: true,
+            ..summary_data(session, fight)
+        }),
+        None => combat_data(session),
+    }
 }
 
 fn combat_data(engine: &Engine) -> Option<CombatData> {
@@ -42,7 +89,7 @@ fn combat_data(engine: &Engine) -> Option<CombatData> {
         Some(fight) => live_data(engine, &fight, player_entity_id, class_discipline),
         None => {
             let summary = engine.fights().last()?;
-            Some(summary_data(engine, summary, player_entity_id, class_discipline))
+            Some(summary_data(engine, summary))
         }
     }
 }
@@ -99,6 +146,7 @@ fn live_data(
         is_warzone: pvp.is_some_and(|pvp| pvp.kind() == PvpAreaKind::Warzone),
         enemy_frames,
         pvp_scorecard,
+        picked: false,
     })
 }
 
@@ -149,30 +197,35 @@ fn live_challenges(fight: &FightView, metrics: &[PlayerMetrics], player_entity_i
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Summary fallback
+// Finished fight
 // ═══════════════════════════════════════════════════════════════════════════
 
-fn summary_data(
-    engine: &Engine,
-    summary: &FinishedFight,
-    player_entity_id: i64,
-    class_discipline: Option<String>,
-) -> CombatData {
+/// All of it as it was in that fight: the player may be elsewhere and play another discipline by now
+fn summary_data(engine: &Engine, summary: &FinishedFight) -> CombatData {
+    let player_entity_id = engine.player().map_or(0, |player| player.id);
     let metrics = summary.players.clone();
+    let class_discipline = metrics
+        .iter()
+        .find(|player| player.entity_id == player_entity_id)
+        .into_iter()
+        .flat_map(|player| [&player.discipline_name, &player.class_name])
+        .flatten()
+        .find(|name| !name.is_empty())
+        .cloned();
     let pvp_scorecard = summary
         .pvp_score
         .as_ref()
         .and_then(|score| pvp_scorecard(&metrics, player_entity_id, score, summary.area_id, &summary.area_name));
-    let challenges = (!summary.challenges.is_empty()).then(|| summary_challenges(summary, player_entity_id));
+    let challenges = (!summary.challenges.is_empty()).then(|| summary_challenges(engine, summary, player_entity_id));
 
     CombatData {
         player_entity_id,
         encounter_time_secs: summary.duration_seconds.max(0) as u64,
-        encounter_count: engine.fights().len(),
+        encounter_count: summary.fight_id as usize + 1,
         class_discipline,
         encounter_name: Some(summary.name.clone()),
         difficulty: short_difficulty(
-            engine.area().and_then(|area| area.difficulty_id).unwrap_or(0),
+            summary.difficulty_id.unwrap_or(0),
             summary.difficulty_name.as_deref().unwrap_or_default(),
         ),
         challenges,
@@ -183,21 +236,43 @@ fn summary_data(
         // Historical hydration: the match is over, enemy frames are stale
         enemy_frames: Vec::new(),
         pvp_scorecard,
+        picked: false,
         metrics,
     }
 }
 
-fn summary_challenges(summary: &FinishedFight, player_entity_id: i64) -> ChallengeData {
+fn summary_challenges(engine: &Engine, summary: &FinishedFight, player_entity_id: i64) -> ChallengeData {
+    let switched_off = switched_off_challenges(engine, summary);
     let players = Contributions::new(&summary.players, player_entity_id);
     ChallengeData {
         entries: summary
             .challenges
             .iter()
-            .flat_map(|c| players.entries(c, true, !c.occurrences.is_empty()))
+            .flat_map(|c| players.entries(c, !switched_off.contains(&c.id), !c.occurrences.is_empty()))
             .collect(),
         boss_name: summary.boss_name.clone(),
         duration_secs: summary.duration_seconds.max(1) as f32,
         phase_durations: Default::default(),
+    }
+}
+
+/// A summary has every challenge, also those the user switched off
+fn switched_off_challenges(engine: &Engine, summary: &FinishedFight) -> HashSet<String> {
+    let ids = |bosses: &[LoadedBoss]| {
+        bosses
+            .iter()
+            .filter(|boss| Some(&boss.id) == summary.boss_id.as_ref())
+            .flat_map(|boss| &boss.challenges)
+            .filter(|challenge| !challenge.enabled)
+            .map(|challenge| challenge.id.clone())
+            .collect()
+    };
+    match engine.area_bosses(summary.area_id) {
+        Some(bosses) => ids(bosses),
+        None => engine
+            .load_area_definitions(summary.area_id)
+            .map(|area| ids(&area.bosses))
+            .unwrap_or_default(),
     }
 }
 
@@ -334,6 +409,8 @@ pub struct CombatData {
     pub is_warzone: bool,
     pub enemy_frames: Vec<EnemyFrame>,
     pub pvp_scorecard: Option<PvpScorecardData>,
+    /// In the Data Explorer, so what only shows live fights leaves it alone
+    pub picked: bool,
 }
 
 impl CombatData {

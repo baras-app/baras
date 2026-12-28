@@ -67,7 +67,7 @@ impl ServiceHandle {
             self.shared.apply_engine_settings(None).await;
         }
 
-        let (old_hide, new_hide) = (&old.overlay_behavior, &new.overlay_behavior);
+        let (old_behavior, new_behavior) = (&old.overlay_behavior, &new.overlay_behavior);
         let hides = |b: &OverlayBehavior| {
             (
                 b.hide_when_not_live,
@@ -77,9 +77,12 @@ impl ServiceHandle {
                 b.keep_out_of_combat.clone(),
             )
         };
-        if hides(old_hide) != hides(new_hide) {
+        if hides(old_behavior) != hides(new_behavior) {
             let overlay_state = self.app_handle.state::<crate::overlay::SharedOverlayState>();
             crate::overlay::OverlayManager::reconcile_auto_hide(&overlay_state, self).await;
+        }
+        if old_behavior.follow_data_explorer && !new_behavior.follow_data_explorer {
+            self.show_fight_on_overlays(None).await;
         }
         if old.log_directory != new.log_directory {
             self.send(ServiceCommand::DirectoryChanged)?;

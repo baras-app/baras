@@ -42,7 +42,7 @@ use crate::mailbox;
 use crate::state::SharedState;
 pub use crate::state::{RaidSlotRegistry, RegisteredPlayer};
 pub use combat_data::CombatData;
-use combat_data::calculate_combat_data;
+use combat_data::{calculate_combat_data, send_combat_data};
 pub(crate) use definitions::{load_bundled_effects, talent_trees};
 pub use fight_record::FightRecord;
 pub use handler::*;
@@ -90,6 +90,8 @@ pub enum ServiceCommand {
         select_encounter: Option<u64>,
     },
     ResumeLiveTailing,
+    /// Another fight was picked for the overlays
+    RefreshCombatData,
     RefreshRaidFrames,
     SendNotesToOverlay(NotesData),
     /// Definitions are already installed
@@ -296,6 +298,7 @@ impl CombatService {
                 self.open_historical_file(path, select_encounter).await
             }
             ServiceCommand::ResumeLiveTailing => self.resume_live_tailing().await,
+            ServiceCommand::RefreshCombatData => send_combat_data(&self.shared, &self.overlay_tx).await,
             ServiceCommand::RefreshRaidFrames => {
                 // true bypasses early-out gates so a clear is reflected
                 let data = build_raid_frame_data(&self.shared, true, self.icon_cache.as_ref())
@@ -329,6 +332,10 @@ impl CombatService {
         self.start_tailing(path.clone()).await;
         self.shared.pending_opens.locked().remove(&path);
         if let Some(id) = select_encounter {
+            self.app_handle
+                .state::<ServiceHandle>()
+                .show_fight_on_overlays(Some(id))
+                .await;
             let _ = self.app_handle.emit("select-encounter", id);
         }
     }

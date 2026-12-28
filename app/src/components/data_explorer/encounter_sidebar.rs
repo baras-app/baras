@@ -87,6 +87,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                 feed.set(Feed::Following);
                             }
                             spawn(async move {
+                                api::show_fight_on_overlays(None).await;
                                 if let Some(info) = api::get_session_info().await {
                                     if info.in_combat {
                                         feed.set(Feed::Live);
@@ -255,6 +256,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                         onclick: move |_| {
                                                             feed.set(Feed::Pinned);
                                                             selected_encounter.set(Some(enc_idx));
+                                                            spawn(api::show_fight_on_overlays(Some(enc_idx)));
                                                         },
                                                         div { class: "encounter-main",
                                                             span { class: "encounter-name", title: "{enc.name}", "{enc.name}" }

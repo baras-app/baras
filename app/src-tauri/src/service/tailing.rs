@@ -1,5 +1,5 @@
 use super::app_signals::AppSignals;
-use super::combat_data::calculate_combat_data;
+use super::combat_data::send_combat_data;
 use super::effects_loop::effects_loop;
 use super::log_loop::LogLoop;
 use super::outgoing::Outbox;
@@ -257,21 +257,12 @@ async fn metrics_loop(
             Err(_) => continue,
         };
 
-        if let Some(data) = calculate_combat_data(&shared).await
-            && !data.metrics.is_empty()
-        {
-            overlay_tx.send(OverlayUpdate::DataUpdated(data));
-        }
+        send_combat_data(&shared, &overlay_tx).await;
 
         if matches!(trigger, MetricsTrigger::CombatStarted) {
             while shared.in_combat.load(Ordering::SeqCst) {
                 tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-
-                if let Some(data) = calculate_combat_data(&shared).await
-                    && !data.metrics.is_empty()
-                {
-                    overlay_tx.send(OverlayUpdate::DataUpdated(data));
-                }
+                send_combat_data(&shared, &overlay_tx).await;
             }
         }
     }

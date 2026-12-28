@@ -279,7 +279,7 @@ pub fn combat_payloads(data: &CombatData, wanted: impl Fn(OverlayType) -> bool) 
             OverlayData::EnemyFrames(EnemyFramesData { frames }),
         ));
     }
-    if wanted(OverlayType::CombatTime) {
+    if wanted(OverlayType::CombatTime) && !data.picked {
         let encounter_time_secs = data.encounter_time_secs;
         payloads.push((
             OverlayType::CombatTime,
