@@ -108,7 +108,7 @@ between lines. File: `crates/baras-engine/src/fight/lifecycle/tick.rs`.
 
 ## Where a pull starts and ends
 
-The simple rule is "`EnterCombat` starts a fight and `ExitCombat` ends it". It is right for most trash and wrong for
+The simple rule is "`EnterCombat` starts a fight and `ExitCombat` ends it". It is right for simple trash and wrong for
 many bosses. The rules are in `crates/baras-engine/src/fight/lifecycle/` (`pve.rs`, `tick.rs`, `outcome.rs`) and
 `crates/baras-engine/src/fight/identification/`.
 

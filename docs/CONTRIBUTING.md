@@ -62,7 +62,7 @@ program you drop in, so you can start on the idea itself.
 - **The fights are already worked out.** Bosses, difficulties, phases, kills and wipes, deaths and each player's totals.
 - **More than 1,300 boss timers, and the effect tracking, as the app shows them.** Live, your program asks what is on
   screen and draws it. No boss logic to write.
-- **Fast.** A 50 MB raid log takes under a second, and live it reads the log every 30 ms.
+- **Fast.** A 50 MB raid log parses in about a second on a desktop CPU, and live it reads the log every 30 ms.
 - **It stays current.** Timers are corrected when the game is patched and when players report problems. You get that
   with each release.
 

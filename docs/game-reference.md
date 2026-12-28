@@ -78,7 +78,7 @@ in the order of their definition file.
 - **Timer (raid sense):** an achievement run clearing an operation within a time limit, which gives
   that character a title. Not the same as a BARAS timer (a countdown from a definition).
 - **Bonus bosses:** Hateful Entity (SnV), Dreadful Entity (TFB).
-- **Orbital Core:** 4-player content unlike anything else in the game.
+- **Orbital Core:** 4-player content that has a unique instance type with no difficulty logged.
 - **Lair bosses:** The Eyeless, Xenoanalyst II, Mutated Geonosian Queen, Colossal Monolith,
   Golden Fury, Propagator Core XR-53. World (open-world) bosses are separate.
 - **Uprisings:** short group content, one file each in `definitions/encounters/uprisings/`.
