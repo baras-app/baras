@@ -32,7 +32,7 @@ print(duckdb.sql(f"""
 
 Parquet needs a reader such as DuckDB or pyarrow; `--format csv` needs none. The second line runs the examples in
 [queries.sql](../crates/baras-cli/examples/queries.sql) on the log's first fight: point its first statement at another
-file for another fight.
+file for another fight. CSV files are very large relative to the parquet, and are not recommended for use outside of basic analysis.
 
 The program reads the `definitions` folder beside itself. `--definitions`, or the `BARAS_DEFINITIONS` variable, names
 another one: a program you built yourself needs the folder of that name in this repository.
