@@ -1,12 +1,14 @@
 # UI sizing
 
-Most users run BARAS on a 1920×1080 monitor, often with Windows display scaling, so the app gets
-far fewer pixels than the screen's name suggests. Design and test for these sizes (CSS pixels):
+Design target: a 1080p screen at 150% display scaling, maximized. That leaves a 1280 × 650 CSS-pixel
+window, the smallest window the app promises full support at, so design and test here rather than on a
+large monitor. Nothing in the app reports user screen sizes: these are test parameters, chosen small
+enough to catch layout failures early.
 
-| Window | Where it comes from | Promise |
+| Window | Derived from | Promise |
 |---|---|---|
-| 1280 × 650 and up | 1080p at 150% scaling, maximized; 1366 × 768 laptops | Full support: every control reachable, no primary label cut, usable room for data |
-| 960 × 600 to 1280 × 650 | Half-screen on 1080p at 100% | Graceful: things wrap, stack or scroll; nothing unreachable |
+| 1280 × 650 and up | 1080p at 150% scaling, maximized (1920 ÷ 1.5 by 1080 ÷ 1.5, minus window chrome) | Full support: every control reachable, no primary label cut, usable room for data |
+| 960 × 600 to 1280 × 650 | 1080p at 100%, half-screen (1920 ÷ 2) | Graceful: things wrap, stack or scroll; nothing unreachable |
 | below 960 × 600 | | Not supported: it is the window minimum (`tauri.conf.json`) |
 
 Readable tables: data cells at least 12px (0.75rem), column headers and secondary labels at least
@@ -25,7 +27,7 @@ A rule the lint flags can be exempted with a comment directly above it: `/* sizi
 
 ## Rules
 
-Each of these caused real bugs found in the November 2026 audit.
+Each of these has caused real bugs.
 
 1. **A row of things that cannot shrink must wrap, scroll or collapse.** No `nowrap` flex row of
    `flex-shrink: 0` children without one of the three. Never ellipsize a primary label to make it fit.
