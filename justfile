@@ -148,15 +148,6 @@ build-parse-worker:
 bundle: build-parse-worker
   cd app && NO_STRIP=1 cargo tauri build --config "$PWD/src-tauri/tauri.release.conf.json"
 
-# Run the newest AppImage `just bundle` produced, passing any args through
-run-app-image *args:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  img=$(ls -t "{{justfile_directory()}}"/target/release/bundle/appimage/*.AppImage 2>/dev/null | head -n 1 || true)
-  [[ -n "$img" ]] || { echo "No AppImage found: run 'just bundle' first"; exit 1; }
-  echo "▶ ${img##*/}"
-  exec "$img" {{args}}
-
 # ─────────────────────────────────────────────────────────────────────────
 # Command line (baras-cli)
 # ─────────────────────────────────────────────────────────────────────────
@@ -275,42 +266,11 @@ ci-build *args:
 # Game data
 # ─────────────────────────────────────────────────────────────────────────
 
-# Extract every operation's and PvP zone's replay maps (images + world bounds) from the game client into the maps repository checkout (env: BARAS_MAPS_DIR, SWTOR_EXTRACTOR, SWTOR_ASSETS; needs ImageMagick)
-extract-maps:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  EXTRACTOR="${SWTOR_EXTRACTOR:-$HOME/dedicatedabilitydataswtorsextractor}"
-  ASSETS="${SWTOR_ASSETS:-$HOME/.local/share/Steam/steamapps/common/Star Wars - The Old Republic/Assets}"
-  PY="$EXTRACTOR/.venv/bin/python"
-  [[ -x "$PY" ]] || { echo "No venv at $EXTRACTOR/.venv (python -m venv .venv && .venv/bin/pip install zstandard)"; exit 1; }
-  [[ -d "$ASSETS" ]] || { echo "Assets folder not found: $ASSETS"; exit 1; }
-  command -v magick >/dev/null || { echo "ImageMagick (magick) not found"; exit 1; }
-  [[ -f "{{maps_repo}}/extract_maps.py" ]] || { echo "No maps repository checkout at {{maps_repo}} (git clone git@github.com:baras-app/baras-maps.git)"; exit 1; }
-  "$PY" "{{maps_repo}}/extract_maps.py" --assets "$ASSETS" --extractor "$EXTRACTOR" \
-    --encounters "{{justfile_directory()}}/definitions/encounters/operations" \
-    --areas "{{justfile_directory()}}/assets/game-data/pvp_areas.csv"
-
 # Bake the map pages each boss is fought on into the operation definitions, from the logs in test-log-files/operations (env: BARAS_MAPS_DIR)
 bake-boss-maps:
   cargo build -q --release -p xtask
   python3 scripts/bake_boss_map_pages.py --xtask target/release/xtask --index "{{maps_repo}}/pages.v2.toml" \
     --encounters definitions/encounters/operations --logs test-log-files/operations
-
-# Run the SWTOR ability extractor and copy ability_data.csv, effect_data.csv + npc_radius.csv into assets/game-data (env: SWTOR_EXTRACTOR, SWTOR_ASSETS; args pass to main.py, e.g. --no-npc)
-extract-abilities *args:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  EXTRACTOR="${SWTOR_EXTRACTOR:-$HOME/dedicatedabilitydataswtorsextractor}"
-  ASSETS="${SWTOR_ASSETS:-$HOME/.local/share/Steam/steamapps/common/Star Wars - The Old Republic/Assets}"
-  PY="$EXTRACTOR/.venv/bin/python"
-  [[ -x "$PY" ]] || { echo "No venv at $EXTRACTOR/.venv (python -m venv .venv && .venv/bin/pip install zstandard)"; exit 1; }
-  [[ -d "$ASSETS" ]] || { echo "Assets folder not found: $ASSETS"; exit 1; }
-  (cd "$EXTRACTOR" && "$PY" main.py --assets "$ASSETS" {{args}})
-  for f in ability_data effect_data npc_radius; do
-    [[ -f "$EXTRACTOR/data/extracted/$f.csv" ]] || continue  # npc_radius is skipped by --no-npc
-    cp "$EXTRACTOR/data/extracted/$f.csv" "{{justfile_directory()}}/assets/game-data/$f.csv"
-    echo "✓ assets/game-data/$f.csv updated ($(($(wc -l < "{{justfile_directory()}}/assets/game-data/$f.csv") - 1)) rows)"
-  done
 
 # Sync bundled definitions with Parsely's metadata snapshot (assets/game-data/parsely_metadata.json): --fetch refreshes it, --slugs / --boss-damage pick what to sync, --write applies
 parsely-sync *args:
