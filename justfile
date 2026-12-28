@@ -263,14 +263,6 @@ release:
   gh workflow run build.yml --ref master -f release=true
   echo "✓ Release v$VERSION started; follow it with: gh run watch"
 
-# List site pages to review since the last release (report only; site repo: BARAS_SITE_DIR or ../baras-app.github.io)
-site-check *since:
-  python3 scripts/site_check.py check {{since}}
-
-# Copy changelogs/ into the site repo (no commit)
-site-changelogs:
-  python3 scripts/site_check.py changelogs
-
 # Run the Check workflow on the current branch including the macOS lint job, which pushes skip (pre-release)
 ci-platform:
   gh workflow run check.yml --ref "$(git branch --show-current)"
