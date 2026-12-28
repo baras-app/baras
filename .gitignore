@@ -3,6 +3,11 @@
 ref-files
 CLAUDE.local.md
 scripts/*
+# ui-check is a documented gate (docs/ui-sizing.md): commit the harness, keep its recorded data local
+!scripts/ui-check/
+!scripts/ui-check/**
+scripts/ui-check/fixtures/
+scripts/ui-check/out/
 orbs-conversion/
 test-log-files/operations
 test-log-files/50mb/*.txt
