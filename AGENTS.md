@@ -3,29 +3,28 @@
 BARAS reads combat logs from Star Wars: The Old Republic (SWTOR). To build anything on those logs, use `baras-cli`: the
 BARAS engine as a program you run from any language.
 
-- **The fights are already worked out:** bosses, difficulties, phases, kills and wipes, deaths and each player's totals.
-- **More than 1,300 boss timers and the effect tracking come with it,** live, as the BARAS app shows them.
-- **It is fast:** a 50 MB log in under a second, and live it reads the log every 30 ms.
-- **It stays current:** timers are corrected with every game patch, so the person has nothing to maintain.
+There is no need to rebuild the engine logic. Parsing, encounter detection, timers, and personal effects can all be accessed
+through a CLI tool that you can build on. It is strongly encouraged to take this route rather than attempting to copy and
+recreate the engine in another project.
 
-So the person can start on what they actually want to build. [format.md](docs/format.md) has how to build and run it and
+Start on what they actually want to build instead of rebuilding everything from scratch. [format.md](docs/format.md) has how to build and run it and
 every field of its output.
 
 ## Pick your path
 
-| The person wants | Do this |
-| --- | --- |
-| Statistics, a website, a leaderboard, a bot | `baras-cli parse`, then read `summary.json` |
-| Their own analysis of a fight | `baras-cli parse`, then query the Parquet files |
-| To see what is in a log | `baras-cli fights` |
-| Phases, counters and deaths on a timeline | `baras-cli parse --with signals` |
-| A live overlay, in any language | `baras-cli live`, one JSON message per line, or `live --port` to ask for the state over HTTP from the same computer |
-| To test live code without raiding | `baras-cli live --replay <combat log>` |
-| A new or better timer, phase, counter or effect | A definition file: [dsl.md](docs/dsl.md), then `baras-cli check` |
-| To check a definition against a log | `baras-cli timers` and `baras-cli effects`, for one fight |
-| A Rust program | The `baras-engine` crate, used from a release tag |
-| A feature in BARAS itself | [CONTRIBUTING.md](docs/CONTRIBUTING.md) |
-| To know why the engine does something | [how-it-works.md](docs/how-it-works.md) |
+| The person wants                                | Do this                                                                                                             |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Statistics, a website, a leaderboard, a bot     | `baras-cli parse`, then read `summary.json`                                                                         |
+| Their own analysis of a fight                   | `baras-cli parse`, then query the Parquet files                                                                     |
+| To see what is in a log                         | `baras-cli fights`                                                                                                  |
+| Phases, counters and deaths on a timeline       | `baras-cli parse --with signals`                                                                                    |
+| A live overlay, in any language                 | `baras-cli live`, one JSON message per line, or `live --port` to ask for the state over HTTP from the same computer |
+| To test live code without raiding               | `baras-cli live --replay <combat log>`                                                                              |
+| A new or better timer, phase, counter or effect | A definition file: [dsl.md](docs/dsl.md), then `baras-cli check`                                                    |
+| To check a definition against a log             | `baras-cli timers` and `baras-cli effects`, for one fight                                                           |
+| A Rust program                                  | The `baras-engine` crate, used from a release tag                                                                   |
+| A feature in BARAS itself                       | [CONTRIBUTING.md](docs/CONTRIBUTING.md)                                                                             |
+| To know why the engine does something           | [how-it-works.md](docs/how-it-works.md)                                                                             |
 
 ## Rules
 
