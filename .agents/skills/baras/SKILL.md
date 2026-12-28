@@ -70,7 +70,7 @@ repo root — do not add recipes back for these:
 - `python3 -I tools/parsely_sync.py [--fetch|--slugs|--boss-damage|--write]` — reconcile bundled
   definitions with the committed Parsely snapshot under assets/game-data; `--fetch` needs
   network, `--write` edits definitions.
-- `python3 scripts/bake_boss_map_pages.py --xtask target/release/xtask ...` — still behind `just bake-boss-maps`, the one data step that stayed.
+- `cargo build -q --release -p xtask && python3 scripts/bake_boss_map_pages.py --xtask target/release/xtask --index ~/baras-maps/pages.v2.toml --encounters definitions/encounters/operations --logs test-log-files/operations` — bake the map pages each boss is fought on into the operation definitions.
 
 ## Standing rules from the user
 

@@ -247,13 +247,3 @@ ci-platform:
 ci-build *args:
   gh workflow run build.yml --ref "$(git branch --show-current)" {{args}}
 
-# ─────────────────────────────────────────────────────────────────────────
-# Game data
-# ─────────────────────────────────────────────────────────────────────────
-
-# Bake the map pages each boss is fought on into the operation definitions, from the logs in test-log-files/operations (env: BARAS_MAPS_DIR)
-bake-boss-maps:
-  cargo build -q --release -p xtask
-  python3 scripts/bake_boss_map_pages.py --xtask target/release/xtask --index "{{maps_repo}}/pages.v2.toml" \
-    --encounters definitions/encounters/operations --logs test-log-files/operations
-
