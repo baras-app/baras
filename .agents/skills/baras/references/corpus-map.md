@@ -4,7 +4,7 @@ The other agent's corpus is local-only and is not part of this repo. These verdi
 
 | Skill | What it is | Verdict |
 |---|---|---|
-| `boss-definition` (SKILL.md ~47KB + lessons.md ~62KB) | Research procedure for boss/operation timers: two sources of truth (datamined game data + combat logs), 1.5s GCD grid, replay quality gates, per-row user approval | RESEARCH — out of scope by user decision. Keep as on-demand reference; never bulk-port. |
+| `boss-definition` (SKILL.md ~47KB + lessons.md ~62KB) | Research procedure for boss/operation timers: two sources of truth (datamined game data + combat logs), replay quality gates, per-row user approval. Its 1.5s boss-timer grid is wrong: actions sit on a 0.1s server grid, 1.5s is the player ability GCD. | RESEARCH — out of scope by user decision. Keep on-demand; never bulk-port. |
 | `flashpoint-timers` | Trimmed fast-path of boss-definition for 4-player content | RESEARCH — out of scope. Drafts on branch `draft/flashpoint-timers` are far behind master; status (parked/dormant/delete) is the user's call. |
 | `log-numbers` | Analysis guardrails: engine + parquet, never hand-rolled game logic | PORTED → `baras-cli` skill. Keep the port in sync if either changes. |
 | `report-review` | Adversarial QA of boss reports + one-question walkthrough | RESEARCH — out of scope; reference only. |
