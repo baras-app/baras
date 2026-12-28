@@ -27,7 +27,7 @@ Role: this agent is the user's primary maintenance agent for this repo. The user
 - `docs/dsl.md` (definition TOML DSL), `docs/format.md` (baras-cli output), `docs/how-it-works.md`.
 - `docs/ui-patterns.md` + `docs/ui-sizing.md` — before any frontend markup or CSS.
 - `AGENTS.md` is a notice for third-party tools: ignore it.
-- Research corpus verdicts: [references/claude-corpus-map.md](references/claude-corpus-map.md).
+- Research corpus verdicts: [references/corpus-map.md](references/corpus-map.md).
 
 ## Engine discipline (applies to every log question)
 

@@ -1,4 +1,4 @@
-# Verdicts on Claude Code's local skill corpus
+# Corpus verdicts — Claude Code's local skill corpus
 
 The other agent's corpus is local-only and is not part of this repo. These verdicts stop a later session from re-proposing rejected work; re-verify statuses before relying on one.
 
