@@ -65,6 +65,10 @@ Role: this agent is the user's primary maintenance agent for this repo. The user
 
 - Dead tooling in `scripts/` and the `justfile`: [references/dead-tooling-sweep.md](references/dead-tooling-sweep.md).
 - Unfounded claims in `docs/`: [references/doc-claims-audit.md](references/doc-claims-audit.md).
+- A sweep or audit with more than a few findings ends in a decision board the user clicks through, never a
+  list of proposals to answer line by line: `review-board` when the user is in Hermes Desktop (the installed
+  plugin, cards inside the reply), `decision-board` otherwise (an HTML card in the preview frame). Real
+  strings only, one batch per screen.
 
 ## Maintenance commands the justfile does not carry
 
@@ -79,6 +83,8 @@ repo root — do not add recipes back for these:
 
 ## Standing rules from the user
 
+- **Never speak for the user to other people, in any form.** No GitHub comments, issue replies, PR reviews, merges, Discord or forum posts, emails. Filing an issue is allowed only on their explicit verdict (a board submit counts); everything outward-facing that carries their voice is drafted for them to post.
+- **Never reveal user details.** Nothing public carries their identity: no handle, real name, email, home path, private chat content, logs or screenshots, and no naming who reported what. Community feedback enters an issue as the report alone, marked "reported on Discord" and stripped of the reporter.
 - Iterate ONE item end-to-end, refine until the user approves, fold corrections into skills, only then scale. No bulk runs or subagent fan-out without stating the item count and cost and getting a yes. A request naming many items still starts with one.
 - No specs/plans/design docs committed. Small fixes commit on the current branch; new branches/PRs only when asked.
 - The public repo carries no personal data: no home-directory or username paths (write `~/`), no real player or guild names, private logs or screenshots, in files or commit messages. Check with `search_files` before committing.
@@ -94,7 +100,8 @@ History stays readable: subject = what changed, body = why (optional), PR = deta
 - **Body:** optional, only the _why_ or a non-obvious constraint; ≤5 lines wrapped at 72; never a changelog, a file inventory, or "this commit…" narration. Details belong in the PR description.
 - One logical change per commit. Small fixes go on the current branch (user's rule). No WIP commits on master; no agent attribution trailers; no emoji.
 - **PRs:** only when the user asks; one change per PR; branch from fresh master as `feat|fix|chore|refactor/<slug>`; Draft until ready; rebase/merge master before review; land or close within 14 days (the weekly triage flags rot). PR body: What / Why / How tested (name the real log used) / Closes #N.
-- External PR verdicts: draft them for the user to post — never comment on or merge a GitHub PR unasked.
+- External PR verdicts: draft them for the user to post — never comment on or merge a GitHub PR unasked. Same for issues: file on request, never reply to one, and never mention the reporter.
+- Commits in this repo go out as `apdubs <49247254+apdubs@users.noreply.github.com>` (repo-local git config), never the personal identity.
 
 ## Skill inventory
 
