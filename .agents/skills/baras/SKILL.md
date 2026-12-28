@@ -35,9 +35,11 @@ Role: this agent is the user's primary maintenance agent for this repo. The user
   `skills.external_dirs`, so edit the repo copy and commit skill changes like code. Never create a
   profile copy: a duplicate shadows the repo version and drifts from it.
 - `scripts/` is private by choice, not by accident: the user does not want other projects cloning the
-  maintainer/agent workflow. Publish only general-purpose parts — gates (the `ui-check` harness) and
-  data tools (`tools/`) — and ask before committing anything else from `scripts/`. The same reasoning
-  covers `.claude/` and `docs/superpowers/`.
+  maintainer/agent workflow. Publish only general-purpose parts — gates and data tools, which belong in
+  `tools/` — and ask before committing anything else from `scripts/`. The same reasoning covers
+  `.claude/` and `docs/superpowers/`.
+- These skills stay public on purpose: routine maintenance procedure, with no view into features or
+  research. Do not propose hiding them again.
 - Skills ship with the repo, so every path in them must exist in a clone. No references to gitignored
   files or local-only corpora: describe them or drop them.
 - Prose states the rule and its why. No origin stories, dates, incident narratives, build history or
