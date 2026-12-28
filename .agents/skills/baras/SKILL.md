@@ -1,7 +1,7 @@
 ---
 name: baras
 description: "Use when doing any work in ~/baras. Role, gates, discipline."
-version: 1.0.0
+version: 1.1.0
 author: Hermes Agent (baras-helper)
 license: MIT
 platforms: [linux]
@@ -29,10 +29,24 @@ Role: this agent is the user's primary maintenance agent for this repo. The user
 - `AGENTS.md` is a notice for third-party tools: ignore it.
 - Research corpus verdicts: [references/corpus-map.md](references/corpus-map.md).
 
+## Where these skills live, and how to write here
+
+- `~/baras/.agents/skills/<name>/` is the only copy. The baras-helper profile loads it through
+  `skills.external_dirs`, so edit the repo copy and commit skill changes like code. Never create a
+  profile copy: a duplicate shadows the repo version and drifts from it.
+- Skills ship with the repo, so every path in them must exist in a clone. No references to gitignored
+  files or local-only corpora (`.claude/`, `scripts/`, `docs/superpowers/`, `CLAUDE.local.md`, local
+  logs): describe them or drop them.
+- Prose states the rule and its why. No origin stories, dates, incident narratives, build history or
+  status logs. A record of evidence goes in the verdicts file; a rule never carries its anecdote.
+- Claims about users, hardware, performance or counts are evidence or they are cut. The app has no
+  telemetry, so "most users…" is always invented; a test parameter is written as a design target. See
+  [references/doc-claims-audit.md](references/doc-claims-audit.md).
+
 ## Engine discipline (applies to every log question)
 
 - Log analysis goes through the engine: parse-worker JSON summaries, SQL/Python on the per-pull parquet, timers via the real replay (`xtask replay-check`). Full procedure: the `baras-cli` skill.
-- `grep` is fine for strings, IDs and literal counts; raw log lines only for parsing-level problems (unparsed lines, changed formats, undetected events).
+- `search_files` (or `grep` in a shell pipeline) is fine for strings, IDs and literal counts; raw log lines only for parsing-level problems (unparsed lines, changed formats, undetected events).
 - Never rebuild game logic (pulls, kills/wipes, phases, challenge windows, targets, timers) in a script — the engine's results are authoritative and any bugs detected should be fixed in the engine.
 
 ## Gates (what CI runs)
@@ -41,6 +55,11 @@ Role: this agent is the user's primary maintenance agent for this repo. The user
 - `just lint` — fmt `--check` + clippy `-D warnings`, native + wasm. `just test` — needs `test-log-files/`.
 - `just deny` — advisories/licenses. Regression: `just effects-diff` (baseline from `just effects-golden`).
 - Verify edits with `just check`; engine changes get one real-log run. `just dev` hot-reloads — never ask the user to compile or restart.
+
+## Repo hygiene sweeps
+
+- Dead tooling in `scripts/` and the `justfile`: [references/dead-tooling-sweep.md](references/dead-tooling-sweep.md).
+- Unfounded claims in `docs/`: [references/doc-claims-audit.md](references/doc-claims-audit.md).
 
 ## Standing rules from the user
 
