@@ -10,28 +10,27 @@ metadata:
     tags: [baras, swtor, combat-log, parquet, analysis]
 ---
 
-# baras-cli — answers from the engine, not from scripts
+# baras-cli — parsed data from the baras engine as a single source of truth
 
-The engine already computes pulls, kills and wipes, phases, counters, challenge windows and timers, and its results are
-matched against Parsely. A script that re-derives any of that gets the edge cases wrong (wipe resets, trash after a wipe,
-run-backs, target attribution) and its numbers cannot be defended.
+The engine already computes pulls, kills and wipes, phases, counters, challenge windows and timers that match exactly with the logic in the running app. A script that re-derives logic already modeled in the engine is wasteful and error-prone. The engine is the single source of truth.
 Use its JSON summaries for game logic and its per-pull parquet for event slicing.
 
 ## When to Use
 
 - A question needs numbers or facts from a combat log: pulls, kills/wipes, phases, challenge windows, per-player or per-target damage/healing, durations, timer behavior, Parsely comparisons.
+- Evaluation of encounter timers or effects processed over a pull
 - Before writing anything that reads raw log lines.
 - A bug report or issue includes a log and needs reproducing.
 
 ## What is allowed where
 
-| Task | Tool |
-|---|---|
-| Find a string or ID, which logs hold a boss, literal counts | `search_files` on the logs |
-| Parsing-level problem: unparsed line, changed log format, undetected event | raw lines — the only reason to touch them |
-| Timers: what a bar did, when it fired, scoring | the real replay (`xtask replay-check`, `scripts/boss_replay_check.py`) |
-| Game logic: pulls, kills/wipes, phases, counters, challenge windows, per-player numbers | the engine — parse-worker JSON summaries |
-| Structured event slicing: per-target splits, ability breakdowns, in-pull timelines | SQL/Python on the worker's parquet |
+| Task                                                                                    | Tool                                                                   |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Find a string or ID, which logs hold a boss, literal counts                             | `search_files` on the logs                                             |
+| Parsing-level problem: unparsed line, changed log format, undetected event              | raw lines — the only reason to touch them                              |
+| Timers: what a bar did, when it fired, scoring                                          | the real replay (`xtask replay-check`)                                 |
+| Game logic: pulls, kills/wipes, phases, counters, challenge windows, per-player numbers | the engine — parse-worker JSON summaries                               |
+| Structured event slicing: per-target splits, ability breakdowns, in-pull timelines      | SQL/Python on the worker's parquet                                     |
 
 **Never write a script that parses raw lines and rebuilds combat windows, deaths, phases, targets, mitigation or timers.** If the engine + parquet can't answer, see the last section.
 
@@ -83,6 +82,7 @@ print(duckdb.sql(\"\"\"select target_name, sum(damage_effective) dmg from '$S/ou
 ```
 
 Polars/pandas on the parquet are fine too. Caveats:
+
 - `phase_id` is the encounter phase, **not** a challenge window. Challenge windows/values come from the summary.
 - Zero-amount rows exist (effect applications); filter `damage_effective > 0` when counting hits.
 
@@ -93,7 +93,7 @@ Never simulate timers, phases or counters in a script.
 
 - Replay tab in `just dev`: the user opens the pull when a visual check helps (user-run).
 - `xtask replay-check` (`cargo build -p xtask`, then `target/debug/xtask replay-check`): one pull, prints every TIMER / ALERT / STATE row; args in its header comment.
-- `scripts/boss_replay_check.py <definition.toml> <boss id>`: wrapper scoring bars against casts, pull boundaries from the history store. Wrappers are fine — they only read engine output.
+- Score bars against casts by wrapping the replay output; wrappers are fine as long as they only read engine output.
 
 ## 5. Comparing with Parsely
 

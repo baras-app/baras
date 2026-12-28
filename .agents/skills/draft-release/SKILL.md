@@ -46,26 +46,28 @@ Gather: `git log <last tag>..HEAD --no-merges --format='%s'`; read the diff wher
 Keep existing entries; add only what's missing.
 
 **What goes in:** new features; changed behavior, defaults; fixed bugs a user could hit; anything that changes how an existing setup looks or behaves, said plainly.
-**Leave out:** refactors, tests, CI, dev tooling, build changes, invisible data refreshes, fixes to things that never shipped (a bug introduced and fixed inside one release is not a bugfix).
+**Leave out:** refactors, tests, CI, dev tooling, build changes, invisible data refreshes, fixes to things that have no yet been released.
 
 **How to write it:**
+
 - Players read this, not developers. Say what they can now do or see, in the app's own words for tabs, buttons, settings.
+- Leave a placeholder template in the introduction for the developer to write the first paragraph of the changelog.
+- If there is a major feature, add a placeholder template in its subsection for the developer to describe it's impact to the users.
 - Fold many commits into the line a user needs; one feature, one section; space proportional to player impact; name the effort, not the panel list.
 - No implementation details: no file/function/crate names, internal ids, or how a bug worked internally.
 - No marketing or assistant voice: seamless, robust, enhanced, streamlined, comprehensive, powerful, leverage, delve, elevate, unlock, effortless, "we're excited", "now you can easily". No emoji, no exclamation marks, no bold for emphasis, no closing summary.
 - One sentence max per small change; if it can't fit in one sentence it's a feature and gets its own section.
 - Discord markdown (the release bot posts the file as-is): **no hard wraps** (each bullet/paragraph = one physical line), no tables, only headings, `-` bullets, bold, italics, inline code, links.
-- Mark new or unproven features "Experimental for now - feedback appreciated".
 - Layout: `# v<version>`, 1–2 sentences on headline changes, `##` sections by area (Overlays, Analysis, Effects, Encounter editor, …), `## Bugfix` last.
 
 ## 4. Handoff + review points
 
-Show the draft in chat (don't commit it), then list what the user should check:
+Write the draft to the working tree (don't commit it), then list what the user should check:
+
 - entries where the user-facing effect was a guess from the commit/diff
 - changes to existing setups or defaults (wording confirmation)
 - deliberate omissions and why
 - big efforts folded into one heading (framing + space)
-- features that may need the Experimental label or are behind a setting/flag
 - anything in the release that looks unfinished or untested
 
 The user reviews, then runs `just release` (requires master, clean, synced, valid changelog header).

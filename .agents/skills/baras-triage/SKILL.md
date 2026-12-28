@@ -39,9 +39,9 @@ Work in `~/baras`. Each step's raw output is the evidence; summarize after.
    (`git tag --sort=-creatordate | head -3`); flag a version with no changelog or changelog/tag mismatch.
 8. **Disk/deps (optional).** `du -sh target` if it exists; when the user wants dependency drift, `cargo update --dry-run 2>&1 | tail -5`.
 
-## Report format (≤60 lines, saved + delivered in chat)
+## Report format (≤60 lines, delivered in chat)
 
-Save to `~/baras/docs/superpowers/reports/triage-YYYY-MM-DD.md` (gitignored) and paste the body in chat:
+Deliver the body in chat; save a copy under the agent workspace (outside the repo), never in the working tree:
 
 ```
 # Triage YYYY-MM-DD
