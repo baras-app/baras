@@ -62,8 +62,8 @@ css-check:
 
 # Render every page at small window sizes in headless Chromium and fail on clipped, off-screen or unreadable content (needs `just dev` running; args: --only ID, --sizes WxH, --selftest)
 ui-check *args:
-  node scripts/ui-check/run.mjs --selftest
-  node scripts/ui-check/run.mjs {{args}}
+  node tools/ui-check/run.mjs --selftest
+  node tools/ui-check/run.mjs {{args}}
 
 # Where `ui-record` keeps its own config and its one log, apart from every other config directory
 ui_record_dir := justfile_directory() / "target" / "ui-check"
@@ -90,12 +90,12 @@ ui-record-setup:
   rm "$config.rest"
   echo "✓ ui-record will parse $(basename "$log") ($(du -h "$log" | cut -f1)) from {{ui_record_dir}}/logs"
 
-# Record ui-check's fixture: run the dev app on that config, where it parses the log, walks every page by itself and saves scripts/ui-check/fixtures/raid.json. Stop `just dev` first; don't click while it runs.
+# Record ui-check's fixture: run the dev app on that config, where it parses the log, walks every page by itself and saves tools/ui-check/fixtures/raid.json. Stop `just dev` first; don't click while it runs.
 ui-record: ui-record-setup
   #!/usr/bin/env bash
   set -euo pipefail
   cargo build -p baras-parse-worker
-  node scripts/ui-check/record-server.mjs "{{ui_record_dir}}/inject.js" &
+  node tools/ui-check/record-server.mjs "{{ui_record_dir}}/inject.js" &
   server=$!
   trap 'kill $server 2>/dev/null || true' EXIT
   cd app

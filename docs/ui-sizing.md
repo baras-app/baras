@@ -20,7 +20,7 @@ that does not fit scrolls or drops columns, it does not shrink its text.
 | Command | What it does |
 |---|---|
 | `just dev-small` | Runs the app in a 1280 × 650 window. Look at your change here, not only on a large monitor. |
-| `just ui-check` | Renders every page at 1536×790, 1400×860, 1280×650 and 960×600 in headless Chromium and fails on lost content. Needs `just dev` running. See `scripts/ui-check/README.md`. |
+| `just ui-check` | Renders every page at the sizes above in headless Chromium and fails on clipped, off-screen or unreadable content. Needs `just dev` running. |
 | `just css-check` | Static lint (`tools/css/check_css_sizing.py`). Existing violations are allowlisted; new ones fail, here and in CI. |
 
 A rule the lint flags can be exempted with a comment directly above it: `/* sizing-ok: <reason> */`.

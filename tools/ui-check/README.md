@@ -12,7 +12,7 @@ just ui-check --only overlays --sizes 1280x650
 just ui-check --shell         # only the pages that need no log data (no fixture required)
 ```
 
-Screenshots and `report.json` land in `scripts/ui-check/out/`. A known, accepted problem goes in
+Screenshots and `report.json` land in `tools/ui-check/out/`. A known, accepted problem goes in
 `allow.json` as `{ "page", "kind", "el", "size"?, "reason" }`.
 
 ## How it works

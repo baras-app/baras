@@ -29,7 +29,7 @@ before trusting, extending or quoting them.
    - entry counts: `definitions/**/*.toml` (timers are `[[boss.timer]]` blocks, not `[[timers]]`)
    - poll intervals and limits: the engine/app constants (`log_loop.rs`, `baras-cli/src/live`)
    - window sizes: `app/src-tauri/tauri.conf.json` (`minWidth`/`minHeight`) and
-     `scripts/ui-check/run.mjs` (`SIZES`)
+     `tools/ui-check/run.mjs` (`SIZES`)
    - checker paths: `tools/css/*.py`
 3. Report a table: where, claim, verdict, evidence, proposed fix. Apply only what the evidence settles;
    usage intent stays the user's call.

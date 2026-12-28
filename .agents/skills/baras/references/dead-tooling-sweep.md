@@ -1,7 +1,7 @@
 # Pruning scripts/ and justfile recipes
 
 `scripts/` is gitignored: no git history to restore from, and generated junk accumulates there until
-someone sweeps it. `tools/css/` and `scripts/ui-check/` back real gates, so "gitignored" is not "dead".
+someone sweeps it. `tools/css/` and `tools/ui-check/` back real gates, so "gitignored" is not "dead".
 
 ## Procedure
 
