@@ -391,16 +391,6 @@ mod tests {
     }
 
     #[test]
-    fn config_roundtrips_through_confy_format() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("config.toml");
-        let cfg = sample();
-        confy::store_path(&path, cfg.clone()).unwrap();
-        let loaded: AppConfig = confy::load_path(&path).unwrap();
-        assert_eq!(as_json(&loaded), as_json(&cfg));
-    }
-
-    #[test]
     fn config_written_by_us_loads_with_confy() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("config.toml");

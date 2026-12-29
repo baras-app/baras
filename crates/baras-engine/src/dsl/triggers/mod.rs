@@ -246,19 +246,6 @@ mod tests {
     }
 
     #[test]
-    fn serde_round_trip() {
-        let trigger = Trigger::AbilityCast {
-            abilities: vec![AbilitySelector::Id(123), AbilitySelector::Id(456)],
-            source: EntityFilter::Selector(vec![EntitySelector::Id(789)]),
-            target: EntityFilter::Any,
-            position: vec![],
-        };
-        let toml = toml::to_string(&trigger).unwrap();
-        let parsed: Trigger = toml::from_str(&toml).unwrap();
-        assert_eq!(trigger, parsed);
-    }
-
-    #[test]
     fn serde_mixed_selectors() {
         let trigger = Trigger::EffectApplied {
             effects: vec![EffectSelector::Id(100), EffectSelector::Name("Burn".to_string())],

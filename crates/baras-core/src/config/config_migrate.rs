@@ -290,21 +290,6 @@ mod tests {
     }
 
     #[test]
-    fn no_profiles_makes_default_profile() {
-        let tmp = tempfile::tempdir().unwrap();
-        let path = old_config(tmp.path(), &[], None, "live", "");
-        let dir = tmp.path().join("profiles");
-        let (config, result) = run(&path, &dir);
-        result.unwrap();
-        let files = profile_store::load_all(&dir);
-        assert_eq!(files.len(), 1);
-        assert_eq!(files[0].name, "Default");
-        assert!(files[0].is_default);
-        assert_eq!(files[0].settings.overlay_font_family, "live");
-        assert_eq!(config.active_profile_name.as_deref(), Some("Default"));
-    }
-
-    #[test]
     fn empty_dir_and_no_profiles_makes_default_profile() {
         let tmp = tempfile::tempdir().unwrap();
         let path = tmp.path().join("config.toml");

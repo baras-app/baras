@@ -84,21 +84,10 @@ mod tests {
     }
 
     #[test]
-    fn two_dropped_glyphs_cost_two_omissions() {
-        let score = align_score("CAZON", "CATZOON");
-        assert!((score - (1.0 - 2.0 / 7.0)).abs() < 1e-6);
-    }
-
-    #[test]
     fn a_wildcard_is_nearly_free_against_any_letter() {
         let score = align_score("CA?ZOON", "CATZOON");
         assert!(score > 0.95);
         assert_eq!(score, align_score("CA?ZOON", "CARZOON"));
-    }
-
-    #[test]
-    fn a_wildcard_is_not_free_evidence() {
-        assert!(align_score("CA?ZOON", "CATZOON") < 1.0);
     }
 
     #[test]

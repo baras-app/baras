@@ -34,30 +34,21 @@ mod tests {
     }
 
     #[test]
-    fn onedrive_prefix_match_case_insensitive() {
-        let r = roots(&["/Users/a/OneDrive"]);
-        assert!(is_under_onedrive(
-            Path::new("/Users/a/onedrive/Documents/SWTOR/CombatLogs"),
-            &r
-        ));
-        assert!(is_under_onedrive(Path::new("/Users/a/OneDrive"), &r));
-    }
-
-    #[test]
-    fn onedrive_no_roots_false() {
-        assert!(!is_under_onedrive(Path::new("/Users/a/OneDrive/Documents"), &[]));
-    }
-
-    #[test]
-    fn onedrive_sibling_folder_not_matched() {
-        let r = roots(&["/Users/a/OneDrive"]);
-        assert!(!is_under_onedrive(Path::new("/Users/a/OneDriveX/Documents"), &r));
-        assert!(!is_under_onedrive(Path::new("/Users/a/Documents"), &r));
-    }
-
-    #[test]
-    fn onedrive_any_of_several_roots() {
-        let r = roots(&["/Users/a/OneDrive - Work", "/Users/a/OneDrive"]);
-        assert!(is_under_onedrive(Path::new("/Users/a/OneDrive - Work/Docs"), &r));
+    fn is_under_onedrive_follows_the_configured_roots() {
+        let one = roots(&["/Users/a/OneDrive"]);
+        let two = roots(&["/Users/a/OneDrive - Work", "/Users/a/OneDrive"]);
+        let no_roots: Vec<PathBuf> = Vec::new();
+        let cases = [
+            ("/Users/a/OneDrive/Documents/Synced", &one, true),
+            ("/Users/a/onedrive/Documents/SWTOR/CombatLogs", &one, true),
+            ("/Users/a/OneDrive", &one, true),
+            ("/Users/a/OneDriveX/Documents", &one, false),
+            ("/Users/a/Documents", &one, false),
+            ("/Users/a/OneDrive - Work/Docs", &two, true),
+            ("/Users/a/OneDrive/Documents", &no_roots, false),
+        ];
+        for (path, configured, expected) in cases {
+            assert_eq!(is_under_onedrive(Path::new(path), configured), expected, "{path}");
+        }
     }
 }

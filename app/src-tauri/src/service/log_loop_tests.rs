@@ -137,17 +137,20 @@ async fn play(log: &str, opened_after: Duration) {
 }
 
 #[tokio::test]
+#[ignore = "needs local logs"]
 async fn a_boss_fight_is_the_same_for_the_app_and_the_cli() {
     play("nim_df_nefra.txt", Duration::ZERO).await;
 }
 
 #[tokio::test]
+#[ignore = "needs local logs"]
 async fn a_boss_and_trash_are_the_same_for_the_app_and_the_cli() {
     play("hm_tos_malaphar.txt", Duration::ZERO).await;
 }
 
 /// Neither says anything of the lines from before
 #[tokio::test]
+#[ignore = "needs local logs"]
 async fn a_fight_joined_in_the_middle_is_the_same_for_the_app_and_the_cli() {
     // The pull is 3:51 into the log
     play("nim_df_nefra.txt", Duration::from_secs(4 * 60 + 40)).await;
