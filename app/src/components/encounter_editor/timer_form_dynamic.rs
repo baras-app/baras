@@ -39,7 +39,7 @@ pub(super) fn DynamicTimerCard(mut draft: Signal<BossTimerDefinition>) -> Elemen
                         label: "Early Window",
                         help: "Boxes drawn before the bar's zero representing a range where the cast may land early, in 1.5s steps.",
                         value: d.window_gcds.map(|v| v.to_string()).unwrap_or_default(),
-                        unit: "GCD",
+                        unit: "×1.5s",
                         min: "0",
                         max: "4",
                         step: "1",
