@@ -49,7 +49,7 @@ pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
         div { class: "settings-section",
             h4 { "Metric Overlays" }
             p { class: "hint",
-                "Shared by all metric overlays and Challenges. Overrides All Overlays. Individual overlays can still be set on their own page."
+                "Shared by all metric overlays and Challenges, overrides global settings. Individual overlays override global and metrics settings."
             }
             Section { group: Group::Look,
                 StyleRow { draft, tab_key: layer, row: FrameRow::FontScale }

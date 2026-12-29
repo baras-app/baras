@@ -166,7 +166,7 @@ pub(super) fn CounterEditForm(
                                     on_change: move |sels: Vec<EffectSelector>| edit_stacks(&|c| c.effects = sels.clone()),
                                 }
                             }
-                            Field { label: "Target", help: "Which entities' stacks to track (e.g., local player, any player, a specific boss)",
+                            Field { label: "Target", help: "Which entities' stacks to track (e.g. local player, any player, a specific boss)",
                                 EntityFilterDropdown {
                                     label: "",
                                     value: config.target.clone(),
@@ -174,7 +174,7 @@ pub(super) fn CounterEditForm(
                                     on_change: move |f: EntityFilter| edit_stacks(&|c| c.target = f.clone()),
                                 }
                             }
-                            Field { label: "Aggregation", help: "How to combine stacks when multiple entities match: Max (highest), Sum (total), Min (lowest)",
+                            Field { label: "Aggregation", help: "How to track stacks when several entities match: Max (highest), Sum (total) or Min (lowest).",
                                 select {
                                     value: match config.aggregation {
                                         StackAggregation::Max => "max",

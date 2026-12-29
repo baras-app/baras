@@ -148,7 +148,7 @@ pub fn AlacrityPill(player_name: Option<String>, player_discipline: Option<Strin
                             span { class: "unit", "ms" }
                         }
                     }
-                    p { class: "hint", "Alacrity shortens the duration of certain cooldowns, procs, and ticking effects like HOTs and DOTs." }
+                    p { class: "hint", "Alacrity shortens the duration of certain cooldowns, procs, and ticking effects like HoTs and DoTs." }
 
                     span { class: "pop-title", "Saved per Discipline" }
                     for (idx, p) in saved.iter().enumerate().filter(|(_, p)| show_all() || mine(p)) {

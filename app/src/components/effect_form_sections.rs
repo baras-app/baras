@@ -50,7 +50,7 @@ pub(super) fn DefinitionCard(mut draft: Signal<EffectListItem>, is_draft: bool, 
     let d = draft.read().clone();
     rsx! {
         FormCard { icon: "fa-fingerprint", title: "Definition",
-            Field { label: "Type", help: "Tracked shows the effect on its overlays for its duration; Instant alert only fires alert text and audio on trigger",
+            Field { label: "Type", help: "Tracked shows the effect on its overlays for its duration. Instant alert only fires alert text and audio.",
                 for (label, alert) in [("Tracked", false), ("Instant Alert", true)] {
                     TogglePill {
                         label,
@@ -126,8 +126,9 @@ pub(super) fn ActiveForCard(mut draft: Signal<EffectListItem>, kit: KitBuild) ->
 // Basics: its name, how it looks and where it runs
 // ─────────────────────────────────────────────────────────────────────────────
 
-const COUNTDOWN_HELP: &str = "Show the remaining-time text on this effect's icon. Uncheck to hide the countdown for just this effect. The overlay's own 'Show countdown' setting must also be on.";
-const ABSENT_HELP: &str = "Always show this effect's icon when playing a matching discipline: grayed out while the effect is inactive, colored while active (e.g. tank guard, sniper cover). Requires the discipline to be detected.";
+const COUNTDOWN_HELP: &str =
+    "Show the remaining time on this effect's icon. The overlay's own 'Show countdown' setting must also be on.";
+const ABSENT_HELP: &str = "Show this effect's icon whenever you play a matching discipline: grayed out while inactive, colored while active (tank guard, sniper cover).";
 
 #[component]
 fn ShowCheck(
@@ -261,14 +262,14 @@ pub(super) fn BasicsCard(mut draft: Signal<EffectListItem>, is_republic: bool) -
                 Field { label: "Stacks",
                     ShowCheck {
                         label: "Show Count at 1",
-                        help: "Always display a stack count for this effect, starting at 1. Non-stacking effects show \"1\"; real counts show as they climb. Raid frames normally hide counts below 2.",
+                        help: "Always show a stack count, starting at 1. Effects without stacks will still display '1' if this is enabled.",
                         checked: d.show_single_stack,
                         on_change: move |v| draft.write().show_single_stack = v,
                     }
                     if on_effects {
                         ShowCheck {
                             label: "Emphasize",
-                            help: "Draw this effect's stack count large and centered with the countdown in the corner. Works even when the overlay's own 'Emphasize stacked effects' setting is off.",
+                            help: "Draw a stack count that stands out more, and align with the group with the highest count.",
                             checked: d.stack_priority,
                             on_change: move |v| draft.write().stack_priority = v,
                         }

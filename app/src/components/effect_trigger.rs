@@ -191,7 +191,7 @@ pub(crate) fn RefreshAbilitiesEditor(
                                     }
                                     span {
                                         class: "help-icon",
-                                        title: "When the refresh fires for an On Cast ability. 'Default' uses the effect's display type: DoT-tracker effects wait for the ability's damage to land, all others refresh the instant the ability is cast. 'Cast' forces an immediate refresh; 'First Damage' waits for the ability's first damaging hit (so an interrupted cast won't refresh).",
+                                        title: "'Cast' refreshes immediately. 'First Damage' refreshes on the first damaging hit, so an interrupted cast does not refresh. 'Default' uses 'First Damage' on the DoT tracker and 'Cast' on all other overlays.",
                                         "?"
                                     }
                                 }

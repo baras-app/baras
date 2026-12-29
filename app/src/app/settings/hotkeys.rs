@@ -55,7 +55,7 @@ pub(super) fn HotkeysSection() -> Element {
             if wayland().unwrap_or(false) {
                 p { class: "hint hint-warning",
                     i { class: "fa-solid fa-triangle-exclamation" }
-                    " On Wayland, hotkeys need a desktop that supports the global shortcuts portal. Refer to your desktop environment's documentation."
+                    " On Wayland, global hotkeys need a desktop that supports the global shortcuts portal. Check your desktop's documentation."
                 }
             }
             {hotkey_row("Show / Hide Overlays", hotkeys, |h| &mut h.toggle_visibility)}

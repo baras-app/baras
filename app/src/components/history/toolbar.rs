@@ -91,9 +91,9 @@ pub(super) fn PatchSelect(
         [first, ..] => format!("Live Patch ({}.x)", patch_major(first)),
     };
     let title = if live {
-        "Game patch at the time. With none picked: the live patch, minor patches of the newest major together (see Settings)"
+        "The game's version the fight took place on. If none picked: all versions of the major live patch (see Settings)"
     } else {
-        "Game patch at the time"
+        "The game's version the fight took place on."
     };
     rsx! {
         if live && !versions.is_empty() || versions.len() > 1 || !picked.is_empty() {

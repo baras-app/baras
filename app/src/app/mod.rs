@@ -598,7 +598,7 @@ pub fn App() -> Element {
                                 if is_visible && !offscreen.read().is_empty() {
                                     button {
                                         class: "offscreen-alert",
-                                        title: "Some overlays are off screen. Click to return them to their default positions",
+                                        title: "Some overlays are off screen. Click to move them back to their default positions.",
                                         onclick: move |_| {
                                             spawn(async move {
                                                 if toast.ok(api::reset_offscreen_overlays().await, "Couldn't move overlays").is_some() {
@@ -771,7 +771,7 @@ pub fn App() -> Element {
                                 if info.character_mismatch {
                                     div { class: "session-mismatch-warning",
                                         i { class: "fa-solid fa-triangle-exclamation" }
-                                        " This log file contains multiple characters. Data may be inaccurate. Please relog to start a new session."
+                                        " This log file contains multiple characters. Data may be inaccurate: relog to start a new session."
                                     }
                                 }
 
@@ -1368,7 +1368,7 @@ pub fn App() -> Element {
                     close_button: true,
                     on_close: move |_| close_changelog(),
                     footer: rsx! {
-                        button { class: "btn btn-primary", onclick: move |_| close_changelog(), "Got it!" }
+                        button { class: "btn btn-primary", onclick: move |_| close_changelog(), "Close" }
                     },
                     div { dangerous_inner_html: "{changelog_html}" }
                 }
@@ -1417,13 +1417,13 @@ pub fn App() -> Element {
                     },
                         p { "BARAS needs access to your screen to detect raid-frame names." }
                         p {
-                            "Your desktop doesn't support BARAS's direct capture method. You will be asked to choose the monitor where SWTOR is running."
+                            "Your desktop can't use BARAS's direct screen capture. You will pick the monitor SWTOR runs on instead."
                         }
                         div { class: "screen-capture-note",
                             i { class: "fa-solid fa-shield-halved" }
                             div {
                                 strong { "What BARAS captures" }
-                                span { "Only the configured raid-frame area is processed for OCR. Debug captures are saved only when OCR debug dumps are enabled." }
+                                span { "BARAS only captures the area directly underneath the raid frame overlay. Images are only retained if debug capture is turned on." }
                             }
                         }
                         if let Some(error) = screen_capture_error() {

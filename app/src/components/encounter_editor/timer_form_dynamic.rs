@@ -37,7 +37,7 @@ pub(super) fn DynamicTimerCard(mut draft: Signal<BossTimerDefinition>) -> Elemen
                 if dynamic {
                     NumberField {
                         label: "Early Window",
-                        help: "Boxes drawn before the bar's zero where the cast may land early, in boss GCDs. Leave empty for the default.",
+                        help: "Boxes drawn before the bar's zero representing a range where the cast may land early, in 1.5s steps.",
                         value: d.window_gcds.map(|v| v.to_string()).unwrap_or_default(),
                         unit: "GCD",
                         min: "0",

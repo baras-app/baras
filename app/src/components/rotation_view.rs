@@ -383,7 +383,7 @@ fn GcdSummaryLine(summary: GcdSummary, eu: bool) -> Element {
             SummaryBox {
                 label: "Expected GCD",
                 value: secs(summary.expected_gcd_secs, 3),
-                hint: "Your GCD as measured: where gaps between instant on-GCD presses pile up (pressing on time), not their average",
+                hint: "Measured from your instant presses: the gap they cluster at when you press on time.",
             }
             SummaryBox { label: "Median Gap", value: secs(summary.median_gap_secs, 3) }
             SummaryBox {

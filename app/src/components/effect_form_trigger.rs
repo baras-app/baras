@@ -9,7 +9,7 @@ use crate::components::editor_common::FormCard;
 use crate::components::form_fields::{CheckField, Field, NumberField, SubSection, TogglePill};
 use crate::types::{EffectListItem, EntityFilter, RefreshAbility, StackDirection, TrackedPer, Trigger};
 
-const REFRESH_HELP: &str = "Abilities that refresh this effect's duration. Per ability: 'Min Stacks' only refreshes when the effect has at least that many stacks. Trigger 'On Cast' refreshes the moment the ability is used; 'On Heal' waits for a cast-time heal to land; 'On Damage' refreshes on any damage dealt by the ability. For 'On Cast', the 'Refresh on' control chooses Cast vs First Damage timing: 'Default' defers DoT-tracker effects to the ability's first damaging hit and refreshes everything else immediately.";
+const REFRESH_HELP: &str = "Abilities that refresh this effect's duration. 'Min Stacks' requires the effect to have the set number of stacks before refreshing. 'On Cast' refreshes when the ability is used, 'On Heal' when the heal lands on the target, 'On Damage' on any damage the ability deals.";
 
 /// A trigger on health lands on nobody
 const HEALTH_OF: [EffectHolder; 2] = [EffectHolder::Player, EffectHolder::Target];
@@ -175,7 +175,7 @@ fn TriggerFields(
     let old = trigger.clone();
 
     rsx! {
-        Field { label: "When", help: "What starts this effect: a game buff / debuff being applied or removed or changing stacks, an ability being cast, damage / healing taken or dealt by an ability, health falling below a value, or all conditions in the card below being true",
+        Field { label: "When",
             select {
                 onchange: move |e| {
                     let Some(new_kind) = TriggerKind::ALL.into_iter().find(|k| k.label() == e.value()) else { return };
@@ -246,7 +246,7 @@ fn TriggerFields(
                     if let Trigger::StacksChanged { direction, .. } = t { *direction = new }
                 }))}
             }
-            Field { label: "Source", help: "Who must cast/apply for this effect to trigger (e.g., Local Player = you, Any = anyone)",
+            Field { label: "Source", help: "Who must cast/apply for this effect to trigger (e.g. Local Player = you, Any = anyone)",
                 EntityFilterDropdown {
                     label: "",
                     value: source,
@@ -256,7 +256,7 @@ fn TriggerFields(
                     }),
                 }
             }
-            Field { label: "Target", help: "Who must receive this effect for it to trigger (e.g., Any = track on anyone, Local Player = only on you)",
+            Field { label: "Target", help: "Who must receive this effect for it to trigger (e.g. Any = track on anyone, Local Player = only on you)",
                 EntityFilterDropdown {
                     label: "",
                     value: target,
@@ -444,7 +444,7 @@ pub(super) fn RefreshCard(mut draft: Signal<EffectListItem>) -> Element {
                 if d.is_aoe_refresh {
                     CheckField { nested: true,
                         label: "Immediate",
-                        help: "Off: only refreshes targets hit at the same time as the primary target (use for DOTs like Corrosive Grenade where ongoing ticks would cause false refreshes). On: any damage hit from the ability refreshes that target.",
+                        help: "Off: only targets hit at the same time as the primary target refresh. On: any damage the ability deals refreshes the target it hits. Turn off for range-bound AoE refresh effects like Corrosive Grenade.",
                         checked: d.aoe_refresh_immediate,
                         on_change: move |v| draft.write().aoe_refresh_immediate = v,
                     }

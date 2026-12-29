@@ -81,7 +81,7 @@ pub fn BehaviorTab() -> Element {
                 min: 5.0,
                 max: 30.0,
                 suffix: "FPS",
-                tooltip: "How often timers, effects, raid frames, alerts, cooldowns and DoTs redraw. Higher is smoother but uses more CPU.",
+                tooltip: "The rate at which overlays are redrawn. Lower the value to reduce CPU usage.",
                 on_change: move |v: f64| {
                     let fps = v as u8;
                     overlay_fps.set(fps);

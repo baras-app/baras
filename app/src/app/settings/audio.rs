@@ -123,7 +123,7 @@ pub(super) fn AudioSection() -> Element {
                 }
             }
             p { class: "hint app-settings-sub",
-                "When several timers could be the boss's next ability, they are grouped into a priority block. If any timer in the block has audio on, the block plays one countdown and one sound when its turn comes, in place of each timer's own. A block where every timer has audio off stays silent."
+                "When several timers could be the boss's next ability, they share a priority block. All timers in the block share the same audio. A block with every timer's audio off stays silent."
             }
             SettingRow {
                 label: "Priority Block Countdown",

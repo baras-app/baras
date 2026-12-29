@@ -140,17 +140,17 @@ pub const TIPS: &[Tip] = &[
     ),
     plain(
         "dynamic-timers",
-        "On **boss timers**, a **~** before the countdown means the time is approximate, and each box before zero is one 1.5s boss GCD the ability can come early by.",
+        "On **boss timers**, a **~** before the countdown means the time is approximate. Shaded boxes represent 1.5s ranges where the timer's tracked event may happen early.",
     ),
     page(
         "alacrity",
-        "Set your **alacrity** in the bolt menu of the status row: BARAS uses it to shorten cooldowns, procs, HOTs and DOTs to match the game.",
+        "Set your **alacrity** in the bolt menu of the status row: BARAS uses it to shorten cooldowns, procs, HoTs and DoTs to match the game.",
         MainTab::Overlays,
         Some("alacrity"),
     ),
     page(
         "stream-mirror",
-        "Streaming? **Overlay Browser Source** in Settings mirrors your overlays to a local web page you can add to OBS as a browser source.",
+        "**Overlay Browser Source** in Settings mirrors your overlays to a local web page you can add to OBS as a browser source.",
         MainTab::Settings,
         Some("web-overlay"),
     ),
@@ -186,7 +186,7 @@ pub const TIPS: &[Tip] = &[
     ),
     Tip {
         id: "style-presets",
-        text: "Want to try out a fresh style? Or maybe a familiar one? BARAS has **6 presets** to get you started, including ones inspired by **StarParse**, **Parsec** and **Details!**.",
+        text: "BARAS ships **6 style presets**, including looks modelled off other programs: **StarParse**, **Parsec** and **Details**.",
         target: Some(Target {
             tab: MainTab::Overlays,
             view: None,
@@ -209,7 +209,7 @@ pub const TIPS: &[Tip] = &[
     ),
     overlays(
         "bar-lead-in",
-        "Too many bars? **Bar Lead-in** in the timer overlay settings can hold each bar back until it has a set number of seconds left.",
+        "**Bar Lead-in** in the timer overlay settings holds each bar back until it has a set number of seconds left.",
         None,
         Some("overlay-timers_a"),
     ),
@@ -242,16 +242,6 @@ pub const TIPS: &[Tip] = &[
         "The gate icon beside an operation or flashpoint in the Encounter Analysis sidebar opens that run's **raid summary**: totals for each player over the raid, and a timeline of all pulls.",
         MainTab::DataExplorer,
         Some("run-link"),
-    ),
-    plain(
-        "instance-aware",
-        "Wiped on IP or Red? Don't worry. BARAS knows if you **reset the instance** (don't worry it won't tell anyone).",
-    ),
-    overlays(
-        "challenge-sizing",
-        "Some fights run several challenges at once. Set **Cards** in the Challenges overlay settings to **reserve space** for them: move mode shows that many full cards, so you can size the window to hold them. Cards keep their size and only shrink when more are running than fit.",
-        None,
-        Some("overlay-challenges"),
     ),
     overlays(
         "ev-pylons",

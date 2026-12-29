@@ -445,7 +445,7 @@ fn GlobalRow(#[props(default)] owners: Vec<(&'static str, &'static str)>, childr
         (
             target,
             icon,
-            format!("Not used by {names}, which set their own. Click to open the first."),
+            format!("{names} set this on their own page. Click to open the first."),
         )
     });
     rsx! {
@@ -476,7 +476,7 @@ pub fn ScaleRow(draft: SettingsDraft, tab_key: Signal<String>) -> Element {
                 min: (MIN_LIST_SCALE * 100.0) as f64,
                 max: (MAX_LIST_SCALE * 100.0) as f64,
                 suffix: "%",
-                tooltip: "Size of rows, icons and text. For thinner bars with the same text, lower Scale and raise Font Scale. The window size only sets how many rows fit.",
+                tooltip: "Size of rows, icons and text. The window size only sets how many rows fit. For thinner bars with the same text, lower Scale and raise Font Scale.",
                 on_change: move |v: f64| draft.edit(|s| s.set_list_scale(&tab_key(), v as f32 / 100.0)),
             }
         }

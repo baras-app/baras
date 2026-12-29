@@ -93,7 +93,11 @@ impl MetricVar {
             &[
                 ("dtps", Self::Dtps, "Damage taken per second"),
                 ("edtps", Self::Edtps, "Effective damage taken per second"),
-                ("defense_pct", Self::DefensePct, "Attacks dodged, parried or deflected"),
+                (
+                    "defense_pct",
+                    Self::DefensePct,
+                    "Attacks avoided: missed, dodged, parried, deflected or resisted",
+                ),
                 ("shield_pct", Self::ShieldPct, "Hits shielded"),
                 ("total_damage_taken", Self::TotalDamageTaken, "Total damage taken"),
                 (

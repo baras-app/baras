@@ -89,7 +89,7 @@ pub fn DefensivesView(
                             th { class: "num", title: "Landed hits per second", "Hits/s" }
                             th { class: "num", title: "Damage taken per second", "DTPS" }
                             th { class: "num", title: "Damage per landed hit", "Avg Hit" }
-                            th { class: "num", title: "Melee/ranged attacks missed, dodged, parried or deflected", "Avoid M/R" }
+                            th { class: "num", title: "Share of melee/ranged attacks missed, dodged, parried or deflected", "Avoid M/R" }
                             th { class: "num", title: "Force/tech attacks resisted", "Resist F/T" }
                             th { class: "num", title: "Landed hits shielded", "Shield" }
                             th { class: "num", "Absorbed" }
