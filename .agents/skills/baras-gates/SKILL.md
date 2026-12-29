@@ -35,6 +35,9 @@ CI workflows: **Check** (lint + test), **Build** (release/bundle), **Audit** (sc
 - `just effects-diff` — replays every test log and diffs effect-tracker timelines against the golden baseline; run after touching effect definitions.
   If no baseline exists, `just effects-golden` writes one — only do that when the current state is the intended one, and say so.
 - `just soak 200` — overlay create/drop cycles, prints memory growth (teardown leaks); for overlay/rendering changes.
+- `cargo llvm-cov --locked --workspace --exclude app-ui --summary-only` — line coverage (needs `cargo-llvm-cov`
+  and the `llvm-tools-preview` component). Keep `--workspace`: `-p baras-analysis` runs 2 tests instead of 61,
+  because the query tests sit behind a feature only the workspace build turns on.
 - `just sweep` — delete target/ artifacts untouched for 14 days (disk hygiene).
 
 ## User-run — ask, don't dispatch
