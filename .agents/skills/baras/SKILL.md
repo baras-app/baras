@@ -65,6 +65,8 @@ Role: this agent is the user's primary maintenance agent for this repo. The user
 
 - Dead tooling in `scripts/` and the `justfile`: [references/dead-tooling-sweep.md](references/dead-tooling-sweep.md).
 - Unfounded claims in `docs/`: [references/doc-claims-audit.md](references/doc-claims-audit.md).
+- User-facing copy — tooltips, field help, tips, notices (AI smell, wrong units, consistency splits):
+  [references/ui-copy-audit.md](references/ui-copy-audit.md).
 - A sweep or audit with more than a few findings ends in a decision board the user clicks through, never a
   list of proposals to answer line by line: `review-board` when the user is in Hermes Desktop (the installed
   plugin, cards inside the reply), `decision-board` otherwise (an HTML card in the preview frame). Real
