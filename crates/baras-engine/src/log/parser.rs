@@ -3,8 +3,8 @@ use crate::game_data::{defense_type, effect_id, effect_type_id};
 use crate::game_time::GameTime;
 use crate::log::LogDate;
 use crate::name::Name;
-use baras_types::Position;
 use baras_types::damage_type::{ELEMENTAL, ENERGY, INTERNAL, KINETIC};
+use baras_types::{Class, Discipline, Position};
 use chrono::{Days, NaiveTime};
 use memchr::{memchr, memmem};
 use memchr::{memchr_iter, memchr2_iter};
@@ -39,6 +39,12 @@ fn named(name: &str, id: i64) -> &str {
         true => crate::game_data::internal_name(id).unwrap_or(name),
         false => name,
     }
+}
+
+fn discipline_from_names(class: &str, discipline: &str) -> Option<Discipline> {
+    let class = Class::from_name(class.rsplit(' ').next()?)?;
+    let name = discipline.split_once(" (").map_or(discipline, |(name, _)| name);
+    Discipline::from_name(name).filter(|d| d.class() == class)
 }
 
 /// None for a name too long to be the game's: every one read is kept until the process ends
@@ -433,10 +439,17 @@ impl LogParser {
         };
 
         let (discipline_name, discipline_id) = if type_id == effect_type_id::DISCIPLINECHANGED {
-            (
-                intern_name(segment.get(slash? + 1..braces[2]).unwrap_or("").trim())?,
-                parse_i64!(segment.get(braces[2] + 1..end_braces[2]).unwrap_or("")),
-            )
+            let name = segment.get(slash? + 1..braces[2]).unwrap_or("").trim();
+            let id = parse_i64!(segment.get(braces[2] + 1..end_braces[2]).unwrap_or(""));
+            let by_name = if id == 0 {
+                discipline_from_names(effect_name.as_str(), name)
+            } else {
+                None
+            };
+            match by_name {
+                Some(known) => (intern_name(known.name())?, known.guid()),
+                None => (intern_name(name)?, id),
+            }
         } else {
             (Name::new(""), 0)
         };
