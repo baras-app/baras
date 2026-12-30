@@ -4257,7 +4257,7 @@ button.aggro-key:hover {
 /* ─── Encounter sidebar: one card per area, its bosses and trash as rows ─── */
 .fight-area {
   margin-bottom: var(--space-md);
-  border: 1px solid var(--border-medium);
+  border: 1px solid var(--border-accent-medium);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
@@ -4265,24 +4265,24 @@ button.aggro-key:hover {
 .fight-area .sidebar-section-header {
   margin: 0;
   border-radius: 0;
-  background: rgba(var(--fg-rgb), 0.11);
+  background: var(--blue-alpha-15);
 }
 
 .fight-area .sidebar-section-header:hover {
-  background: rgba(var(--fg-rgb), 0.15);
+  background: var(--blue-alpha-20);
 }
 
 .fight-area .sidebar-section-header .section-area {
   color: var(--text-primary);
 }
 
-/* Bosses sit on a raised band, trash on the bare card: a line only where two bosses meet */
+/* Bosses sit on a tinted band, trash on the bare card: a line only where two bosses meet */
 .fight-group-boss {
-  background: rgba(var(--fg-rgb), 0.05);
+  background: var(--blue-alpha-8);
 }
 
 .fight-group-boss + .fight-group-boss {
-  border-top: 1px solid var(--border-medium);
+  border-top: 1px solid var(--border-accent-medium);
 }
 
 .fight-boss,
@@ -4326,6 +4326,10 @@ button.aggro-key:hover {
   margin: 0;
   padding: calc(0.4em * var(--row-k)) 0.6em;
   border-radius: 0;
+}
+
+.fight-area .fight-row.selected {
+  background: var(--blue-alpha-25);
 }
 
 .explorer-sidebar .fight-area .fight-row + .fight-row {
