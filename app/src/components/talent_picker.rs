@@ -14,8 +14,12 @@ thread_local! {
     static ICONS: RefCell<HashMap<String, Option<String>>> = RefCell::new(HashMap::new());
 }
 
-async fn fetch_icon(icon: &str) -> Option<String> {
-    if let Some(cached) = ICONS.with(|m| m.borrow().get(icon).cloned()) {
+fn get_cached(icon: &str) -> Option<Option<String>> {
+    ICONS.with(|m| m.borrow().get(icon).cloned())
+}
+
+pub(crate) async fn fetch_icon(icon: &str) -> Option<String> {
+    if let Some(cached) = get_cached(icon) {
         return cached;
     }
     let url = api::get_icon_by_name(icon).await;
@@ -25,8 +29,9 @@ async fn fetch_icon(icon: &str) -> Option<String> {
 
 #[component]
 pub(crate) fn TalentIcon(icon: String, size: u32) -> Element {
-    let url = use_resource(use_reactive!(|icon| async move { fetch_icon(&icon).await }));
-    let url = url.read().clone().flatten();
+    let known = get_cached(&icon);
+    let fetched = use_resource(use_reactive!(|icon| async move { fetch_icon(&icon).await }));
+    let url = known.or_else(|| fetched.read().clone()).flatten();
     rsx! {
         if let Some(url) = url {
             img { class: "ability-icon", src: "{url}", width: "{size}", height: "{size}", alt: "" }

@@ -16,7 +16,7 @@ pub(crate) struct KitBuild {
     pub discipline: Option<Discipline>,
     /// Which names and icons are shown
     pub is_republic: bool,
-    /// None also while it loads: no effect is locked then
+    /// None also until the first one is loaded: no effect is locked then
     pub tree: Option<Rc<TalentTree>>,
     picked: HashSet<String>,
 }
@@ -34,7 +34,6 @@ pub(crate) fn secs_text(secs: f32) -> String {
 
 impl KitBuild {
     pub fn new(discipline: Option<Discipline>, talents: Option<(&Rc<TalentTree>, &BuildPicks)>) -> Self {
-        // The previous discipline's tree stays loaded until the new one arrives
         let talents = talents.filter(|(tree, _)| Some(tree.discipline) == discipline.map(Discipline::imperial));
         Self {
             discipline,
@@ -66,6 +65,13 @@ impl KitBuild {
 
     fn picked_talents(&self) -> impl Iterator<Item = &Talent> {
         (self.tree.iter().flat_map(|t| &t.talents)).filter(move |t| self.is_picked(&t.id))
+    }
+
+    /// Of the header
+    pub fn icons(&self) -> Vec<String> {
+        let talents = self.picked_talents().map(|t| t.face(self.is_republic).icon.clone());
+        let tactical = self.worn(GearSlot::Tactical).into_iter().filter_map(|g| g.icon.clone());
+        talents.chain(tactical).collect()
     }
 
     fn gear(&self, slot: GearSlot) -> impl Iterator<Item = &Gear> {

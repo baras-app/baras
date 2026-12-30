@@ -18,7 +18,7 @@ serde = { workspace = true }
 serde-wasm-bindgen = "0.6.5"
 serde_json = { workspace = true }
 gloo-timers = { version = "0.4", features = ["futures"] }
-futures-util = { workspace = true }
+futures-util = { workspace = true, features = ["alloc"] }
 
 [lints]
 workspace = true

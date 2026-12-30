@@ -1,4 +1,5 @@
 use std::collections::HashSet;
+use std::pin::pin;
 use std::rc::Rc;
 
 use baras_types::{
@@ -7,6 +8,8 @@ use baras_types::{
 };
 use dioxus::html::geometry::ClientPoint;
 use dioxus::prelude::*;
+use futures_util::future::{join, join_all, select};
+use gloo_timers::future::TimeoutFuture;
 
 use crate::state::{EffectsEditorStateStoreExt, UiSessionStateStoreExt, use_config};
 
@@ -19,9 +22,10 @@ use super::effect_kit_content::KitContent;
 use super::effect_overlay_menu::EffectOverlayMenu;
 use super::effect_row::{self, EffectRow};
 use super::encounter_editor::InlineNameCreator;
-use super::talent_picker::TalentPicker;
+use super::talent_picker::{TalentPicker, fetch_icon};
 use crate::api;
 use crate::components::ProfileSync;
+use crate::components::ability_icon::fetch_icon_url;
 use crate::components::definition_problems::DefinitionProblems;
 use crate::components::editor_common::{Origin, OriginFilter, origin_counts};
 use crate::components::editor_drawer::{DiscardPrompt, layout_style, provide_drawer_guard};
@@ -120,6 +124,22 @@ fn imported_text(effects: &[EffectListItem], ids: &HashSet<String>) -> String {
 
 fn is_listed(e: &EffectListItem, tab: EffectList, kit: &KitBuild) -> bool {
     e.list == tab && (tab != EffectList::Kit || kit.has_effect(e))
+}
+
+fn kit_row_icons(kit: &KitBuild, effects: &[EffectListItem]) -> HashSet<u64> {
+    (effects.iter())
+        .filter(|e| is_listed(e, EffectList::Kit, kit))
+        .filter_map(|e| effect_row::row_icon(e, kit.is_republic))
+        .collect()
+}
+
+/// Gives up on slow ones: they pop in later
+async fn load_icons(rows: HashSet<u64>, header: Vec<String>) {
+    let icons = join(
+        join_all(rows.into_iter().map(fetch_icon_url)),
+        join_all(header.iter().map(|icon| fetch_icon(icon))),
+    );
+    select(pin!(icons), TimeoutFuture::new(300)).await;
 }
 
 fn tab_label(list: EffectList) -> &'static str {
@@ -233,7 +253,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
             && let Some(effect_id) = expanded_effect.peek().clone()
         {
             spawn(async move {
-                gloo_timers::future::TimeoutFuture::new(100).await;
+                TimeoutFuture::new(100).await;
                 if let Some(element) = web_sys::window()
                     .and_then(|w| w.document())
                     .and_then(|d| d.get_element_by_id(&format!("effect-{effect_id}")))
@@ -246,25 +266,35 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
 
     // ─── The build Class Kits is shown for ───────────────────────────────────
     let player = props.player_discipline.as_deref().and_then(Discipline::from_name);
-    let shown_discipline = use_memo(use_reactive!(|player| kit_discipline().or(player)));
+    let wanted_discipline = use_memo(use_reactive!(|player| kit_discipline().or(player)));
+    // Follows once everything of the wanted one is loaded, so the page changes in one step
+    let mut shown_discipline = use_signal(|| None::<Discipline>);
     // (tree, saved builds) of one discipline
     let mut talents = use_signal(|| None::<(Rc<TalentTree>, ContentBuilds)>);
     // None = the build in use
     let mut picked_content = use_signal(|| None::<Option<InstanceKind>>);
     let mut picking = use_signal(|| false);
+    let config = use_config().value;
     use_effect(move || {
-        let Some(discipline) = shown_discipline() else { return };
+        let Some(discipline) = wanted_discipline() else {
+            shown_discipline.set(None);
+            return;
+        };
         spawn(async move {
-            let Some(tree) = api::get_talent_tree(discipline).await else {
-                return;
-            };
+            let tree = api::get_talent_tree(discipline).await.map(Rc::new);
             let builds = api::get_talent_picks(discipline).await;
-            if *shown_discipline.peek() == Some(discipline) {
-                talents.set(Some((Rc::new(tree), builds)));
+            let played = || config.peek().last_profile_context.as_ref().map(|c| c.instance);
+            let content = picked_content.peek().unwrap_or_else(played);
+            let next = KitBuild::new(Some(discipline), tree.as_ref().map(|tree| (tree, builds.get(content))));
+            // Not peeked across the await: the list can be written to meanwhile
+            let rows = kit_row_icons(&next, &effects.peek());
+            load_icons(rows, next.icons()).await;
+            if *wanted_discipline.peek() == Some(discipline) {
+                shown_discipline.set(Some(discipline));
+                talents.set(tree.map(|tree| (tree, builds)));
             }
         });
     });
-    let config = use_config().value;
     // The content being played; without a build of its own the default one runs
     let in_use = use_memo(move || {
         let content = config.read().last_profile_context.as_ref()?.instance;
@@ -320,6 +350,8 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
         list.sort_by_key(|e| (e.kind, is_rotational(e)));
         list
     });
+    // Only on opening the page: later picks keep the previous discipline up
+    let kit_loading = tab() == EffectList::Kit && wanted_discipline().is_some() && shown_discipline().is_none();
     // Whoever casts a group effect has a build we do not know
     let row_kit = if tab() == EffectList::Group {
         kit().without_build()
@@ -628,7 +660,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
 
                 DefinitionProblems { problems: problems() }
 
-                if tab() == EffectList::Kit {
+                if tab() == EffectList::Kit && !kit_loading {
                     KitHeader {
                         kit: kit(),
                         effects: tab_effects(),
@@ -733,7 +765,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                     }
                 }
 
-                if loading() {
+                if loading() || kit_loading {
                     div { class: "empty-state loading-late", "Loading effects…" }
                 } else if shown_effects.is_empty() && shown_draft.is_none() {
                     if !found_in.is_empty() {

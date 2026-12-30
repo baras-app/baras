@@ -129,6 +129,11 @@ fn shown_on(e: &EffectListItem) -> String {
     }
 }
 
+pub(crate) fn row_icon(effect: &EffectListItem, is_republic: bool) -> Option<u64> {
+    let icon = effect_icon_id(effect.icon_ability_id, &effect.trigger).filter(|_| effect.show_icon);
+    icon.map(|id| on_side(id, is_republic))
+}
+
 /// A draft has nothing saved to switch on
 #[component]
 pub(crate) fn EffectRow(
@@ -159,7 +164,6 @@ pub(crate) fn EffectRow(
     let has_audio = effect.audio.enabled;
     let has_sound = has_audio || effect.alerts.iter().any(EffectAlert::is_audible);
     let name = effect.name_for(kit.is_republic);
-    let icon = effect_icon_id(effect.icon_ability_id, &effect.trigger).filter(|_| effect.show_icon);
 
     rsx! {
         div {
@@ -186,7 +190,7 @@ pub(crate) fn EffectRow(
                 }
                 span { class: "col-name", title: if is_draft { "" } else { "{effect.id}" },
                     ColorIcon {
-                        icon_id: icon.map(|id| on_side(id, kit.is_republic)),
+                        icon_id: row_icon(&effect, kit.is_republic),
                         color: color_to_hex(&color),
                     }
                     span { class: "effect-name def-name truncate", "{name}" }
