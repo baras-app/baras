@@ -114,13 +114,6 @@
   text-overflow: ellipsis;
 }
 
-/* Solid: the tint of the tag vanishes on the picked button */
-.kit-build .seg .tag-success {
-  background: var(--color-success);
-  color: var(--bg-input);
-  font-weight: 600;
-}
-
 .kit-picks {
   display: flex;
   gap: var(--space-xs);

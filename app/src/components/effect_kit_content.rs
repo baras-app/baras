@@ -29,12 +29,12 @@ pub(crate) fn KitContent(
                         title: if has_own(content) { "Has its own build" } else if content.is_some() { "Uses the default build" },
                         "aria-pressed": "{content == shown}",
                         onclick: move |_| on_show.call(content),
+                        if in_use == Some(content) {
+                            span { class: "status-dot status-on", title: "Active now" }
+                        }
                         "{label(content)}"
                         if has_own(content) {
                             span { class: "kit-mark" }
-                        }
-                        if in_use == Some(content) {
-                            span { class: "tag tag-success", "Active" }
                         }
                     }
                 }
