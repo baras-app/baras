@@ -25,6 +25,11 @@ pub fn event_kind(effect_type_id: i64, effect_id: i64) -> EventKind {
         effect_type_id::AREAENTERED => K::AreaEntered,
         effect_type_id::DISCIPLINECHANGED => K::DisciplineChanged,
         effect_type_id::AVERAGE_DURABILITY => K::Durability,
+        effect_type_id::PHASE_EVENT => match effect_id {
+            effect_id::RAID_STARTED => K::RaidStarted,
+            effect_id::RAID_ENDED => K::RaidEnded,
+            _ => K::Other,
+        },
         effect_type_id::EVENT => match effect_id {
             effect_id::ABILITYACTIVATE => K::AbilityActivated,
             effect_id::ABILITYDEACTIVATE => K::AbilityDeactivated,

@@ -56,6 +56,19 @@ pub struct Effect {
     pub server: Name,
 }
 
+/// What a RaidStarted or RaidEnded line says, as the game writes it
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RaidMarker {
+    /// Of the boss, the same in every log
+    pub encounter_id: i64,
+    pub pull_id: u32,
+    /// Present at that moment, not the group size
+    pub players: u8,
+    /// 1 is story, 2 is veteran and master
+    pub difficulty: u8,
+    pub nightmare: bool,
+}
+
 #[derive(Debug, Clone)]
 pub struct Details {
     pub damage: i32,
@@ -74,6 +87,8 @@ pub struct Details {
     /// Spend, Restore or FallingDamage amount, kept out of the damage fields (a fall's source is the player). Also
     /// the 8.0 DisciplineChanged item rating and the durability fraction.
     pub resource_amount: f32,
+    /// Boxed: a few lines per log have one
+    pub raid: Option<Box<RaidMarker>>,
 }
 
 impl Details {
@@ -104,6 +119,7 @@ impl Default for Details {
             charges: 0,
             ability_id: 0,
             resource_amount: 0.0,
+            raid: None,
         }
     }
 }

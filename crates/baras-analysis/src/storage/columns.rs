@@ -2,7 +2,7 @@ use std::sync::{Arc, LazyLock};
 
 use arrow::array::{
     ArrayBuilder, ArrayRef, BooleanBuilder, Float32Builder, Int32Builder, Int64Builder, StringBuilder,
-    TimestampMillisecondBuilder, UInt32Builder, UInt64Builder,
+    TimestampMillisecondBuilder, UInt8Builder, UInt32Builder, UInt64Builder,
 };
 use arrow::datatypes::{DataType, Field, Schema, SchemaRef, TimeUnit};
 use arrow::error::ArrowError;
@@ -74,6 +74,12 @@ static SCHEMA: LazyLock<SchemaRef> = LazyLock::new(|| {
         Field::new("difficulty", DataType::Utf8, true),
         // ─── Shield Attribution ─────────────────────────────────────────
         Field::new("shield_credits", ShieldColumn::data_type(), true),
+        // ─── RaidStarted / RaidEnded ─────────────────────────────────────
+        Field::new("raid_encounter_id", DataType::Int64, true),
+        Field::new("raid_pull_id", DataType::UInt32, true),
+        Field::new("raid_players", DataType::UInt8, true),
+        Field::new("raid_difficulty", DataType::UInt8, true),
+        Field::new("raid_nightmare", DataType::Boolean, true),
     ]))
 });
 
@@ -134,6 +140,11 @@ pub(super) struct Columns {
     boss_name: StringBuilder,
     difficulty: StringBuilder,
     shield_credits: ShieldColumn,
+    raid_encounter_id: Int64Builder,
+    raid_pull_id: UInt32Builder,
+    raid_players: UInt8Builder,
+    raid_difficulty: UInt8Builder,
+    raid_nightmare: BooleanBuilder,
 }
 
 /// `finish` empties the builders, `finish_cloned` copies what is in them
@@ -191,6 +202,11 @@ macro_rules! batch {
             Arc::new(columns.boss_name.$finish()),
             Arc::new(columns.difficulty.$finish()),
             Arc::new(columns.shield_credits.$finish()?),
+            Arc::new(columns.raid_encounter_id.$finish()),
+            Arc::new(columns.raid_pull_id.$finish()),
+            Arc::new(columns.raid_players.$finish()),
+            Arc::new(columns.raid_difficulty.$finish()),
+            Arc::new(columns.raid_nightmare.$finish()),
         ];
         RecordBatch::try_new(encounter_schema(), arrays)
     }};
@@ -249,6 +265,11 @@ impl Columns {
             boss_name: StringBuilder::with_capacity(capacity, capacity * 24),
             difficulty: StringBuilder::with_capacity(capacity, capacity * 8),
             shield_credits: ShieldColumn::with_capacity(capacity),
+            raid_encounter_id: Int64Builder::with_capacity(capacity),
+            raid_pull_id: UInt32Builder::with_capacity(capacity),
+            raid_players: UInt8Builder::with_capacity(capacity),
+            raid_difficulty: UInt8Builder::with_capacity(capacity),
+            raid_nightmare: BooleanBuilder::with_capacity(capacity),
         }
     }
 
@@ -320,6 +341,13 @@ impl Columns {
         self.boss_name.append_option(context.boss_name);
         self.difficulty.append_option(context.difficulty);
         self.shield_credits.append(context.shield_credits);
+
+        let raid = event.details.raid.as_deref();
+        self.raid_encounter_id.append_option(raid.map(|r| r.encounter_id));
+        self.raid_pull_id.append_option(raid.map(|r| r.pull_id));
+        self.raid_players.append_option(raid.map(|r| r.players));
+        self.raid_difficulty.append_option(raid.map(|r| r.difficulty));
+        self.raid_nightmare.append_option(raid.map(|r| r.nightmare));
     }
 
     pub fn take_batch(&mut self) -> Result<RecordBatch, ArrowError> {

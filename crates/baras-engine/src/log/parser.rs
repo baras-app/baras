@@ -493,11 +493,38 @@ impl LogParser {
                         resource_amount,
                         ..Default::default()
                     })
+                } else if effect_type_id == effect_type_id::PHASE_EVENT {
+                    Some(Details {
+                        raid: LogParser::parse_raid_marker(segment).map(Box::new),
+                        ..Default::default()
+                    })
                 } else {
                     Some(Details { ..Default::default() })
                 }
             }
         }
+    }
+
+    /// `(-6890861360968059140, 4900) <players: 3, difficulty: 2, nightmare: true>`
+    fn parse_raid_marker(segment: &str) -> Option<RaidMarker> {
+        let (ids, rest) = segment.trim().strip_prefix('(')?.split_once(')')?;
+        let (encounter_id, pull_id) = ids.split_once(',')?;
+        let mut fields = rest.trim().strip_prefix('<')?.strip_suffix('>')?.split(',');
+        let mut field = |name: &str| {
+            fields
+                .next()?
+                .trim()
+                .strip_prefix(name)?
+                .strip_prefix(':')
+                .map(str::trim)
+        };
+        Some(RaidMarker {
+            encounter_id: encounter_id.trim().parse().ok()?,
+            pull_id: pull_id.trim().parse().ok()?,
+            players: field("players")?.parse().ok()?,
+            difficulty: field("difficulty")?.parse().ok()?,
+            nightmare: field("nightmare")?.parse().ok()?,
+        })
     }
 
     fn parse_dmg_details(segment: &str) -> Option<Details> {

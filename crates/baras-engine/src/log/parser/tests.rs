@@ -356,6 +356,28 @@ fn test_parse_average_durability() {
 }
 
 #[test]
+fn test_parse_raid_marker() {
+    let parser = test_parser();
+    let line = "[13:43:19.294] [] [] [] [Phase Event {836045448953670} RaidStarted {836045448953671}] (-6890861360968059140, 4900) <players: 3, difficulty: 2, nightmare: true>";
+    let event = parser.parse_line(1, line).expect("raid marker should parse");
+    assert_eq!(event.kind(), baras_types::EventKind::RaidStarted);
+    let expected = RaidMarker {
+        encounter_id: -6890861360968059140,
+        pull_id: 4900,
+        players: 3,
+        difficulty: 2,
+        nightmare: true,
+    };
+    assert_eq!(event.details.raid.as_deref(), Some(&expected));
+
+    // An unknown tail costs its data, not the line
+    let odd = "[13:43:53.622] [] [] [] [Phase Event {836045448953670} RaidEnded {836045448953672}] (4900) <players: 3>";
+    let event = parser.parse_line(2, odd).expect("line should still parse");
+    assert_eq!(event.kind(), baras_types::EventKind::RaidEnded);
+    assert_eq!(event.details.raid, None);
+}
+
+#[test]
 fn test_parse_spend_amount() {
     let parser = test_parser();
     let line = "[14:46:11.444] [@Wolfilla#690062569980503|(472.82,2438.79,301.46,-4.31)|(442134/442134)] [=] [] [Spend {836045448945473}: Force {836045448938502}] (44.0)";

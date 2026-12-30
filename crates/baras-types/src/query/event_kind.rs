@@ -32,6 +32,9 @@ pub enum EventKind {
     AreaEntered,
     DisciplineChanged,
     Durability,
+    /// The game's own start and end of an operation boss pull
+    RaidStarted,
+    RaidEnded,
     /// An event with none of the above, such as taking cover
     OtherEvent,
     /// A kind of line that is not known

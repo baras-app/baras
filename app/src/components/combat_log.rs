@@ -133,7 +133,9 @@ fn readable_event_type(row: &CombatLogRow) -> &str {
         K::AbilityInterrupted => "Interrupt",
         K::Death => "Death",
         K::Revive => "Revive",
-        K::AreaEntered | K::DisciplineChanged | K::Durability | K::Other => &row.effect_type,
+        K::AreaEntered | K::DisciplineChanged | K::Durability | K::RaidStarted | K::RaidEnded | K::Other => {
+            &row.effect_type
+        }
         _ => "Event",
     }
 }
@@ -248,6 +250,8 @@ fn event_type_class(row: &CombatLogRow) -> &'static str {
         | K::AreaEntered
         | K::DisciplineChanged
         | K::Durability
+        | K::RaidStarted
+        | K::RaidEnded
         | K::Other => "",
         _ => "log-event",
     }

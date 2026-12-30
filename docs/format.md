@@ -639,6 +639,11 @@ is `0` or an empty string.
 | `boss_name` | string, *null* | From the definitions, English. Null until the boss is recognized |
 | `difficulty` | string, *null* | In the game's language |
 | `shield_credits` | list, *null* | Whose shields absorbed this hit: structs of `effect_id`, `source_id` and `amount` |
+| `raid_encounter_id` | int64, *null* | This and the other `raid_` columns are only on the [raid start and end lines](#rows-you-will-want), and hold what the game wrote. This one is of the boss, the same in every log |
+| `raid_pull_id` | uint32, *null* | Another one for each pull. The start and the end of a pull share it |
+| `raid_players` | uint8, *null* | Players present, not the group size |
+| `raid_difficulty` | uint8, *null* | `1` is story, `2` is veteran and master |
+| `raid_nightmare` | bool, *null* | True for master |
 
 ## Ids
 
@@ -659,6 +664,7 @@ Names depend on the language of the player's game, ids do not. Filter and group 
 | Taunts | `effect_id = 836045448945488` |
 | Target changes | `effect_id = 836045448953668` (set) and `836045448953669` (cleared) |
 | Enter and exit combat | `effect_id = 836045448945489` and `836045448945490`. Logged only for the player who logs |
+| Raid start and end | `effect_id = 836045448953671` and `836045448953672`. The game's own bounds of an operation boss pull, since game version 8.0 |
 
 ### Line kinds
 
@@ -672,6 +678,7 @@ Names depend on the language of the player's game, ids do not. Filter and group 
 | 836045448945476 | Resource restored |
 | 836045448953664 | Area entered |
 | 836045448953665 | Discipline changed |
+| 836045448953670 | Phase event: raid start and end |
 | -1 | Average durability. The log has no id for it, this one is ours |
 
 ### Damage types

@@ -5,6 +5,7 @@ pub mod effect_type_id {
     pub const DISCIPLINECHANGED: i64 = 836045448953665;
     pub const EVENT: i64 = 836045448945472;
     pub const MODIFYCHARGES: i64 = 836045448953666;
+    pub const PHASE_EVENT: i64 = 836045448953670;
     pub const REMOVEEFFECT: i64 = 836045448945478;
     pub const RESTORE: i64 = 836045448945476;
     pub const SPEND: i64 = 836045448945473;
@@ -27,6 +28,8 @@ pub mod effect_id {
     /// Event: fall damage, logged with the player as source, no target, amount in `(...)`
     pub const FALLING_DAMAGE: i64 = 836045448945484;
     pub const HEAL: i64 = 836045448945500;
+    pub const RAID_ENDED: i64 = 836045448953672;
+    pub const RAID_STARTED: i64 = 836045448953671;
     pub const REVIVED: i64 = 836045448945494;
     pub const RECENTLY_REVIVED: i64 = 4850293682470912;
     pub const TARGETCLEARED: i64 = 836045448953669;
