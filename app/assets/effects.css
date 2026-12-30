@@ -29,8 +29,7 @@
 
 /* ─── Build header ───────────────────────────────────────────────────────────── */
 .kit-build {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  container-type: inline-size;
   margin-bottom: var(--space-md);
   overflow: hidden;
   background: var(--bg-card);
@@ -38,16 +37,57 @@
   border-radius: var(--radius-xl);
 }
 
-/* The dividers of the first field in a row fall outside the card */
-.kit-field {
-  margin: -1px 0 0 -1px;
+/* Title bar: the discipline, its builds at the far end; under it, what the picked build holds */
+.kit-top,
+.kit-contents {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-xl);
   padding: var(--space-sm) var(--space-md);
-  border: solid var(--border-light);
-  border-width: 1px 0 0 1px;
+}
+
+.kit-top {
+  justify-content: space-between;
+  background: rgba(var(--fg-rgb), 0.04);
+}
+
+/* One line, or two in a narrow window: never by how long the names are, so
+   switching disciplines moves nothing */
+.kit-contents {
+  flex-wrap: nowrap;
+  border-top: 1px solid var(--border-light);
+}
+
+.kit-contents > .kit-field {
+  flex-shrink: 0;
+}
+
+.kit-gear-slots {
+  display: flex;
+  min-width: 0;
+  gap: var(--space-lg);
+}
+
+@container (max-width: 1050px) {
+  .kit-contents {
+    flex-wrap: wrap;
+  }
+  .kit-gear-slots {
+    flex-basis: 100%;
+  }
+}
+
+.kit-field {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-sm);
 }
 
 .kit-field > .form-label {
-  margin-bottom: var(--space-xs);
+  flex-shrink: 0;
+  margin: 0;
   color: var(--text-muted);
   font-size: 0.72rem;
   font-weight: 600;
@@ -59,6 +99,7 @@
 .kit-field-controls {
   display: flex;
   flex-wrap: wrap;
+  min-width: 0;
   align-items: center;
   gap: var(--space-sm);
   min-height: 34px;
@@ -74,16 +115,16 @@
 }
 
 .kit-discipline {
-  display: grid;
+  position: relative;
+  display: flex;
 }
 
-.kit-discipline > select {
-  grid-area: 1 / 1;
-}
-
+/* Out of the flow, so only the sizer sets the width: WebKit counts a select's
+   own names, indented under their groups, whatever its width says */
 .kit-panel .kit-build .kit-discipline > select:not(.kit-discipline-sizer) {
-  width: 0;
-  min-width: 100%;
+  position: absolute;
+  inset: 0;
+  width: 100%;
 }
 
 .kit-discipline-sizer {

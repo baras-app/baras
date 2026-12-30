@@ -324,63 +324,69 @@ pub(crate) fn KitHeader(
     };
     rsx! {
         div { class: "kit-build",
-            KitField { label: "Discipline",
-                if let Some(src) = kit.discipline.and_then(|d| get_class_icon(d.icon_name())) {
-                    img { class: "discipline-icon", src: *src, alt: "" }
-                }
-                div { class: "kit-discipline",
-                    select {
-                        title: "Discipline",
-                        onchange: move |e| if let Some(d) = Discipline::from_name(&e.value()) { on_discipline.call(on_side(d)) },
-                        if current.is_none() {
-                            option { value: "", selected: true, "Select a Discipline" }
-                        }
-                        for (class, names) in ALL_DISCIPLINES {
-                            optgroup { label: "{class}",
-                                for d in pairs(names) {
-                                    option { value: "{d.name()}", selected: current == Some(d),
-                                        "{on_side(d).name()}"
+            div { class: "kit-top",
+                div { class: "kit-field-controls",
+                    if let Some(src) = kit.discipline.and_then(|d| get_class_icon(d.icon_name())) {
+                        img { class: "discipline-icon", src: *src, alt: "" }
+                    }
+                    div { class: "kit-discipline",
+                        select {
+                            title: "Discipline",
+                            onchange: move |e| if let Some(d) = Discipline::from_name(&e.value()) { on_discipline.call(on_side(d)) },
+                            if current.is_none() {
+                                option { value: "", selected: true, "Select a Discipline" }
+                            }
+                            for (class, names) in ALL_DISCIPLINES {
+                                optgroup { label: "{class}",
+                                    for d in pairs(names) {
+                                        option { value: "{d.name()}", selected: current == Some(d),
+                                            "{on_side(d).name()}"
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                    // Hidden: keeps the box as wide as the longest name of either faction
-                    select { class: "kit-discipline-sizer", disabled: true,
-                        for d in Discipline::all() {
-                            option { "{d.name()}" }
+                        // Hidden: keeps the box as wide as the longest name of either faction
+                        select { class: "kit-discipline-sizer", disabled: true,
+                            for d in Discipline::all() {
+                                option { "{d.name()}" }
+                            }
                         }
                     }
-                }
-                if let Some(d) = current {
-                    div { class: "filter-pills",
-                        for (side, emblem) in [(d.mirror(), &ICON_REPUBLIC), (d, &ICON_EMPIRE)] {
-                            button {
-                                class: if side.is_republic() == is_republic { "seg active" } else { "seg" },
-                                title: "{side.name()}",
-                                onclick: move |_| on_discipline.call(side),
-                                img { class: "naming-emblem", src: *emblem, alt: "{side.name()}" }
+                    if let Some(d) = current {
+                        div { class: "filter-pills",
+                            for (side, emblem) in [(d.mirror(), &ICON_REPUBLIC), (d, &ICON_EMPIRE)] {
+                                button {
+                                    class: if side.is_republic() == is_republic { "seg active" } else { "seg" },
+                                    title: "{side.name()}",
+                                    onclick: move |_| on_discipline.call(side),
+                                    img { class: "naming-emblem", src: *emblem, alt: "{side.name()}" }
+                                }
                             }
                         }
                     }
                 }
+                {children}
             }
-            {children}
             if kit.tree.is_some() {
-                KitField { label: "Talents",
-                    div { class: "kit-picks",
-                        for (id, face) in kit.picked_talents().map(|t| (&t.id, t.face(is_republic))) {
-                            span { key: "{id}", title: "{face.name}",
-                                TalentIcon { icon: face.icon.clone(), size: 28 }
+                div { class: "kit-contents",
+                    KitField { label: "Talents",
+                        div { class: "kit-picks",
+                            for (id, face) in kit.picked_talents().map(|t| (&t.id, t.face(is_republic))) {
+                                span { key: "{id}", title: "{face.name}",
+                                    TalentIcon { icon: face.icon.clone(), size: 28 }
+                                }
                             }
                         }
+                        button { class: "btn btn-sm", onclick: move |_| on_change_talents.call(()), "Change" }
                     }
-                    button { class: "btn btn-sm", onclick: move |_| on_change_talents.call(()), "Change" }
-                }
-                KitField { label: "Gear",
-                    for slot in GearSlot::ALL {
-                        for i in 0..slot.limit() {
-                            {gear_select(&kit, &effects, slot, i, on_pick)}
+                    div { class: "kit-gear-slots",
+                        for slot in GearSlot::ALL {
+                            KitField { key: "{slot.label()}", label: slot.label(),
+                                for i in 0..slot.limit() {
+                                    {gear_select(&kit, &effects, slot, i, on_pick)}
+                                }
+                            }
                         }
                     }
                 }
