@@ -1,21 +1,4 @@
 use dioxus::prelude::*;
-use wasm_bindgen::JsCast;
-
-/// WebKitGTK's page process aborts, freezing the window, when a dialog is removed with a text
-/// selection in it. A click on the backdrop starts one, so it is cleared here, not on mouse down
-fn drop_dialog_selection() {
-    let Some(selection) = web_sys::window().and_then(|w| w.get_selection().ok().flatten()) else {
-        return;
-    };
-    let Some(anchor) = selection.anchor_node() else { return };
-    let element = anchor
-        .dyn_ref::<web_sys::Element>()
-        .cloned()
-        .or_else(|| anchor.parent_element());
-    if element.is_some_and(|e| matches!(e.closest(".modal-overlay"), Ok(Some(_)))) {
-        let _ = selection.remove_all_ranges();
-    }
-}
 
 /// Dialog shell: backdrop, panel, header, body, optional footer.
 /// `on_close` closes on a backdrop click or Escape; leave it out for a dialog that must be answered.
@@ -34,7 +17,6 @@ pub fn Modal(
     footer: Option<Element>,
     children: Element,
 ) -> Element {
-    use_drop(drop_dialog_selection);
     let (panel, head, foot, close_class) = if sheet {
         (
             "changelog-modal",

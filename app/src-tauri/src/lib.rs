@@ -213,11 +213,30 @@ fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
     }
 }
 
+/// WebKitGTK 2.54 aborts its page process, freezing the window, when an element with a pending
+/// accessibility update is removed (closing a menu or dialog). Any desktop app that turns the
+/// accessibility bus on triggers it. A value set by the user wins, for screen readers.
+///
+/// # Safety
+/// No other thread may be running yet.
+#[cfg(target_os = "linux")]
+unsafe fn keep_webkit_off_accessibility_bus() {
+    const VAR: &str = "WEBKIT_A11Y_BUS_ADDRESS";
+    if std::env::var_os(VAR).is_none() {
+        unsafe { std::env::set_var(VAR, "unix:path=/dev/null") };
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // SAFETY: first thing in the process, before logging or the runtime spawn
     // a thread; it only sets an environment variable.
     unsafe { baras_raid_ocr::configure_threads() };
+    #[cfg(target_os = "linux")]
+    // SAFETY: as above
+    unsafe {
+        keep_webkit_off_accessibility_bus()
+    };
 
     baras_core::log_folder::environment::init(std::env::args().skip(1));
 

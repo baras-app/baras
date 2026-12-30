@@ -4252,10 +4252,6 @@ a.contributor-name:hover {
   position: fixed;
   inset: 0;
   z-index: 100;
-  /* The click that closes a menu removes this node: a text selection started on
-     it can abort WebKitGTK's page process, which freezes the window */
-  -webkit-user-select: none;
-  user-select: none;
 }
 
 .nav-menu-list {
