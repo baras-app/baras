@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
 use baras_types::{BuildPicks, Discipline, EffectAlert, EffectContent, EffectKind, EffectList, TalentTree};
+use dioxus::html::geometry::ClientPoint;
 use dioxus::prelude::*;
 
 use crate::state::{EffectsEditorStateStoreExt, UiSessionStateStoreExt};
@@ -10,6 +11,7 @@ use super::effect_bulk::{BulkAction, BulkMenu};
 use super::effect_form::EffectEditForm;
 use super::effect_import_modal::EffectImportPreviewModal;
 use super::effect_kit::{KitBuild, KitHeader};
+use super::effect_overlay_menu::EffectOverlayMenu;
 use super::effect_row::{self, EffectRow};
 use super::encounter_editor::InlineNameCreator;
 use super::talent_picker::TalentPicker;
@@ -21,7 +23,7 @@ use crate::components::editor_sort::{apply_rank, use_stable_rank};
 use crate::components::mirror_names;
 use crate::components::segmented::Segmented;
 use crate::components::toast::{ToastManager, use_toast};
-use crate::types::{DefinitionProblem, EffectImportPreview, EffectListItem, EntityFilter, Trigger, Ui};
+use crate::types::{DefinitionProblem, DisplayTarget, EffectImportPreview, EffectListItem, EntityFilter, Trigger, Ui};
 
 fn default_effect(name: String) -> EffectListItem {
     EffectListItem {
@@ -168,6 +170,15 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     let mut kind = use_signal(|| None::<EffectKind>);
     let mut content = use_signal(|| None::<EffectContent>);
     let mut origin = use_signal(|| None::<Origin>);
+    let mut enabled = use_signal(|| None::<bool>);
+    let mut clear_filters = move || {
+        kind.set(None);
+        content.set(None);
+        origin.set(None);
+        enabled.set(None);
+    };
+    // (effect ID, where it was clicked)
+    let mut overlay_menu = use_signal(|| None::<(String, ClientPoint)>);
 
     let mut problems = use_signal(Vec::<DefinitionProblem>::new);
     let reload = move || async move {
@@ -263,6 +274,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     let mut shown_effects: Vec<EffectListItem> = (tab_effects.read().iter())
         .filter(|e| kind().is_none_or(|k| e.kind == k) && content().is_none_or(|c| e.content == c))
         .filter(|e| origin().is_none_or(|o| origin_of(e) == o))
+        .filter(|e| enabled().is_none_or(|on| e.enabled == on))
         .filter(|e| {
             query.is_empty()
                 || [false, true].iter().any(|s| hit(e.name_for(*s)))
@@ -291,9 +303,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
             draft_effect.set(None);
             expanded_effect.set(None);
             sort.set(None);
-            kind.set(None);
-            content.set(None);
-            origin.set(None);
+            clear_filters();
             tab.set(to);
         });
     };
@@ -308,6 +318,18 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
             if (toast.ok(api::set_effect_toggles(ids, Some(on), None).await, "Failed to save")).is_none() {
                 reload().await;
             }
+        });
+    };
+
+    let on_overlays = move |id: String, targets: Vec<DisplayTarget>| {
+        spawn(async move {
+            let updated = effects.write().iter_mut().find(|e| e.id == id).map(|e| {
+                e.display_targets = targets;
+                e.clone()
+            });
+            let Some(updated) = updated else { return };
+            toast.ok(api::update_effect_definition(&updated).await, "Failed to save");
+            reload().await;
         });
     };
 
@@ -361,9 +383,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
             draft_effect.set(Some(copy));
             expanded_effect.set(Some(DRAFT_EFFECT_ID.to_string()));
             sort.set(None);
-            kind.set(None);
-            content.set(None);
-            origin.set(None);
+            clear_filters();
             tab.set(EffectList::Custom);
         });
     };
@@ -425,8 +445,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     // A new effect is a local draft until its first save
     let on_create = move |name: String| {
         guard.confirm(move |_| {
-            kind.set(None);
-            content.set(None);
+            clear_filters();
             draft_effect.set(Some(default_effect(name.clone())));
             expanded_effect.set(Some(DRAFT_EFFECT_ID.to_string()));
         });
@@ -459,6 +478,11 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
         } else {
             effects.read().iter().find(|e| e.id == id).cloned()
         }
+    });
+
+    let open_menu = overlay_menu().and_then(|(id, at)| {
+        let effect = effects.read().iter().find(|e| e.id == id).cloned();
+        effect.map(|e| (e, at))
     });
 
     rsx! {
@@ -519,6 +543,13 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                             custom: false,
                             on_pick: move |o| origin.set(o),
                         }
+                    }
+                    // Nothing lit = both, like the origins
+                    Segmented {
+                        title: "Effects switched on or off",
+                        value: enabled(),
+                        options: vec![(Some(true), "Enabled"), (Some(false), "Disabled")],
+                        on_change: move |on| enabled.set(if enabled() == on { None } else { on }),
                     }
                     div { class: "kit-actions",
                         BulkMenu { count: shown_count, total: tab_effects.read().len(), on_pick: on_bulk }
@@ -596,6 +627,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                                 {
                                     let id = effect.id.clone();
                                     let id_to_switch = effect.id.clone();
+                                    let id_to_place = effect.id.clone();
                                     let is_open = expanded_effect().as_deref() == Some(id.as_str());
                                     rsx! {
                                         EffectRow {
@@ -608,6 +640,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                                                 guard.switch(expanded_effect, (!is_open).then(|| id.clone()));
                                             },
                                             on_switch: move |on| on_switch(id_to_switch.clone(), on),
+                                            on_overlays: move |at| overlay_menu.set(Some((id_to_place.clone(), at))),
                                         }
                                     }
                                 }
@@ -638,6 +671,15 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                     }
                 }
 
+                if let Some((effect, at)) = open_menu {
+                    EffectOverlayMenu {
+                        name: effect.name_for(kit.read().is_republic).to_string(),
+                        targets: effect.display_targets.clone(),
+                        at,
+                        on_change: move |targets| on_overlays(effect.id.clone(), targets),
+                        on_close: move |_| overlay_menu.set(None),
+                    }
+                }
                 if picking() {
                     TalentPicker {
                         kit: kit(),

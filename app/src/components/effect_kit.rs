@@ -64,12 +64,6 @@ impl KitBuild {
         self.picked.contains(id)
     }
 
-    pub fn is_meta(&self) -> bool {
-        self.tree
-            .as_ref()
-            .is_none_or(|t| t.resolve(&BuildPicks::default()) == self.picked)
-    }
-
     fn picked_talents(&self) -> impl Iterator<Item = &Talent> {
         (self.tree.iter().flat_map(|t| &t.talents)).filter(move |t| self.is_picked(&t.id))
     }
@@ -101,18 +95,18 @@ impl KitBuild {
         )
     }
 
-    /// Whatever equals the meta build is left out, so a later meta build still reaches it
+    /// Whatever equals the default build is left out, so a later default still reaches it
     fn picks(&self, has_talent: impl Fn(&Talent) -> bool, has_gear: impl Fn(&Gear) -> bool) -> BuildPicks {
         let Some(tree) = &self.tree else {
             return BuildPicks::default();
         };
-        let is_meta = tree.talents.iter().all(|t| has_talent(t) == t.is_default);
-        let has_meta_gear = tree.gear.iter().all(|g| has_gear(g) == g.is_default);
-        let talents = tree.talents.iter().filter(|t| !is_meta && has_talent(t));
+        let is_default_build = tree.talents.iter().all(|t| has_talent(t) == t.is_default);
+        let has_default_gear = tree.gear.iter().all(|g| has_gear(g) == g.is_default);
+        let talents = tree.talents.iter().filter(|t| !is_default_build && has_talent(t));
         let gear = tree.gear.iter().filter(|g| has_gear(g));
         BuildPicks {
             talents: talents.map(|t| t.id.clone()).collect(),
-            gear: (!has_meta_gear).then(|| gear.map(|g| g.id.clone()).collect()),
+            gear: (!has_default_gear).then(|| gear.map(|g| g.id.clone()).collect()),
         }
     }
 

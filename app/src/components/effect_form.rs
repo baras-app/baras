@@ -37,6 +37,13 @@ pub(crate) fn EffectEditForm(
             d.audio.enabled = row_audio;
         }
     }));
+    // On its own: a flipped switch must not drop overlays picked here but not saved yet
+    let row_targets = effect.display_targets.clone();
+    use_effect(use_reactive!(|row_targets| {
+        if draft.peek().display_targets != row_targets {
+            draft.write().display_targets = row_targets;
+        }
+    }));
 
     let has_changes = use_memo(move || is_draft || edited());
 

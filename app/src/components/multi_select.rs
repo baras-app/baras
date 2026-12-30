@@ -103,49 +103,64 @@ pub fn MultiSelect(
             if open() {
                 div { class: "nav-menu-backdrop", onclick: move |_| open.set(false) }
                 div { class: "nav-menu-list multi-select-list",
-                    button {
-                        class: if on.is_empty() { "nav-menu-item active" } else { "nav-menu-item" },
-                        onclick: move |_| on_change.call(Vec::new()),
-                        i { class: if on.is_empty() { "fa-solid fa-square-check" } else { "fa-regular fa-square" } }
-                        " {any_label}"
+                    CheckList { any_label, entries: entries.clone(), picked, group_toggle, on_change }
+                }
+            }
+        }
+    }
+}
+
+/// The rows of a `nav-menu-list`: `any_label` clears, each entry toggles
+#[component]
+pub fn CheckList(
+    any_label: String,
+    entries: Vec<Entry>,
+    picked: Vec<String>,
+    #[props(default)] group_toggle: bool,
+    on_change: EventHandler<Vec<String>>,
+) -> Element {
+    let is_empty = !entries.iter().any(|(_, vals)| vals.iter().any(|v| picked.contains(v)));
+    rsx! {
+        button {
+            class: if is_empty { "nav-menu-item active" } else { "nav-menu-item" },
+            onclick: move |_| on_change.call(Vec::new()),
+            i { class: if is_empty { "fa-solid fa-square-check" } else { "fa-regular fa-square" } }
+            " {any_label}"
+        }
+        div { class: "nav-menu-divider" }
+        for (i, (label, values)) in entries.iter().cloned().enumerate() {
+            if values.is_empty() && group_toggle {
+                {
+                    let group: Vec<String> = entries[i + 1..]
+                        .iter()
+                        .take_while(|(_, v)| !v.is_empty())
+                        .flat_map(|(_, v)| v.iter().cloned())
+                        .collect();
+                    let current = picked.clone();
+                    rsx! {
+                        button {
+                            key: "{label}",
+                            class: "multi-select-group pickable",
+                            title: "Pick or clear all of {label}",
+                            onclick: move |_| on_change.call(toggle_group(&current, &group)),
+                            "{label}"
+                        }
                     }
-                    div { class: "nav-menu-divider" }
-                    for (i, (label, values)) in entries.iter().cloned().enumerate() {
-                        if values.is_empty() && group_toggle {
-                            {
-                                let group: Vec<String> = entries[i + 1..]
-                                    .iter()
-                                    .take_while(|(_, v)| !v.is_empty())
-                                    .flat_map(|(_, v)| v.iter().cloned())
-                                    .collect();
-                                let current = picked.clone();
-                                rsx! {
-                                    button {
-                                        key: "{label}",
-                                        class: "multi-select-group pickable",
-                                        title: "Pick or clear all of {label}",
-                                        onclick: move |_| on_change.call(toggle_group(&current, &group)),
-                                        "{label}"
-                                    }
-                                }
-                            }
-                        } else if values.is_empty() {
-                            div { key: "{label}", class: "multi-select-group", "{label}" }
-                        } else {
-                            {
-                                let checked = values.iter().any(|v| picked.contains(v));
-                                let current = picked.clone();
-                                rsx! {
-                                    button {
-                                        key: "{label}",
-                                        class: if checked { "nav-menu-item active" } else { "nav-menu-item" },
-                                        // The list stays open for more picks
-                                        onclick: move |_| on_change.call(toggle(&current, &values)),
-                                        i { class: if checked { "fa-solid fa-square-check" } else { "fa-regular fa-square" } }
-                                        " {label}"
-                                    }
-                                }
-                            }
+                }
+            } else if values.is_empty() {
+                div { key: "{label}", class: "multi-select-group", "{label}" }
+            } else {
+                {
+                    let checked = values.iter().any(|v| picked.contains(v));
+                    let current = picked.clone();
+                    rsx! {
+                        button {
+                            key: "{label}",
+                            class: if checked { "nav-menu-item active" } else { "nav-menu-item" },
+                            // The list stays open for more picks
+                            onclick: move |_| on_change.call(toggle(&current, &values)),
+                            i { class: if checked { "fa-solid fa-square-check" } else { "fa-regular fa-square" } }
+                            " {label}"
                         }
                     }
                 }

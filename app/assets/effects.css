@@ -144,6 +144,45 @@
   margin-left: var(--space-sm);
 }
 
+/* Reads as text until its row is under the pointer */
+.kit-panel .kit-overlays {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 0.15em 0.4em;
+  /* The text stays in line with its column name */
+  margin-left: calc(-0.4em - 1px);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+
+.kit-panel .kit-overlays > i {
+  opacity: 0;
+}
+
+.kit-panel .list-item-header:hover .kit-overlays,
+.kit-panel .kit-overlays:focus-visible {
+  border-color: var(--border-medium);
+}
+
+.kit-panel .list-item-header:hover .kit-overlays > i,
+.kit-panel .kit-overlays:focus-visible > i {
+  opacity: 1;
+}
+
+.kit-panel .kit-overlays:hover {
+  color: var(--text-primary);
+  background: var(--blue-alpha-8);
+}
+
+.nav-menu-list.kit-overlay-menu {
+  position: fixed;
+  max-width: 16em;
+}
+
 .kit-length {
   font-variant-numeric: tabular-nums;
 }

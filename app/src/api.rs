@@ -1177,7 +1177,6 @@ pub async fn get_talent_picks(discipline: Discipline) -> BuildPicks {
     from_js(invoke("get_talent_picks", build_args("discipline", &discipline)).await).unwrap_or_default()
 }
 
-/// The default = back to the meta build
 pub async fn set_talent_picks(discipline: Discipline, picks: &BuildPicks) -> Result<(), String> {
     let obj = js_sys::Object::new();
     js_set(&obj, "discipline", &to_js(&discipline));

@@ -33,7 +33,7 @@ fn on_cooldowns(targets: &[DisplayTarget]) -> bool {
         .any(|t| matches!(t, DisplayTarget::Cooldowns | DisplayTarget::CooldownsB))
 }
 
-fn effect_targets() -> impl Iterator<Item = DisplayTarget> {
+pub(super) fn effect_targets() -> impl Iterator<Item = DisplayTarget> {
     DisplayTarget::all()
         .iter()
         .copied()

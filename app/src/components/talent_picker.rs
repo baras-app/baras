@@ -60,9 +60,6 @@ pub(crate) fn TalentPicker(
             close_button: true,
             on_close,
             footer: rsx! {
-                if !kit.is_meta() {
-                    button { class: "btn btn-sm", onclick: move |_| on_pick.call(BuildPicks::default()), "Use Meta Build" }
-                }
                 button { class: "btn btn-sm btn-primary", onclick: move |_| on_close.call(()), "Done" }
             },
             div { class: "kit-tree",

@@ -1,4 +1,5 @@
 use baras_types::EffectList;
+use dioxus::html::geometry::ClientPoint;
 use dioxus::prelude::*;
 
 use super::effect_editor::effect_origin;
@@ -94,6 +95,9 @@ pub(crate) fn EffectRow(
     #[props(default = false)] is_draft: bool,
     on_open: EventHandler<()>,
     #[props(default)] on_switch: EventHandler<bool>,
+    /// Where the overlays were clicked
+    #[props(default)]
+    on_overlays: EventHandler<ClientPoint>,
 ) -> Element {
     let color = effect.color.unwrap_or([128, 128, 128, 255]);
     let (source, target) = trigger_filters(&effect.trigger);
@@ -156,7 +160,20 @@ pub(crate) fn EffectRow(
                     span { class: "col-dim col-drop-1 truncate", title: "{target.label()}", "{party(&target)}" }
                     span { class: "col-dim col-drop-1 truncate", title: "{source.label()}", "{party(&source)}" }
                 }
-                span { class: "col-dim truncate", title: "{overlays}", "{overlays}" }
+                if is_draft || effect.is_alert {
+                    span { class: "col-dim truncate", title: "{overlays}", "{overlays}" }
+                } else {
+                    button {
+                        class: "col-dim kit-overlays",
+                        title: "{overlays}\nClick to change",
+                        onclick: move |e| {
+                            e.stop_propagation();
+                            on_overlays.call(e.client_coordinates());
+                        },
+                        span { class: "truncate", "{overlays}" }
+                        i { class: "fa-solid fa-caret-down" }
+                    }
+                }
                 if matches!(origin, Origin::Modified | Origin::New) {
                     OriginBadge { origin, kind: "effect" }
                 } else {
