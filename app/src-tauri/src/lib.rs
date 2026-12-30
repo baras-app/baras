@@ -426,7 +426,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::import_encounter_toml,
         commands::get_effect_definitions,
         commands::update_effect_definition,
-        commands::set_effect_toggles,
+        commands::edit_effects_in_bulk,
         commands::create_effect_definition,
         commands::delete_effect_definition,
         commands::get_icon_preview,

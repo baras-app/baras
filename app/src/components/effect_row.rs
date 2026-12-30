@@ -3,6 +3,7 @@ use dioxus::html::geometry::ClientPoint;
 use dioxus::prelude::*;
 
 use super::effect_editor::effect_origin;
+use super::effect_form_sections::effect_targets;
 use super::effect_kit::{KitBuild, secs_text};
 use super::effect_trigger::{effect_icon_id, trigger_filters};
 use super::toggle_switch::ToggleSwitch;
@@ -10,6 +11,7 @@ use crate::components::ability_icon::ColorIcon;
 use crate::components::def_list::{Column, NoteMark};
 use crate::components::editor_common::{Origin, OriginBadge};
 use crate::components::mirror_names::on_side;
+use crate::components::multi_select::Entry;
 use crate::types::{DisplayTarget, EffectListItem, EntityFilter};
 use crate::utils::color_to_hex;
 
@@ -72,6 +74,20 @@ pub(crate) fn sort_text(column: Column, e: &EffectListItem, kit: &KitBuild) -> S
 
 fn overlays_of(e: &EffectListItem) -> impl Iterator<Item = &DisplayTarget> {
     e.display_targets.iter().filter(|t| **t != DisplayTarget::None)
+}
+
+const NO_OVERLAY: &str = "No Overlay";
+
+/// What the overlay filter offers
+pub(crate) fn overlay_entries() -> Vec<Entry> {
+    let labels = std::iter::once(NO_OVERLAY).chain(effect_targets().map(|t| t.label()));
+    labels.map(|l| (l.to_string(), vec![l.to_string()])).collect()
+}
+
+/// An instant alert is on none, "No Overlay" included
+pub(crate) fn is_on_one_of(e: &EffectListItem, labels: &[String]) -> bool {
+    let has = |label: &str| labels.iter().any(|l| l == label);
+    !e.is_alert && (overlays_of(e).any(|t| has(t.label())) || (overlays_of(e).next().is_none() && has(NO_OVERLAY)))
 }
 
 fn shown_on(e: &EffectListItem) -> String {

@@ -11,7 +11,9 @@ use baras_engine::effects::{
     upgraded_import,
 };
 use baras_engine::game_data::{internal_name, model_ability_name};
-use baras_types::{EffectAlert, EffectDefinition, EffectImportDiff, EffectImportPreview, EffectListItem};
+use baras_types::{
+    EffectAlert, EffectBulkEdit, EffectDefinition, EffectImportDiff, EffectImportPreview, EffectListItem,
+};
 
 use crate::service::{ServiceHandle, edit_user_effects, load_bundled_effects, load_user_effects};
 
@@ -81,12 +83,11 @@ pub async fn update_effect_definition(
 
 /// One save, one reload
 #[tauri::command]
-pub async fn set_effect_toggles(
+pub async fn edit_effects_in_bulk(
     app_handle: AppHandle,
     service: State<'_, ServiceHandle>,
     effect_ids: Vec<String>,
-    enabled: Option<bool>,
-    audio: Option<bool>,
+    edit: EffectBulkEdit,
 ) -> Result<(), String> {
     edit_effects(&app_handle, |user, bundled| {
         let merged = user.apply(bundled);
@@ -94,15 +95,18 @@ pub async fn set_effect_toggles(
             let Some(mut def) = merged.get(id).cloned() else {
                 continue;
             };
-            if let Some(v) = enabled {
+            if let Some(v) = edit.enabled {
                 def.enabled = v;
             }
-            if let Some(v) = audio {
+            if let Some(v) = edit.audio {
                 if def.audio.enabled && !v {
                     // Keeps the sound it had without naming one, for when it is switched on again
                     def.alerts = def.audio.live_alerts(&def.alerts, def.is_alert);
                 }
                 def.audio.enabled = v && def.alerts.iter().any(EffectAlert::is_audible);
+            }
+            if let Some(targets) = &edit.display_targets {
+                def.display_targets = targets.clone();
             }
             upsert(user, &def, bundled)?;
         }

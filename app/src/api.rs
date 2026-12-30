@@ -1123,6 +1123,7 @@ pub async fn create_effect_definition(effect: &EffectListItem) -> Result<EffectL
 // ─────────────────────────────────────────────────────────────────────────────
 
 use crate::types::EffectImportPreview;
+use baras_types::EffectBulkEdit;
 
 /// `None` exports all
 pub async fn export_effects_toml(effect_ids: Option<&[String]>) -> Result<String, String> {
@@ -1132,16 +1133,11 @@ pub async fn export_effects_toml(effect_ids: Option<&[String]>) -> Result<String
         .ok_or_else(|| "Failed to get export content".to_string())
 }
 
-pub async fn set_effect_toggles(
-    effect_ids: &[String],
-    enabled: Option<bool>,
-    audio: Option<bool>,
-) -> Result<(), String> {
+pub async fn edit_effects_in_bulk(effect_ids: &[String], edit: &EffectBulkEdit) -> Result<(), String> {
     let obj = js_sys::Object::new();
     js_set(&obj, "effectIds", &to_js(effect_ids));
-    js_set(&obj, "enabled", &to_js(&enabled));
-    js_set(&obj, "audio", &to_js(&audio));
-    try_invoke("set_effect_toggles", obj.into()).await?;
+    js_set(&obj, "edit", &to_js(edit));
+    try_invoke("edit_effects_in_bulk", obj.into()).await?;
     Ok(())
 }
 

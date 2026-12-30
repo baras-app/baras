@@ -1,13 +1,16 @@
+use std::collections::HashSet;
 use std::rc::Rc;
 
-use baras_types::{BuildPicks, Discipline, EffectAlert, EffectContent, EffectKind, EffectList, TalentTree};
+use baras_types::{
+    BuildPicks, Discipline, EffectAlert, EffectBulkEdit, EffectContent, EffectKind, EffectList, TalentTree,
+};
 use dioxus::html::geometry::ClientPoint;
 use dioxus::prelude::*;
 
 use crate::state::{EffectsEditorStateStoreExt, UiSessionStateStoreExt};
 
 use super::def_list::{ColSort, ListHead, sort_by_column};
-use super::effect_bulk::{BulkAction, BulkMenu};
+use super::effect_bulk::{BulkAction, BulkMenu, BulkOverlayDialog, PendingBulk, effects_text};
 use super::effect_form::EffectEditForm;
 use super::effect_import_modal::EffectImportPreviewModal;
 use super::effect_kit::{KitBuild, KitHeader};
@@ -22,8 +25,9 @@ use crate::components::editor_common::{Origin, OriginFilter, origin_counts};
 use crate::components::editor_drawer::{DiscardPrompt, layout_style, provide_drawer_guard};
 use crate::components::editor_sort::{apply_rank, use_stable_rank};
 use crate::components::mirror_names;
+use crate::components::multi_select::MultiSelect;
 use crate::components::segmented::Segmented;
-use crate::components::toast::{ToastManager, use_toast};
+use crate::components::toast::{ToastManager, ToastSeverity, use_toast};
 use crate::types::{DefinitionProblem, DisplayTarget, EffectImportPreview, EffectListItem, EntityFilter, Trigger, Ui};
 
 fn default_effect(name: String) -> EffectListItem {
@@ -101,6 +105,10 @@ const TABS: [(EffectList, &str); 4] = [
     (EffectList::Custom, "Custom"),
 ];
 
+fn tab_label(list: EffectList) -> &'static str {
+    TABS.iter().find(|(l, _)| *l == list).map_or("", |(_, label)| label)
+}
+
 /// Bundled + user override = edited built-in
 pub(crate) fn effect_origin(is_draft: bool, is_bundled: bool, is_user_override: bool) -> Origin {
     if is_draft {
@@ -172,11 +180,14 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     let mut content = use_signal(|| None::<EffectContent>);
     let mut origin = use_signal(|| None::<Origin>);
     let mut enabled = use_signal(|| None::<bool>);
+    // Labels; empty = any overlay
+    let mut on_overlay = use_signal(Vec::<String>::new);
     let mut clear_filters = move || {
         kind.set(None);
         content.set(None);
         origin.set(None);
         enabled.set(None);
+        on_overlay.set(Vec::new());
     };
     let overlay_status = use_context::<ProfileSync>().status;
     let off_overlays = use_memo(move || {
@@ -282,6 +293,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
         .filter(|e| kind().is_none_or(|k| e.kind == k) && content().is_none_or(|c| e.content == c))
         .filter(|e| origin().is_none_or(|o| origin_of(e) == o))
         .filter(|e| enabled().is_none_or(|on| e.enabled == on))
+        .filter(|e| on_overlay.read().is_empty() || effect_row::is_on_one_of(e, &on_overlay.read()))
         .filter(|e| {
             query.is_empty()
                 || [false, true].iter().any(|s| hit(e.name_for(*s)))
@@ -322,7 +334,11 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                 e.enabled = on;
             }
             let ids = std::slice::from_ref(&id);
-            if (toast.ok(api::set_effect_toggles(ids, Some(on), None).await, "Failed to save")).is_none() {
+            let edit = EffectBulkEdit {
+                enabled: Some(on),
+                ..Default::default()
+            };
+            if (toast.ok(api::edit_effects_in_bulk(ids, &edit).await, "Failed to save")).is_none() {
                 reload().await;
             }
         });
@@ -407,46 +423,79 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
         });
     };
 
-    let shown_count = shown_effects.len();
-    // (id, blocked): a blocked row keeps its switch
-    let shown_ids: Vec<(String, bool)> = (shown_effects.iter())
-        .map(|e| (e.id.clone(), tab() == EffectList::Kit && row_kit.is_blocked(e)))
-        .collect();
-    let on_bulk = move |action: BulkAction| {
-        let is_switch = matches!(action, BulkAction::Enabled(_));
-        let is_audio_on = matches!(action, BulkAction::Audio(true));
-        let has_sound =
-            |id: &str| (effects.peek().iter()).any(|e| e.id == id && e.alerts.iter().any(EffectAlert::is_audible));
-        let ids: Vec<String> = (shown_ids.iter())
-            .filter(|(id, is_blocked)| !(is_switch && *is_blocked) && (!is_audio_on || has_sound(id)))
-            .map(|(id, _)| id.clone())
-            .collect();
+    let (shown_count, total) = (shown_effects.len(), tab_effects.read().len());
+    let mut pending_bulk = use_signal(|| None::<PendingBulk>);
+    let run_bulk = move |ids: Vec<String>, edit: EffectBulkEdit| {
         spawn(async move {
-            let n = ids.len();
-            let done = match action {
-                BulkAction::Export => return export_effects(toast, Some(&ids), "effects.toml", false).await,
-                BulkAction::ExportOwn => return export_effects(toast, None, "effects_custom.toml", false).await,
-                BulkAction::Enabled(v) => {
-                    let verb = if v { "Enabled" } else { "Disabled" };
-                    toast.done(
-                        api::set_effect_toggles(&ids, Some(v), None).await,
-                        &format!("{verb} {n} effects"),
-                        "",
-                    )
+            let what = effects_text(ids.len());
+            let done = match &edit {
+                EffectBulkEdit { enabled: Some(on), .. } => {
+                    format!("{} {what}", if *on { "Enabled" } else { "Disabled" })
                 }
-                BulkAction::Audio(v) => {
-                    let state = if v { "on" } else { "off" };
-                    toast.done(
-                        api::set_effect_toggles(&ids, None, Some(v)).await,
-                        &format!("Audio {state} for {n} effects"),
-                        "",
-                    )
+                EffectBulkEdit { audio: Some(on), .. } => {
+                    format!("Audio {} for {what}", if *on { "on" } else { "off" })
                 }
+                _ => format!("Overlay set for {what}"),
             };
-            if done.is_some() {
+            if (toast.done(api::edit_effects_in_bulk(&ids, &edit).await, &done, "Failed to save")).is_some() {
                 reload().await;
             }
         });
+    };
+    let shown_ids: Vec<String> = shown_effects.iter().map(|e| e.id.clone()).collect();
+    // A blocked row keeps its switch
+    let blocked: HashSet<String> = (shown_effects.iter())
+        .filter(|e| tab() == EffectList::Kit && row_kit.is_blocked(e))
+        .map(|e| e.id.clone())
+        .collect();
+    let on_bulk = move |action: BulkAction| {
+        let can_change = |e: &EffectListItem| match action {
+            BulkAction::Enabled(_) => !blocked.contains(&e.id),
+            BulkAction::Audio(true) => e.alerts.iter().any(EffectAlert::is_audible),
+            BulkAction::Overlays => !e.is_alert,
+            BulkAction::Audio(false) | BulkAction::Export | BulkAction::ExportOwn => true,
+        };
+        let ids: Vec<String> = (shown_ids.iter())
+            .filter(|id| effects.peek().iter().any(|e| e.id == **id && can_change(e)))
+            .cloned()
+            .collect();
+        if ids.is_empty() && action != BulkAction::ExportOwn {
+            let mut toast = toast;
+            toast.show("None of these effects can be changed this way", ToastSeverity::Info);
+            return;
+        }
+        match action {
+            BulkAction::Enabled(on) => run_bulk(
+                ids,
+                EffectBulkEdit {
+                    enabled: Some(on),
+                    ..Default::default()
+                },
+            ),
+            BulkAction::Audio(on) => run_bulk(
+                ids,
+                EffectBulkEdit {
+                    audio: Some(on),
+                    ..Default::default()
+                },
+            ),
+            BulkAction::Overlays => {
+                let list = tab_label(*tab.peek());
+                pending_bulk.set(Some(PendingBulk {
+                    action,
+                    ids,
+                    shown: shown_count,
+                    total,
+                    list,
+                }));
+            }
+            BulkAction::Export => {
+                spawn(async move { export_effects(toast, Some(&ids), "effects.toml", false).await });
+            }
+            BulkAction::ExportOwn => {
+                spawn(async move { export_effects(toast, None, "effects_custom.toml", false).await });
+            }
+        }
     };
 
     // A new effect is a local draft until its first save
@@ -558,8 +607,16 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                         options: vec![(Some(true), "Enabled"), (Some(false), "Disabled")],
                         on_change: move |on| enabled.set(if enabled() == on { None } else { on }),
                     }
+                    MultiSelect {
+                        any_label: "All Overlays",
+                        noun: "overlays",
+                        title: "Overlays the effect is shown on",
+                        entries: effect_row::overlay_entries(),
+                        picked: on_overlay(),
+                        on_change: move |picked| on_overlay.set(picked),
+                    }
                     div { class: "kit-actions",
-                        BulkMenu { count: shown_count, total: tab_effects.read().len(), on_pick: on_bulk }
+                        BulkMenu { count: shown_count, total, on_pick: on_bulk }
                         if tab() == EffectList::Custom {
                             button {
                                 class: "btn btn-sm",
@@ -687,6 +744,16 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                         at,
                         on_change: move |targets| on_overlays(effect.id.clone(), targets),
                         on_close: move |_| overlay_menu.set(None),
+                    }
+                }
+                if let Some(pending) = pending_bulk() {
+                    BulkOverlayDialog {
+                        pending: pending.clone(),
+                        on_confirm: move |edit| {
+                            pending_bulk.set(None);
+                            run_bulk(pending.ids.clone(), edit);
+                        },
+                        on_cancel: move |_| pending_bulk.set(None),
                     }
                 }
                 if picking() {
