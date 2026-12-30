@@ -1,13 +1,18 @@
 use crate::Role;
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum InstanceKind {
     Operation,
     Flashpoint,
     Pvp,
+    #[default]
     OpenWorld,
+}
+
+impl InstanceKind {
+    pub const ALL: [Self; 4] = [Self::Operation, Self::Flashpoint, Self::OpenWorld, Self::Pvp];
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

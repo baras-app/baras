@@ -4,13 +4,14 @@
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-use baras_types::{BuildPicks, Discipline};
+use baras_types::{BuildPicks, Discipline, InstanceKind};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::shown;
 
-const FILE_VERSION: u32 = 1;
+/// 2 = has builds for one content. Without any it is saved as 1, which older versions of BARAS read
+const FILE_VERSION: u32 = 2;
 
 #[derive(Debug, Error)]
 pub enum TalentPicksError {
@@ -41,6 +42,9 @@ pub struct TalentPicks {
 #[serde(deny_unknown_fields)]
 struct PickedBuild {
     discipline: Discipline,
+    /// None = the default build, for all content without its own
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    content: Option<InstanceKind>,
     #[serde(default)]
     talents: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -50,7 +54,7 @@ struct PickedBuild {
 impl Default for TalentPicks {
     fn default() -> Self {
         Self {
-            version: FILE_VERSION,
+            version: 1,
             builds: Vec::new(),
         }
     }
@@ -80,29 +84,33 @@ impl TalentPicks {
             .map_err(|e| TalentPicksError::Io(path.to_path_buf(), e))
     }
 
-    /// The default when the player never changed them
-    pub fn get(&self, discipline: Discipline) -> BuildPicks {
+    /// None = nothing of its own: that content follows the default build. The default build is always there
+    pub fn get(&self, discipline: Discipline, content: Option<InstanceKind>) -> Option<BuildPicks> {
         (self.builds.iter())
-            .find(|build| build.discipline == discipline.imperial())
+            .find(|build| build.discipline == discipline.imperial() && build.content == content)
             .map(|build| BuildPicks {
                 talents: build.talents.clone(),
                 gear: build.gear.clone(),
             })
-            .unwrap_or_default()
+            .or_else(|| content.is_none().then(BuildPicks::default))
     }
 
-    /// The default = back to the build we ship
-    pub fn set(&mut self, discipline: Discipline, picks: BuildPicks) {
+    /// None = drop it: a content goes back to the default build, the default build to the one we ship
+    pub fn set(&mut self, discipline: Discipline, content: Option<InstanceKind>, picks: Option<BuildPicks>) {
         let discipline = discipline.imperial();
-        self.builds.retain(|build| build.discipline != discipline);
-        if picks != BuildPicks::default() {
-            let BuildPicks { talents, gear } = picks;
+        (self.builds).retain(|build| build.discipline != discipline || build.content != content);
+        // The shipped build is a pick of its own where the default build is another
+        let picks = picks.filter(|picks| content.is_some() || *picks != BuildPicks::default());
+        if let Some(BuildPicks { talents, gear }) = picks {
             self.builds.push(PickedBuild {
                 discipline,
+                content,
                 talents,
                 gear,
             });
         }
+        let has_own = self.builds.iter().any(|build| build.content.is_some());
+        self.version = if has_own { FILE_VERSION } else { 1 };
     }
 }
 
@@ -119,23 +127,72 @@ mod tests {
             gear: gear.map(|ids| ids.iter().map(|id| id.to_string()).collect()),
         };
         let mut picks = TalentPicks::load(&path).unwrap();
-        assert_eq!(picks.get(Discipline::Pyrotech), BuildPicks::default());
+        assert_eq!(picks.get(Discipline::Pyrotech, None).unwrap(), BuildPicks::default());
 
-        picks.set(Discipline::Pyrotech, picked(&["open_flame", "heatstroke"], None));
-        picks.set(Discipline::Tactics, picked(&["manhunter"], None));
+        picks.set(
+            Discipline::Pyrotech,
+            None,
+            Some(picked(&["open_flame", "heatstroke"], None)),
+        );
+        picks.set(Discipline::Tactics, None, Some(picked(&["manhunter"], None)));
         // No gear at all is a pick too
-        picks.set(Discipline::Pyrotech, picked(&[], Some(&[])));
+        picks.set(Discipline::Pyrotech, None, Some(picked(&[], Some(&[]))));
         picks.save(&path).unwrap();
         let mut read = TalentPicks::load(&path).unwrap();
         assert_eq!(read, picks);
-        assert_eq!(read.get(Discipline::AdvancedPrototype), read.get(Discipline::Tactics));
-        assert_eq!(read.get(Discipline::Pyrotech), picked(&[], Some(&[])));
+        assert_eq!(
+            read.get(Discipline::AdvancedPrototype, None).unwrap(),
+            read.get(Discipline::Tactics, None).unwrap()
+        );
+        assert_eq!(read.get(Discipline::Pyrotech, None).unwrap(), picked(&[], Some(&[])));
 
-        read.set(Discipline::Pyrotech, BuildPicks::default());
+        read.set(Discipline::Pyrotech, None, Some(BuildPicks::default()));
         read.save(&path).unwrap();
         let read = TalentPicks::load(&path).unwrap();
-        assert_eq!(read.get(Discipline::Pyrotech), BuildPicks::default());
-        assert_eq!(read.get(Discipline::Tactics), picked(&["manhunter"], None));
+        assert_eq!(read.get(Discipline::Pyrotech, None).unwrap(), BuildPicks::default());
+        assert_eq!(
+            read.get(Discipline::Tactics, None).unwrap(),
+            picked(&["manhunter"], None)
+        );
+    }
+
+    #[test]
+    fn a_content_has_its_own_build_until_it_is_dropped() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("talents.toml");
+        let picked = |id: &str| BuildPicks {
+            talents: vec![id.to_string()],
+            gear: None,
+        };
+        std::fs::write(
+            &path,
+            "version = 1\n[[build]]\ndiscipline = \"Pyrotech\"\ntalents = [\"raid\"]\n",
+        )
+        .unwrap();
+        let (pyro, pvp) = (Discipline::Pyrotech, Some(InstanceKind::Pvp));
+        let mut picks = TalentPicks::load(&path).unwrap();
+        assert_eq!(picks.get(pyro, None), Some(picked("raid")));
+        assert_eq!(picks.get(pyro, pvp), None);
+
+        picks.set(pyro, pvp, Some(picked("arena")));
+        // The shipped build, though the default build is another
+        picks.set(pyro, Some(InstanceKind::OpenWorld), Some(BuildPicks::default()));
+        picks.save(&path).unwrap();
+        let mut read = TalentPicks::load(&path).unwrap();
+        assert_eq!(read, picks);
+        assert_eq!(read.get(pyro, pvp), Some(picked("arena")));
+        assert_eq!(read.get(pyro, None), Some(picked("raid")));
+        assert_eq!(
+            read.get(pyro, Some(InstanceKind::OpenWorld)),
+            Some(BuildPicks::default())
+        );
+        assert!(std::fs::read_to_string(&path).unwrap().contains("version = 2"));
+
+        read.set(pyro, pvp, None);
+        read.set(pyro, Some(InstanceKind::OpenWorld), None);
+        read.save(&path).unwrap();
+        assert!(std::fs::read_to_string(&path).unwrap().contains("version = 1"));
+        assert_eq!(TalentPicks::load(&path).unwrap().get(pyro, None), Some(picked("raid")));
     }
 
     #[test]
@@ -154,9 +211,9 @@ mod tests {
             assert_eq!(std::fs::read_to_string(&path).unwrap(), content);
         }
 
-        let newer = "version = 2\nbuild = \"another shape\"\n";
+        let newer = "version = 3\nbuild = \"another shape\"\n";
         std::fs::write(&path, newer).unwrap();
-        assert!(matches!(TalentPicks::load(&path), Err(TalentPicksError::Newer(_, 2))));
+        assert!(matches!(TalentPicks::load(&path), Err(TalentPicksError::Newer(_, 3))));
         assert!(TalentPicks::default().save(&path).is_err());
         assert_eq!(std::fs::read_to_string(&path).unwrap(), newer);
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
