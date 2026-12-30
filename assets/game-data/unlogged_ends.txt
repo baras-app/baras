@@ -21,6 +21,9 @@
 # Heat Signature (Tracer Missile), Gravity Vortex (Grav Round)
 985140943651080
 1202535008305422
+# Tracing Residue (Heatseeker Missiles), Gravitating Compound (Demolition Round): no log confirms their 45s
+814592087294401
+2025880238948665
 # Hindered (Electro Net)
 3066456325488913
 3066473505358102
