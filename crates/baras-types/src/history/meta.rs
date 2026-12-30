@@ -14,6 +14,15 @@ pub struct ParselyUpload {
     pub visibility: u8,
 }
 
+/// Upload of one area visit, from its first fight's line to its last fight's
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AreaUpload {
+    pub start_line: u64,
+    pub end_line: u64,
+    #[serde(flatten)]
+    pub upload: ParselyUpload,
+}
+
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct LogMeta {
     #[serde(default)]
@@ -24,11 +33,17 @@ pub struct LogMeta {
     pub note: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parsely: Option<ParselyUpload>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub areas: Vec<AreaUpload>,
 }
 
 impl LogMeta {
     pub fn is_empty(&self) -> bool {
-        !self.favorite && self.tags.is_empty() && self.note.is_empty() && self.parsely.is_none()
+        !self.favorite
+            && self.tags.is_empty()
+            && self.note.is_empty()
+            && self.parsely.is_none()
+            && self.areas.is_empty()
     }
 }
 

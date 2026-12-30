@@ -363,6 +363,8 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::clear_manual_lock,
         commands::set_encounter_parsely_link,
         commands::set_log_parsely_link,
+        commands::set_area_parsely_link,
+        commands::get_area_uploads,
         commands::get_library,
         commands::set_log_favorite,
         commands::set_log_meta,

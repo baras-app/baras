@@ -4,7 +4,7 @@ use std::sync::Arc;
 use baras_core::config::AppConfigExt;
 use baras_core::history::now_iso;
 use baras_types::history::{
-    HistoryStatus, ParselyUpload, PullFilter, PullHistoryOverview, PullRow, RunDetail, RunList, RunMeta,
+    AreaUpload, HistoryStatus, ParselyUpload, PullFilter, PullHistoryOverview, PullRow, RunDetail, RunList, RunMeta,
 };
 
 use crate::service::cleanup;
@@ -181,6 +181,43 @@ impl ServiceHandle {
         };
         self.edit_library_meta(|m| m.set_log_parsely(filename, upload));
         true
+    }
+
+    pub async fn set_area_parsely_link(
+        &self,
+        path: PathBuf,
+        start_line: u64,
+        end_line: u64,
+        link: String,
+        visibility: u8,
+    ) -> bool {
+        let Some(filename) = path.file_name().and_then(|f| f.to_str()) else {
+            return false;
+        };
+        let upload = ParselyUpload {
+            link,
+            uploaded_at: now_iso(),
+            source_len: None,
+            visibility,
+        };
+        let area = AreaUpload {
+            start_line,
+            end_line,
+            upload,
+        };
+        self.edit_library_meta(|m| m.set_area_parsely(filename, area))
+    }
+
+    /// Of the open log
+    pub async fn area_uploads(&self) -> Vec<AreaUpload> {
+        let Some(path) = self.active_file_path().await else {
+            return Vec::new();
+        };
+        let Some(filename) = path.file_name().and_then(|f| f.to_str()) else {
+            return Vec::new();
+        };
+        let meta = self.shared.library_meta.locked();
+        meta.log(filename).map(|log| log.areas.clone()).unwrap_or_default()
     }
 
     /// Mtime-based refresh, cheap when unchanged; queried off the async runtime.

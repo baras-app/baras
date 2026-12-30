@@ -744,6 +744,28 @@ pub async fn set_log_parsely_link(path: &str, link: &str, visibility: u8) -> Res
     from_js(result).ok_or_else(|| "Failed to parse response".to_string())
 }
 
+pub async fn set_area_parsely_link(
+    path: &str,
+    start_line: u64,
+    end_line: u64,
+    link: &str,
+    visibility: u8,
+) -> Result<bool, String> {
+    let obj = js_sys::Object::new();
+    js_set(&obj, "path", &JsValue::from_str(path));
+    js_set(&obj, "startLine", &JsValue::from_f64(start_line as f64));
+    js_set(&obj, "endLine", &JsValue::from_f64(end_line as f64));
+    js_set(&obj, "link", &JsValue::from_str(link));
+    js_set(&obj, "visibility", &JsValue::from_f64(visibility as f64));
+    let result = try_invoke("set_area_parsely_link", obj.into()).await?;
+    from_js(result).ok_or_else(|| "Failed to parse response".to_string())
+}
+
+/// Of the open log
+pub async fn get_area_uploads() -> Vec<baras_types::history::AreaUpload> {
+    from_js(invoke("get_area_uploads", JsValue::NULL).await).unwrap_or_default()
+}
+
 pub async fn get_operation_runs(filter: &baras_types::history::PullFilter) -> Option<baras_types::history::RunList> {
     from_js(invoke("get_operation_runs", build_args("filter", filter)).await)
 }

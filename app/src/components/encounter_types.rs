@@ -59,6 +59,16 @@ pub fn time_in_instance(section: &[FinishedFight]) -> Option<i64> {
     (end > entered).then_some((end - entered) / 1000)
 }
 
+/// First and last log line of the whole area visit holding this fight, and the line it was entered on
+pub fn area_lines(encounters: &[FinishedFight], fight_id: u64) -> Option<(u64, u64, Option<u64>)> {
+    let (_, _, fights) = group_by_area(encounters)
+        .into_iter()
+        .find(|(_, _, fights)| fights.iter().any(|f| f.fight_id == fight_id))?;
+    let start = fights.iter().filter_map(|f| f.event_start_line).min()?;
+    let end = fights.iter().filter_map(|f| f.event_end_line).max()?;
+    Some((start, end, fights.first()?.area_entered_line))
+}
+
 pub fn group_by_area(encounters: &[FinishedFight]) -> Vec<(String, Option<String>, Vec<&FinishedFight>)> {
     let mut sections: Vec<(String, Option<String>, Vec<&FinishedFight>)> = Vec::new();
 

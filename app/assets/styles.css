@@ -6726,6 +6726,10 @@ a.contributor-name:hover {
   color: var(--text-primary);
 }
 
+.sidebar-section-header .section-run-link.success {
+  color: var(--color-success);
+}
+
 /* Icon-only button inside a header row: a resting outline and fill, so it
    reads as a button before it is hovered */
 .overview-columns-btn {

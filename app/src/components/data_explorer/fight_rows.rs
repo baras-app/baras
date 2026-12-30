@@ -124,7 +124,7 @@ pub(super) fn FightRow(
                         let name = name.clone();
                         spawn(async move {
                             if let Some(path) = api::get_active_file().await {
-                                parsely_upload.open_encounter(path, name, fight_id, start_line, end_line, area_line);
+                                parsely_upload.open_encounter(path, name, Some(fight_id), start_line, end_line, area_line);
                             }
                         });
                     }

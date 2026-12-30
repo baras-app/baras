@@ -354,6 +354,27 @@ pub async fn set_log_parsely_link(
 }
 
 #[tauri::command]
+pub async fn set_area_parsely_link(
+    path: std::path::PathBuf,
+    start_line: u64,
+    end_line: u64,
+    link: String,
+    visibility: u8,
+    handle: State<'_, ServiceHandle>,
+) -> Result<bool, String> {
+    Ok(handle
+        .set_area_parsely_link(path, start_line, end_line, link, visibility)
+        .await)
+}
+
+#[tauri::command]
+pub async fn get_area_uploads(
+    handle: State<'_, ServiceHandle>,
+) -> Result<Vec<baras_types::history::AreaUpload>, String> {
+    Ok(handle.area_uploads().await)
+}
+
+#[tauri::command]
 pub async fn get_operation_runs(
     filter: baras_types::history::PullFilter,
     handle: State<'_, ServiceHandle>,

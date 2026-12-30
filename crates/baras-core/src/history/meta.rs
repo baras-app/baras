@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-use baras_types::history::{ContentTag, LOG_NOTE_MAX, LogMeta, ParselyUpload, PullMeta, RunMeta};
+use baras_types::history::{AreaUpload, ContentTag, LOG_NOTE_MAX, LogMeta, ParselyUpload, PullMeta, RunMeta};
 
 pub(crate) const META_VERSION: u32 = 1;
 
@@ -165,6 +165,13 @@ impl LibraryMeta {
         self.log_mut(filename).parsely = Some(upload);
     }
 
+    /// Replaces an earlier upload of the same visit, made before its later pulls
+    pub fn set_area_parsely(&mut self, filename: &str, area: AreaUpload) {
+        let areas = &mut self.log_mut(filename).areas;
+        areas.retain(|a| a.start_line != area.start_line);
+        areas.push(area);
+    }
+
     pub fn is_pull_hidden(&self, filename: &str, start_ms: i64) -> bool {
         self.pull(filename, start_ms).is_some_and(|m| m.excluded)
     }
@@ -205,5 +212,32 @@ impl LibraryMeta {
         let prefix = format!("{filename}#");
         self.pulls.retain(|k, _| !k.starts_with(&prefix));
         self.runs.retain(|k, _| !k.starts_with(&prefix));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_area_upload_alone_keeps_its_log_entry_and_replaces_the_earlier_one() {
+        let area = |end_line, link: &str| AreaUpload {
+            start_line: 10,
+            end_line,
+            upload: ParselyUpload {
+                link: link.into(),
+                uploaded_at: String::new(),
+                source_len: None,
+                visibility: 1,
+            },
+        };
+        let mut meta = LibraryMeta::default();
+        meta.set_area_parsely("a.txt", area(20, "old"));
+        meta.set_area_parsely("a.txt", area(30, "new"));
+        assert!(!meta.logs["a.txt"].is_empty());
+
+        let saved = serde_json::to_string(&meta).unwrap();
+        let read: LibraryMeta = serde_json::from_str(&saved).unwrap();
+        assert_eq!(read.logs["a.txt"].areas, [area(30, "new")]);
     }
 }

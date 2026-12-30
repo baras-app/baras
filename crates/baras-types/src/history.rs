@@ -18,7 +18,7 @@ pub use library::{
     ArchiveMoveReport, ArchiveReport, CleanupCandidate, CleanupPlan, CleanupReport, ContentTag, DeleteReport,
     HistoryStatus, LOG_NOTE_MAX, LibraryRow, LogCleanup, LogLink, LogStatus,
 };
-pub use meta::{LogMeta, ParselyUpload, PullMeta};
+pub use meta::{AreaUpload, LogMeta, ParselyUpload, PullMeta};
 pub use patches::PATCHES;
 pub use progress::{BossHpRecord, FightDeath, FightEnd, FightProgress, PhaseRef};
 pub use pull_challenge::{BestOccurrence, PullChallenge, challenge_is_neutral};

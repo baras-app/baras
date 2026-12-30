@@ -3,8 +3,9 @@ use dioxus::prelude::*;
 use super::ctx::{ExplorerCtx, repaint_with};
 use super::fight_rows::{FightRow, boss_groups, is_trash, result_icon};
 use crate::api;
+use crate::components::encounter_types::area_lines;
 use crate::components::toggle_switch::ToggleSwitch;
-use crate::components::{ToastSeverity, use_toast};
+use crate::components::{ToastSeverity, use_parsely_upload, use_toast};
 use crate::state::Feed;
 use baras_types::formatting;
 
@@ -27,6 +28,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
     repaint_with(encounters);
 
     let mut toast = use_toast();
+    let mut parsely_upload = use_parsely_upload();
 
     // Refetched when the log's encounters change or the backend writes a history file
     let mut history_version = use_signal(|| 0u32);
@@ -36,6 +38,10 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
     let run_links = use_resource(move || {
         let (_, _) = (history_version(), encounters.read().len());
         async move { api::get_session_run_links().await }
+    });
+    let area_uploads = use_resource(move || {
+        let (_, _) = ((parsely_upload.encounter_uploads)(), encounters.read().len());
+        async move { api::get_area_uploads().await }
     });
 
     let mut select = move |id: u32| {
@@ -225,6 +231,38 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                     }
                                                 },
                                                 i { class: "fa-solid fa-dungeon" }
+                                            }
+                                            if let Some((start_line, end_line, area_line)) = area_lines(&encounters.read(), link.encounter_id) {
+                                                if let Some(url) = area_uploads.read().iter().flatten().find(|a| (a.start_line, a.end_line) == (start_line, end_line)).map(|a| a.upload.link.clone()) {
+                                                    button {
+                                                        class: "section-run-link success",
+                                                        title: "View this area on Parsely",
+                                                        onclick: move |e| {
+                                                            e.stop_propagation();
+                                                            let url = url.clone();
+                                                            spawn(async move { api::open_url(&url).await; });
+                                                        },
+                                                        i { class: "fa-solid fa-external-link" }
+                                                    }
+                                                } else {
+                                                    button {
+                                                        class: "section-run-link",
+                                                        title: "Upload this whole area to Parsely",
+                                                        onclick: {
+                                                            let name = area_name.clone();
+                                                            move |e: MouseEvent| {
+                                                                e.stop_propagation();
+                                                                let name = name.clone();
+                                                                spawn(async move {
+                                                                    if let Some(path) = api::get_active_file().await {
+                                                                        parsely_upload.open_encounter(path, name, None, start_line, end_line, area_line);
+                                                                    }
+                                                                });
+                                                            }
+                                                        },
+                                                        i { class: "fa-solid fa-cloud-arrow-up" }
+                                                    }
+                                                }
                                             }
                                             }
                                         }
