@@ -94,6 +94,8 @@ pub struct FinishedFight {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub counters: BTreeMap<String, u32>,
     pub players: Vec<PlayerMetrics>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub companions: Vec<PlayerMetrics>,
     /// The first one in another area or instance than the fight before it
     pub starts_section: bool,
     /// None in the open world. The section's time in the instance counts from it

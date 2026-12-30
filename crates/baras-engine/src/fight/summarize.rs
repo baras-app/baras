@@ -138,23 +138,25 @@ pub(crate) fn finished_fight(
     history.count(boss_name.as_deref());
 
     let combat_start = encounter.lifecycle.enter_combat_time;
-    let players: Vec<PlayerMetrics> =
+    let (companions, others): (Vec<_>, Vec<_>) =
         super::metrics::calculate_entity_metrics(encounter, player_disciplines, local_player_id, end_time)
             .unwrap_or_default()
             .into_iter()
-            .filter(|m| {
-                if m.kind == EntityKind::Npc {
-                    return false;
-                }
-                // Players not seen during combat (character switches)
-                encounter
-                    .roster
-                    .players
-                    .get(&m.numbers.entity_id)
-                    .is_some_and(|p| combat_start.is_none_or(|start| p.last_seen_at.is_some_and(|seen| seen >= start)))
-            })
-            .map(|m| m.numbers)
-            .collect();
+            .filter(|m| m.kind != EntityKind::Npc)
+            .partition(|m| m.kind == EntityKind::Companion);
+    let companions: Vec<PlayerMetrics> = companions.into_iter().map(|m| m.numbers).collect();
+    let players: Vec<PlayerMetrics> = others
+        .into_iter()
+        .map(|m| m.numbers)
+        .filter(|m| {
+            // Players not seen during combat (character switches)
+            encounter
+                .roster
+                .players
+                .get(&m.entity_id)
+                .is_some_and(|p| combat_start.is_none_or(|start| p.last_seen_at.is_some_and(|seen| seen >= start)))
+        })
+        .collect();
 
     let duration_seconds = encounter.lifecycle.duration_seconds(end_time).unwrap_or(0);
 
@@ -314,6 +316,7 @@ pub(crate) fn finished_fight(
             .active_boss_definition()
             .is_some_and(|d| d.unexplained_deaths_are_stuck),
         players,
+        companions,
         starts_section,
         instance_entered,
         npc_names,

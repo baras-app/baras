@@ -203,7 +203,7 @@ fn live_challenges(fight: &FightView, metrics: &[PlayerMetrics], player_entity_i
 /// All of it as it was in that fight: the player may be elsewhere and play another discipline by now
 fn summary_data(engine: &Engine, summary: &FinishedFight) -> CombatData {
     let player_entity_id = engine.player().map_or(0, |player| player.id);
-    let metrics = summary.players.clone();
+    let metrics: Vec<PlayerMetrics> = summary.players.iter().chain(&summary.companions).cloned().collect();
     let class_discipline = metrics
         .iter()
         .find(|player| player.entity_id == player_entity_id)
