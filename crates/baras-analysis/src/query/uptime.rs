@@ -167,6 +167,42 @@ mod tests {
 
     const HEAD: &str = "[@Ann#1|(1.00,2.00,3.00,4.00)|(100/100)]";
 
+    fn record(log: String) -> FightRecorder {
+        let mut engine = Engine::new();
+        let mut recorder = FightRecorder::new(0, None);
+        for event in Log::from_bytes(log)
+            .on_date("2026-12-30".parse().unwrap())
+            .events()
+            .unwrap()
+        {
+            let step = engine.push(event.unwrap());
+            recorder.record(&engine, &step);
+        }
+        recorder
+    }
+
+    #[tokio::test]
+    async fn charts_keep_a_buff_reapplied_right_before_the_pull() {
+        let line = |time: &str, kind: &str| format!("[{time}] {HEAD} [=] [Ward {{5}}] [{kind}: Ward {{6}}]");
+        let (apply, remove) = ("ApplyEffect {836045448945477}", "RemoveEffect {836045448945478}");
+        let log = [
+            line("19:59:50.000", remove),
+            line("19:59:55.000", apply),
+            format!("[20:00:00.000] {HEAD} [] [] [Event {{836045448945472}}: EnterCombat {{836045448945489}}]"),
+            line("20:00:20.000", remove),
+        ]
+        .join("\n");
+        let recorder = record(log);
+        let context = QueryContext::new();
+        let guard = context.register_live_rows(recorder.live()).await.unwrap();
+        let q = guard.query();
+        let charts = q
+            .query_effect_uptime(Some("Ann"), None, 100.0, Some("self"))
+            .await
+            .unwrap();
+        assert_eq!((charts.len(), charts[0].uptime_pct), (1, 20.0));
+    }
+
     #[tokio::test]
     async fn a_buff_two_abilities_give_is_one_row_that_ends_without_a_removal() {
         let (slash, conduit) = ("Voltaic Slash {975584641417216}", "Saber Conduit {808626377719808}");
@@ -180,16 +216,7 @@ mod tests {
             format!("[20:00:40.000] {HEAD} [=] [{conduit}] [{apply}: {by_conduit}] (1 charges {{836045448953667}})"),
         ]
         .join("\n");
-        let mut engine = Engine::new();
-        let mut recorder = FightRecorder::new(0, None);
-        for event in Log::from_bytes(log)
-            .on_date("2026-12-30".parse().unwrap())
-            .events()
-            .unwrap()
-        {
-            let step = engine.push(event.unwrap());
-            recorder.record(&engine, &step);
-        }
+        let recorder = record(log);
         let context = QueryContext::new();
         let guard = context.register_live_rows(recorder.live()).await.unwrap();
         let q = guard.query();

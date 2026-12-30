@@ -91,7 +91,7 @@ impl FightQuery<'_> {
         Ok(NpcDeaths(deaths))
     }
 
-    /// Pre-combat events count from 0.0. Each apply ends at MIN(next apply, first remove after it, encounter end),
+    /// Pre-combat events count from 0.0, so what came first is told by line, not time. Each apply ends at MIN(next apply, first remove after it, encounter end),
     /// per effect and target; the ids of one buff (`shared_buff_id`) count as one effect.
     async fn effect_windows(&self, filters: &str, duration: f64) -> Result<Vec<RawWindow>, QueryError> {
         let batches = self
@@ -106,9 +106,9 @@ impl FightQuery<'_> {
             .await?;
 
         let mut applies: HashMap<(i64, String), Vec<Apply>> = HashMap::new();
-        let mut removes: HashMap<(i64, String), Vec<f64>> = HashMap::new();
-        let mut changes: HashMap<(i64, String), Vec<f64>> = HashMap::new();
-        let mut first_removes: HashMap<(i64, String, String), (f64, i64)> = HashMap::new();
+        let mut removes: HashMap<(i64, String), Vec<(i64, f64)>> = HashMap::new();
+        let mut changes: HashMap<(i64, String), Vec<(i64, f64)>> = HashMap::new();
+        let mut first_removes: HashMap<(i64, String, String), (i64, i64)> = HashMap::new();
         for batch in &batches {
             let types = col_i64(batch, 0)?;
             let effect_ids = col_i64(batch, 1)?;
@@ -124,7 +124,10 @@ impl FightQuery<'_> {
                 let shared_id = shared_buff_id(effect_ids[i]);
                 if types[i] == MODIFY_CHARGES {
                     if unlogged_end_secs(effect_ids[i]).is_some() {
-                        changes.entry((effect_ids[i], target)).or_default().push(times[i]);
+                        changes
+                            .entry((effect_ids[i], target))
+                            .or_default()
+                            .push((lines[i], times[i]));
                     }
                 } else if types[i] == APPLY_EFFECT {
                     applies.entry((shared_id, target)).or_default().push(Apply {
@@ -140,15 +143,15 @@ impl FightQuery<'_> {
                     removes
                         .entry((effect_ids[i], target.clone()))
                         .or_default()
-                        .push(times[i]);
+                        .push((lines[i], times[i]));
                     first_removes
                         .entry((shared_id, target, effect_name))
                         .and_modify(|first| {
-                            if times[i] < first.0 {
-                                *first = (times[i], effect_ids[i]);
+                            if lines[i] < first.0 {
+                                *first = (lines[i], effect_ids[i]);
                             }
                         })
-                        .or_insert((times[i], effect_ids[i]));
+                        .or_insert((lines[i], effect_ids[i]));
                 }
             }
         }
@@ -158,12 +161,8 @@ impl FightQuery<'_> {
         // applies to removes too: EffectRemoved's source is the original applier.
         for ((shared_id, target, effect_name), (first_remove, effect_id)) in first_removes {
             let list = applies.entry((shared_id, target)).or_default();
-            let first_apply = list
-                .iter()
-                .filter(|a| a.timestamp.is_some())
-                .map(|a| a.time)
-                .reduce(f64::min);
-            if first_apply.is_none_or(|t| first_remove < t) {
+            let first_apply = list.iter().filter(|a| a.timestamp.is_some()).map(|a| a.line).min();
+            if first_apply.is_none_or(|line| first_remove < line) {
                 list.push(Apply {
                     effect_id,
                     target_id: 0,
@@ -180,14 +179,14 @@ impl FightQuery<'_> {
         type ApplyKey = (i64, String, String, u64, Option<i64>, Option<u64>);
         let mut merged: HashMap<ApplyKey, Option<f64>> = HashMap::new();
         for times in removes.values_mut().chain(changes.values_mut()) {
-            times.sort_by(f64::total_cmp);
+            times.sort_by_key(|(line, _)| *line);
         }
-        let times_of = |map: &HashMap<(i64, String), Vec<f64>>, id: i64, target: &str| {
+        let times_of = |map: &HashMap<(i64, String), Vec<(i64, f64)>>, id: i64, target: &str| {
             map.get(&(id, target.to_string())).cloned().unwrap_or_default()
         };
         for ((effect_id, target), mut list) in applies {
             list.sort_by(|a, b| a.time.total_cmp(&b.time).then(a.line.cmp(&b.line)));
-            let mut ends: HashMap<i64, (Vec<f64>, Vec<f64>)> = HashMap::new();
+            let mut ends: HashMap<i64, (Vec<(i64, f64)>, Vec<(i64, f64)>)> = HashMap::new();
             for a in &list {
                 ends.entry(a.effect_id).or_insert_with(|| {
                     (
@@ -200,13 +199,18 @@ impl FightQuery<'_> {
             for (apply, next) in list.into_iter().zip(next_times) {
                 let (removes, changes) = &ends[&apply.effect_id];
                 let until = next.unwrap_or(duration);
-                let mut first_remove = removes.get(removes.partition_point(|&t| t < apply.time)).copied();
+                let mut first_remove = removes
+                    .get(removes.partition_point(|(line, _)| *line < apply.line))
+                    .map(|(_, t)| *t);
                 if first_remove.is_none_or(|t| t > until)
                     && let Some(secs) = unlogged_end_secs(apply.effect_id)
                 {
                     let secs = secs as f64;
-                    let later = changes.iter().filter(|&&t| t > apply.time && t < until);
-                    let end = later.fold(apply.time + secs, |end, &t| if t <= end { t + secs } else { end });
+                    let later = changes
+                        .iter()
+                        .map(|(_, t)| *t)
+                        .filter(|t| *t > apply.time && *t < until);
+                    let end = later.fold(apply.time + secs, |end, t| if t <= end { t + secs } else { end });
                     first_remove = Some(end.min(deaths.after(apply.target_id, apply.time as f32) as f64));
                 }
                 let key = (
