@@ -23,7 +23,6 @@ use crate::widgets::{Align, IconTile, ProgressBar, TextLine, colors, stacked_hei
 const BASE_CAST_HEIGHT: f32 = 22.0;
 const BASE_CAST_GAP: f32 = 6.0;
 const BASE_ROW_HEIGHT: f32 = 18.0;
-const BASE_ROW_GAP: f32 = 3.0;
 const BASE_FONT_SIZE: f32 = 11.0;
 const BASE_GROUP_INSET: f32 = 5.0;
 const BASE_GROUP_PAD: f32 = 3.0;
@@ -60,7 +59,7 @@ impl Layout {
             cast_height: frame.scaled(BASE_CAST_HEIGHT),
             cast_gap: frame.scaled(BASE_CAST_GAP),
             row_height: frame.scaled(BASE_ROW_HEIGHT),
-            row_gap: frame.scaled(BASE_ROW_GAP),
+            row_gap: frame.scaled(frame.bar_gap()),
             group_inset: frame.scaled(BASE_GROUP_INSET),
             group_padding: frame.scaled(BASE_GROUP_PAD),
             font_size: frame.font_size(BASE_FONT_SIZE),

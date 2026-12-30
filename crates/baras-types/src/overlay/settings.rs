@@ -1,13 +1,14 @@
 use super::bar_border_migration::{ICON_ROW_KEYS, ROW_BORDER_COLOR, ROW_BORDER_WIDTH, row_border};
+use super::boss_health_layout::BOSS_ENTRY_SPACING;
 use super::opacity_migration::LegacyOpacities;
 use crate::appearance::{MAX_BAR_GAP, default_bar_gap, unmigrated_bar_gap};
 use crate::serde_defaults::default_true;
 use crate::{
     AbilityCastOverlayConfig, AlertsOverlayConfig, BossHealthConfig, BossPriorityOverlayConfig, ChallengeOverlayConfig,
     ClassColorConfig, ClassIconMode, CombatTimeOverlayConfig, CooldownTrackerConfig, DotTrackerConfig, EffectsConfig,
-    EnemyFramesConfig, FrameStyle, FrameStyleOverride, MetricOptions, MetricOverrides, MetricType, NotesOverlayConfig,
-    OperationTimerOverlayConfig, OverlayAppearanceConfig, OverlayPositionConfig, OverlayType, PersonalOverlayConfig,
-    ProfileMatch, PvpScorecardOverlayConfig, RaidOverlaySettings, TimerOverlayConfig,
+    EffectsLayout, EnemyFramesConfig, FrameStyle, FrameStyleOverride, MetricOptions, MetricOverrides, MetricType,
+    NotesOverlayConfig, OperationTimerOverlayConfig, OverlayAppearanceConfig, OverlayPositionConfig, OverlayType,
+    PersonalOverlayConfig, ProfileMatch, PvpScorecardOverlayConfig, RaidOverlaySettings, TimerOverlayConfig,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -521,19 +522,45 @@ impl OverlaySettings {
             .fold(self.frame_style, |style, o| style.with_override(o))
     }
 
+    /// `None` when the overlay's layout has no stacked bars. Unscaled pixels, except Boss Health and Boss Priority,
+    /// whose gaps grow with their scale
+    pub fn bar_gap_for(&self, overlay_type: &str) -> Option<f32> {
+        use OverlayType::*;
+        let effects = |cfg: &EffectsConfig| (cfg.layout == EffectsLayout::Bar).then_some(4.0);
+        let default = match OverlayType::from_config_key(overlay_type)? {
+            Metric(_) | Challenges => Some(self.metric_bar_gap),
+            TimersA | TimersB => Some(2.0),
+            EffectsA => effects(&self.effects_a),
+            EffectsB => effects(&self.effects_b),
+            EffectsC => effects(&self.effects_c),
+            Cooldowns => self.cooldown_tracker.layout_bar.then_some(2.0),
+            CooldownsB => self.cooldown_tracker_b.layout_bar.then_some(2.0),
+            DotTracker => self.dot_tracker.layout_bar.then_some(4.0),
+            BossHealth => Some(BOSS_ENTRY_SPACING),
+            BossPriority => Some(3.0),
+            Personal | Raid | Alerts | Notes | CombatTime | OperationTimer | EnemyFrames | AbilityCast
+            | PvpScorecard => None,
+        }?;
+        let own = self.appearances.get(overlay_type).and_then(|a| a.bar_gap);
+        Some(own.unwrap_or(default).clamp(0.0, MAX_BAR_GAP))
+    }
+
     pub fn has_overrides(&self, overlay_type: &str) -> bool {
         self.frame_overrides.get(overlay_type).is_some_and(|o| !o.is_empty())
             || self
                 .appearances
                 .get(overlay_type)
-                .is_some_and(|a| !a.overrides.is_empty() || a.bar_gap.is_some())
+                .is_some_and(|a| !a.overrides.is_empty() || (a.bar_gap.is_some() && uses_metric_layer(overlay_type)))
     }
 
     pub fn clear_overrides(&mut self) {
         self.frame_overrides.retain(|key, _| key == METRIC_STYLE_KEY);
-        for a in self.appearances.values_mut() {
+        for (key, a) in &mut self.appearances {
             a.overrides = MetricOverrides::default();
-            a.bar_gap = None;
+            // Elsewhere the gap is the overlay's own option, not an override
+            if uses_metric_layer(key) {
+                a.bar_gap = None;
+            }
         }
     }
 
@@ -728,5 +755,25 @@ mod personal_scale_tests {
         s.migrate_legacy();
         assert_eq!(s.scales.get("personal"), Some(&1.5));
         assert_eq!(OverlaySettings::default().list_scale("personal"), Some(1.0));
+    }
+
+    #[test]
+    fn bar_gap_is_the_overlays_own_outside_all_metrics() {
+        let mut s = OverlaySettings {
+            metric_bar_gap: 9.0,
+            ..Default::default()
+        };
+        assert_eq!(s.bar_gap_for("dps"), Some(9.0));
+        assert_eq!(s.bar_gap_for("timers_a"), Some(2.0));
+        s.cooldown_tracker.layout_bar = false;
+        assert_eq!(s.bar_gap_for("cooldowns"), None);
+
+        for key in ["dps", "timers_a"] {
+            s.appearances.entry(key.to_string()).or_default().bar_gap = Some(0.0);
+            assert_eq!(s.bar_gap_for(key), Some(0.0));
+        }
+        s.clear_overrides();
+        assert_eq!(s.bar_gap_for("dps"), Some(9.0));
+        assert_eq!(s.bar_gap_for("timers_a"), Some(0.0));
     }
 }

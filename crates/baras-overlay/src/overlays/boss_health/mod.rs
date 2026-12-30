@@ -50,17 +50,25 @@ impl BossHealthOverlay {
 
     pub fn render(&mut self) {
         let scale = self.frame.scale_factor();
+        let spacing = self.frame.scaled(self.frame.bar_gap());
         let window = (self.frame.width() as f32, self.frame.height() as f32);
         // Move mode always shows samples, as many as fit at full size
         let mut entries = if self.frame.is_in_move_mode() {
-            sample_entries(bosses_that_fit(&self.config, scale, window.1))
+            sample_entries(bosses_that_fit(&self.config, scale, spacing, window.1))
         } else {
             live_entries(&self.data, self.european_number_format)
         };
 
         // Past the smallest squeeze, the last bosses are left out rather than cut off
         let layout = loop {
-            let layout = EntryLayout::new(&self.config, scale, self.frame.font_scale(), window, entries.len());
+            let layout = EntryLayout::new(
+                &self.config,
+                scale,
+                spacing,
+                self.frame.font_scale(),
+                window,
+                entries.len(),
+            );
             if entries.len() <= 1 || layout.content_height(entries.len()) <= window.1 + 0.5 {
                 break layout;
             }

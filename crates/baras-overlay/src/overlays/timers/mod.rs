@@ -18,7 +18,6 @@ use crate::widgets::{
 };
 
 const BASE_BAR_HEIGHT: f32 = 18.0;
-const ENTRY_SPACING: f32 = 2.0;
 const BASE_FONT_SIZE: f32 = 11.0;
 const GROUP_PAD: f32 = 1.0;
 /// Tie block outline in the text color; the rows inside get faded outlines
@@ -140,7 +139,7 @@ impl TimerOverlay {
 
     fn capacity(&self) -> usize {
         let available = self.layout().available_height(&self.frame);
-        rows_that_fit(available, self.bar_height(), ENTRY_SPACING, usize::MAX)
+        rows_that_fit(available, self.bar_height(), self.frame.bar_gap(), usize::MAX)
     }
 
     fn render_rows(&mut self, entries: &[TimerEntry]) {
@@ -151,9 +150,10 @@ impl TimerOverlay {
         }
 
         let bar_height = self.bar_height();
-        let rows_height = stacked_height(visible.len(), bar_height, ENTRY_SPACING);
+        let bar_gap = self.frame.bar_gap();
+        let rows_height = stacked_height(visible.len(), bar_height, bar_gap);
         let top = self.layout().begin(&mut self.frame, rows_height);
-        let row_y = |i: usize| top + i as f32 * (bar_height + ENTRY_SPACING);
+        let row_y = |i: usize| top + i as f32 * (bar_height + bar_gap);
 
         let scale = self.frame.scale_factor();
         let font_size = self.font_size();
@@ -185,7 +185,7 @@ impl TimerOverlay {
         let tab_color = darken_color(self.frame.text_color(), BLOCK_TAB_DARKEN);
         for (block, (time, tab_w)) in blocks.iter().zip(&tabs) {
             let y = row_y(block.start);
-            let height = stacked_height(block.end - block.start + 1, bar_height, ENTRY_SPACING);
+            let height = stacked_height(block.end - block.start + 1, bar_height, bar_gap);
             self.draw_block_outline(&row, y, height);
             let (_, tab_x) = split_row(&row, *tab_w);
             let tab = (tab_x, y, *tab_w, height);
@@ -232,7 +232,7 @@ impl TimerOverlay {
 
     fn draw_block_outline(&mut self, row: &IconBarRow, y: f32, height: f32) {
         let scale = self.frame.scale_factor();
-        let pad = (GROUP_PAD * scale).min(ENTRY_SPACING * 0.5);
+        let pad = (GROUP_PAD * scale).min(self.frame.bar_gap() * 0.5);
         let mut color = self.frame.text_color();
         color.apply_opacity(BLOCK_OUTLINE_OPACITY);
         self.frame.stroke_rounded_rect(

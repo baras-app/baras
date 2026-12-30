@@ -2,11 +2,11 @@ use dioxus::prelude::*;
 
 use crate::components::Slider;
 use crate::types::{ClassColorConfig, ClassIconMode, Color, OverlayAppearanceConfig};
-use baras_types::{MAX_BAR_GAP, METRIC_STYLE_KEY};
+use baras_types::{MAX_BAR_GAP, METRIC_STYLE_KEY, uses_metric_layer};
 
 use super::draft::{SettingsDraft, appearance_for, edit_appearance};
 use super::frame_style::{FrameRow, StyleRow, WINDOW_ROWS};
-use super::widgets::{Check, ColorRow, Group, Override, Section, SelectRow};
+use super::widgets::{Check, ColorRow, Group, Override, OwnRow, Section, SelectRow};
 
 const CLASS_COLORS: [(&str, fn(&mut ClassColorConfig) -> &mut Color); 8] = [
     ("Sorcerer / Sage", |c| &mut c.sorcerer_sage),
@@ -104,6 +104,7 @@ pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
 /// Each follows All Metrics until changed
 #[derive(Clone, Copy, PartialEq)]
 pub enum MetricRow {
+    /// Overlays outside All Metrics have it too, as an option of their own
     Spacing,
     StackFromBottom,
     ShowEmptyBars,
@@ -151,7 +152,7 @@ pub fn MetricOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: Met
             |a| a.bar_gap = None,
             px(
                 "Bar Spacing",
-                a.bar_gap.unwrap_or(s.metric_bar_gap),
+                s.bar_gap_for(&tab_key()).unwrap_or_default(),
                 MAX_BAR_GAP,
                 |a, v| a.bar_gap = v,
             ),
@@ -183,6 +184,9 @@ pub fn MetricOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: Met
         ),
     };
 
+    if !uses_metric_layer(&tab_key()) {
+        return rsx! { OwnRow { {control} } };
+    }
     rsx! {
         Override { custom, metric: true, on_reset: move |_| edit_appearance(draft, &tab_key(), reset), {control} }
     }

@@ -119,6 +119,11 @@ fn apply_command<O: Overlay>(overlay: &mut O, kind: OverlayType, cmd: OverlayCom
             overlay.invalidate();
             true
         }
+        OverlayCommand::SetBarGap(gap) => {
+            overlay.frame_mut().set_bar_gap(gap);
+            overlay.invalidate();
+            true
+        }
         OverlayCommand::SetPosition(x, y) => {
             overlay.frame_mut().window_mut().set_position(x, y);
             true

@@ -51,10 +51,10 @@ impl BossRows {
     }
 }
 
-pub fn bosses_that_fit(config: &BossHealthConfig, scale: f32, height: f32) -> usize {
+pub fn bosses_that_fit(config: &BossHealthConfig, scale: f32, spacing: f32, height: f32) -> usize {
     let usable = height - BOSS_PADDING * scale * 2.0;
     let entry = BossRows::new(config, scale, 1.0).height();
-    rows_that_fit(usable, entry, BOSS_ENTRY_SPACING * scale, usize::MAX)
+    rows_that_fit(usable, entry, spacing, usize::MAX)
 }
 
 pub fn lower_bar_scale(config: &BossHealthConfig) -> f32 {
@@ -101,7 +101,10 @@ mod tests {
         let mut s: OverlaySettings = toml::from_str(old).unwrap();
         s.migrate_legacy();
         let scale = s.list_scale("boss_health").unwrap();
-        assert_eq!(bosses_that_fit(&s.boss_health, scale, 300.0), 2);
+        assert_eq!(
+            bosses_that_fit(&s.boss_health, scale, BOSS_ENTRY_SPACING * scale, 300.0),
+            2
+        );
 
         let saved = toml::to_string(&s).unwrap();
         assert!(!saved.contains("visible_bosses"));

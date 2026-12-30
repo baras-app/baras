@@ -169,7 +169,7 @@ pub struct OverlayAppearanceConfig {
     pub use_class_color: bool,
     #[serde(default, skip_serializing, rename = "bar_gradient")]
     pub legacy_bar_gradient: Option<bool>,
-    /// Unscaled pixels (0 = connected); `None` follows `OverlaySettings::metric_bar_gap`
+    /// Pixels (0 = connected); `None` follows `OverlaySettings::bar_gap_for`
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bar_gap: Option<f32>,
     #[serde(default, skip_serializing, rename = "bar_spacing")]

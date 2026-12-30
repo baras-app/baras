@@ -34,6 +34,7 @@ pub struct OverlayFrame {
     alpha_override: Option<u8>,
     style: FrameStyle,
     scale: FrameScale,
+    bar_gap: f32,
     label: Option<String>,
     steppers: Vec<Stepper>,
     stepper_layout: Option<StepperLayout>,
@@ -72,6 +73,7 @@ impl OverlayFrame {
             alpha_override: None,
             style: FrameStyle::default(),
             scale,
+            bar_gap: 0.0,
             label: None,
             steppers: Vec::new(),
             stepper_layout: None,
@@ -162,6 +164,15 @@ impl OverlayFrame {
 
     pub(crate) fn bar_radius(&self) -> f32 {
         self.element_radius() * self.scale_factor()
+    }
+
+    pub fn set_bar_gap(&mut self, gap: f32) {
+        self.bar_gap = gap;
+    }
+
+    /// `OverlaySettings::bar_gap_for`
+    pub(crate) fn bar_gap(&self) -> f32 {
+        self.bar_gap
     }
 
     pub(crate) fn edge_margin(&self) -> f32 {

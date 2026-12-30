@@ -183,7 +183,8 @@ impl OverlayManager {
     pub fn frame_commands(kind: OverlayType, settings: &OverlaySettings) -> impl Iterator<Item = OverlayCommand> {
         let key = kind.config_key();
         let scale = settings.list_scale(key).map(OverlayCommand::SetScale);
-        scale.into_iter().chain([
+        let bar_gap = settings.bar_gap_for(key).map(OverlayCommand::SetBarGap);
+        scale.into_iter().chain(bar_gap).chain([
             OverlayCommand::SetFrameStyle(settings.frame_style_for(key)),
             OverlayCommand::SetFontFamily(settings.font_family_for(key).to_string()),
         ])

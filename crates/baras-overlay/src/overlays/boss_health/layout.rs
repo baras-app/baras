@@ -1,10 +1,7 @@
 //! Entries only shrink when more bosses are alive than the window holds. Every part keeps
 //! its space whether shown or not, so effects landing mid-fight or a missing target resize nothing.
 
-use baras_types::{
-    BOSS_ENTRY_SPACING, BOSS_PADDING, BossHealthConfig, BossRows, ICON_ROW_GAP, IconPosition, is_icon_row,
-    lower_bar_scale,
-};
+use baras_types::{BOSS_PADDING, BossHealthConfig, BossRows, ICON_ROW_GAP, IconPosition, is_icon_row, lower_bar_scale};
 
 use crate::widgets::stacked_height;
 
@@ -46,6 +43,7 @@ impl EntryLayout {
     pub fn new(
         config: &BossHealthConfig,
         scale: f32,
+        spacing: f32,
         font_scale: f32,
         (width, height): (f32, f32),
         count: usize,
@@ -55,7 +53,7 @@ impl EntryLayout {
         // Squeeze only when `count` entries at full size overflow the window
         let full_size = BossRows::new(config, scale, 1.0);
         let usable = (height - padding * 2.0).max(1.0);
-        let stack = stacked_height(count.max(1), full_size.height(), BOSS_ENTRY_SPACING * scale);
+        let stack = stacked_height(count.max(1), full_size.height(), spacing);
         let factor = (usable / stack).clamp(MIN_COMPRESSION, 1.0);
         let rows = BossRows::new(config, scale, factor);
 
@@ -77,7 +75,7 @@ impl EntryLayout {
         Self {
             scale,
             padding,
-            spacing: BOSS_ENTRY_SPACING * scale * factor,
+            spacing: spacing * factor,
             bar_x: padding + left_strip,
             bar_width: width - padding * 2.0 - strip_width,
             bar_height: rows.bar,

@@ -102,7 +102,7 @@ impl DotTrackerOverlay {
     /// Height of a target with `dots` DOTs: one row of icons, or its name and a bar per DOT
     fn target_height(&self, dots: usize) -> f32 {
         if self.config.layout_bar {
-            self.name_font_size() + SPACING + stacked_height(dots, self.bar_height(), SPACING)
+            self.name_font_size() + SPACING + stacked_height(dots, self.bar_height(), self.frame.bar_gap())
         } else {
             self.icon_size()
         }
@@ -254,6 +254,7 @@ impl DotTrackerOverlay {
     fn draw_bars(&mut self, target: &DotTarget, y: f32) {
         let padding = self.frame.edge_margin();
         let bar_height = self.bar_height();
+        let bar_gap = self.frame.bar_gap();
         let row = IconBarRow::new(&self.frame, bar_height, self.font_size());
         let name_font_size = self.name_font_size();
         let text_color = self.frame.text_color();
@@ -283,7 +284,7 @@ impl DotTrackerOverlay {
             }
 
             row.render(&mut self.frame, y_cursor, icon, false, &bar);
-            y_cursor += bar_height + SPACING;
+            y_cursor += bar_height + bar_gap;
         }
     }
 }

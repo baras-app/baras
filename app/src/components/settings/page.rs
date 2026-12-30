@@ -94,7 +94,9 @@ pub(super) fn Page(
     let s = draft.current();
     let key = tab_key();
     let shared = Shared::of(&key);
-    let has_top = top.is_some() || shared.font_scale || shared.list_rows || s.list_scale(&key).is_some();
+    // Metric overlays have theirs under More Style
+    let own_bar_gap = !shared.metric && s.bar_gap_for(&key).is_some();
+    let has_top = top.is_some() || shared.font_scale || shared.list_rows || own_bar_gap || s.list_scale(&key).is_some();
     let fold = fold_rows(shared);
     let changed = fold.iter().filter(|row| row.is_changed(&s, &key)).count();
     let nav = use_context::<StyleNav>();
@@ -108,6 +110,9 @@ pub(super) fn Page(
                         StyleRow { draft, tab_key, row: FrameRow::FontScale }
                     }
                     {top}
+                    if own_bar_gap {
+                        MetricOverrideRow { draft, tab_key, row: MetricRow::Spacing }
+                    }
                     if shared.list_rows {
                         MetricOverrideRow { draft, tab_key, row: MetricRow::StackFromBottom }
                     }

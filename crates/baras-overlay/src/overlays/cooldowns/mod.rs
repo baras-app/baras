@@ -175,9 +175,17 @@ impl CooldownOverlay {
         }
     }
 
+    fn spacing(&self) -> f32 {
+        if self.config.layout_bar {
+            self.frame.bar_gap()
+        } else {
+            BASE_ROW_SPACING
+        }
+    }
+
     fn capacity(&self) -> usize {
         let available = self.layout().available_height(&self.frame);
-        rows_that_fit(available, self.row_height(), BASE_ROW_SPACING, usize::MAX)
+        rows_that_fit(available, self.row_height(), self.spacing(), usize::MAX)
     }
 
     fn render_layout(&mut self, entries: &[CooldownEntry]) {
@@ -199,7 +207,8 @@ impl CooldownOverlay {
         }
 
         let row_height = self.row_height();
-        let rows_height = stacked_height(state.len(), row_height, BASE_ROW_SPACING);
+        let spacing = self.spacing();
+        let rows_height = stacked_height(state.len(), row_height, spacing);
         self.last_rendered = state;
 
         let mut y_cursor = self.layout().begin(&mut self.frame, rows_height);
@@ -209,7 +218,7 @@ impl CooldownOverlay {
             } else {
                 self.draw_icon(entry, y_cursor, row_height);
             }
-            y_cursor += row_height + BASE_ROW_SPACING;
+            y_cursor += row_height + spacing;
         }
         self.frame.end_frame();
     }

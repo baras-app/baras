@@ -21,6 +21,7 @@ pub enum OverlayCommand {
     SetFrameStyle(baras_types::FrameStyle),
     /// Pin the render scale (`None` = follow the window size)
     SetScale(f32),
+    SetBarGap(f32),
     /// Screen coordinates
     SetPosition(i32, i32),
     SetSize(u32, u32),

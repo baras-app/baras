@@ -139,7 +139,7 @@ impl EffectsOverlay {
     fn spacing(&self) -> f32 {
         match self.config.layout {
             EffectsLayout::Horizontal | EffectsLayout::Vertical => self.config.icon_spacing,
-            EffectsLayout::Bar => SPACING,
+            EffectsLayout::Bar => self.frame.bar_gap(),
         }
     }
 
