@@ -47,7 +47,9 @@
   border-width: 1px 0 0 1px;
 }
 
+/* Discipline: keeps its width whatever the fields beside it hold */
 .kit-field:first-child {
+  flex-grow: 0;
   background: var(--bg-card-header);
 }
 
@@ -76,6 +78,23 @@
   padding-right: 1.9em;
   font-size: 0.88em;
   background: var(--bg-input) var(--select-caret) no-repeat right 0.5em center;
+}
+
+.kit-discipline {
+  display: grid;
+}
+
+.kit-discipline > select {
+  grid-area: 1 / 1;
+}
+
+.kit-panel .kit-build .kit-discipline > select:not(.kit-discipline-sizer) {
+  width: 0;
+  min-width: 100%;
+}
+
+.kit-discipline-sizer {
+  visibility: hidden;
 }
 
 .kit-build .discipline-icon {

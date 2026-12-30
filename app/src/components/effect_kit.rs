@@ -326,19 +326,27 @@ pub(crate) fn KitHeader(
                 if let Some(src) = kit.discipline.and_then(|d| get_class_icon(d.icon_name())) {
                     img { class: "discipline-icon", src: *src, alt: "" }
                 }
-                select {
-                    title: "Discipline",
-                    onchange: move |e| if let Some(d) = Discipline::from_name(&e.value()) { on_discipline.call(on_side(d)) },
-                    if current.is_none() {
-                        option { value: "", selected: true, "Select a Discipline" }
-                    }
-                    for (class, names) in ALL_DISCIPLINES {
-                        optgroup { label: "{class}",
-                            for d in pairs(names) {
-                                option { value: "{d.name()}", selected: current == Some(d),
-                                    "{on_side(d).name()}"
+                div { class: "kit-discipline",
+                    select {
+                        title: "Discipline",
+                        onchange: move |e| if let Some(d) = Discipline::from_name(&e.value()) { on_discipline.call(on_side(d)) },
+                        if current.is_none() {
+                            option { value: "", selected: true, "Select a Discipline" }
+                        }
+                        for (class, names) in ALL_DISCIPLINES {
+                            optgroup { label: "{class}",
+                                for d in pairs(names) {
+                                    option { value: "{d.name()}", selected: current == Some(d),
+                                        "{on_side(d).name()}"
+                                    }
                                 }
                             }
+                        }
+                    }
+                    // Hidden: keeps the box as wide as the longest name of either faction
+                    select { class: "kit-discipline-sizer", disabled: true,
+                        for d in Discipline::all() {
+                            option { "{d.name()}" }
                         }
                     }
                 }
