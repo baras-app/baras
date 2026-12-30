@@ -33,9 +33,6 @@ pub(crate) fn KitContent(
                             span { class: "status-dot status-on", title: "Active now" }
                         }
                         "{label(content)}"
-                        if has_own(content) {
-                            span { class: "kit-mark" }
-                        }
                     }
                 }
             }
