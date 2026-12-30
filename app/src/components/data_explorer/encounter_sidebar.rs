@@ -132,7 +132,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                         }
                     }
                 }
-                div { class: "sidebar-encounter-list", class: if !show_only_bosses() { "with-trash" },
+                div { class: "sidebar-encounter-list",
                     if encounters().is_empty() {
                         div { class: "empty-state-guidance",
                             i { class: "fa-solid fa-inbox empty-state-icon" }
@@ -273,7 +273,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
 
                                     if !is_collapsed {
                                         for group in boss_groups(area_encounters) {
-                                            div { key: "{group[0].fight_id}", class: "fight-group", class: if is_trash(&group[0]) { "fight-group-trash" } else if group[0].boss_name.is_some() { "fight-group-boss" },
+                                            div { key: "{group[0].fight_id}", class: "fight-group", class: if is_trash(&group[0]) { "fight-group-trash" },
                                                 if group.len() > 1 {
                                                     div {
                                                         class: "fight-boss",

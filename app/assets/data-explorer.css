@@ -4257,7 +4257,7 @@ button.aggro-key:hover {
 /* ─── Encounter sidebar: one card per area, its bosses and trash as rows ─── */
 .fight-area {
   margin-bottom: var(--space-md);
-  /* Same surface, header and lines as the tables beside it */
+  /* Same surface and lines as the tables beside it */
   background: var(--well-bg);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
@@ -4270,7 +4270,7 @@ button.aggro-key:hover {
   padding-left: calc(2px + 0.75em);
   gap: 0.5rem;
   border-radius: 0;
-  background: var(--table-head-bg);
+  background: rgba(var(--fg-rgb), 0.07);
 }
 
 .fight-area .section-meta {
@@ -4294,7 +4294,7 @@ button.aggro-key:hover {
 }
 
 .fight-area .sidebar-section-header:hover {
-  background: var(--bg-hover);
+  background: rgba(var(--fg-rgb), 0.11);
 }
 
 .fight-area .sidebar-section-header .section-area {
@@ -4319,11 +4319,6 @@ button.aggro-key:hover {
   padding: calc(0.45em * var(--row-k)) 0.6em calc(0.2em * var(--row-k));
   border-left: 2px solid transparent;
   cursor: pointer;
-}
-
-/* Gold marks a boss among trash; the picked fight keeps its blue edge */
-.with-trash .fight-group-boss > :not(.selected) {
-  border-left-color: var(--accent-gold);
 }
 
 .fight-boss:hover {
