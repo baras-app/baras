@@ -17,8 +17,8 @@ pub(crate) enum BulkAction {
 }
 
 const ACTIONS: [(BulkAction, &str, &str); 6] = [
-    (BulkAction::Enabled(true), "fa-power-off", "Enable"),
-    (BulkAction::Enabled(false), "fa-ban", "Disable"),
+    (BulkAction::Enabled(true), "fa-power-off", "Enable..."),
+    (BulkAction::Enabled(false), "fa-ban", "Disable..."),
     (BulkAction::Audio(true), "fa-volume-high", "Audio On"),
     (BulkAction::Audio(false), "fa-volume-xmark", "Audio Off"),
     (BulkAction::Overlays, "fa-layer-group", "Set Overlay..."),
@@ -96,7 +96,38 @@ pub(crate) fn effects_text(n: usize) -> String {
 }
 
 #[component]
-pub(crate) fn BulkOverlayDialog(
+pub(crate) fn BulkDialog(
+    pending: PendingBulk,
+    on_confirm: EventHandler<EffectBulkEdit>,
+    on_cancel: EventHandler<()>,
+) -> Element {
+    let BulkAction::Enabled(on) = pending.action else {
+        return rsx! {
+            BulkOverlayDialog { pending, on_confirm, on_cancel }
+        };
+    };
+    let (verb, state, tone) = if on {
+        ("Enable", "on", "btn-primary")
+    } else {
+        ("Disable", "off", "btn-danger")
+    };
+    rsx! {
+        ConfirmDialog {
+            question: "{verb} {effects_text(pending.ids.len())}?",
+            consequence: "Turns {state} {pending.scope()}. This cannot be undone.",
+            confirm_label: verb,
+            tone,
+            on_confirm: move |_| on_confirm.call(EffectBulkEdit { enabled: Some(on), ..Default::default() }),
+            on_cancel,
+            if pending.ids.len() < pending.shown {
+                p { class: "hint", "Effects your talents or gear rule out are left out." }
+            }
+        }
+    }
+}
+
+#[component]
+fn BulkOverlayDialog(
     pending: PendingBulk,
     on_confirm: EventHandler<EffectBulkEdit>,
     on_cancel: EventHandler<()>,

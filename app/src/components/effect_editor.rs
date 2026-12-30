@@ -10,7 +10,7 @@ use dioxus::prelude::*;
 use crate::state::{EffectsEditorStateStoreExt, UiSessionStateStoreExt};
 
 use super::def_list::{ColSort, ListHead, sort_by_column};
-use super::effect_bulk::{BulkAction, BulkMenu, BulkOverlayDialog, PendingBulk, effects_text};
+use super::effect_bulk::{BulkAction, BulkDialog, BulkMenu, PendingBulk, effects_text};
 use super::effect_form::EffectEditForm;
 use super::effect_import_modal::EffectImportPreviewModal;
 use super::effect_kit::{KitBuild, KitHeader};
@@ -506,13 +506,6 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
             return;
         }
         match action {
-            BulkAction::Enabled(on) => run_bulk(
-                ids,
-                EffectBulkEdit {
-                    enabled: Some(on),
-                    ..Default::default()
-                },
-            ),
             BulkAction::Audio(on) => run_bulk(
                 ids,
                 EffectBulkEdit {
@@ -520,7 +513,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                     ..Default::default()
                 },
             ),
-            BulkAction::Overlays => {
+            BulkAction::Enabled(_) | BulkAction::Overlays => {
                 let list = tab_label(*tab.peek());
                 pending_bulk.set(Some(PendingBulk {
                     action,
@@ -799,7 +792,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                     }
                 }
                 if let Some(pending) = pending_bulk() {
-                    BulkOverlayDialog {
+                    BulkDialog {
                         pending: pending.clone(),
                         on_confirm: move |edit| {
                             pending_bulk.set(None);
