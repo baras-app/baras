@@ -13,6 +13,7 @@ impl EffectTracker {
     ) {
         self.players.local_id = local_player_id;
         self.players.is_pvp = encounter.is_pvp();
+        self.players.content = encounter.ident.content();
         self.players.game_effects.begin_batch();
         for signal in signals {
             self.on_signal(signal, encounter);

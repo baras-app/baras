@@ -6,7 +6,7 @@ impl Players {
     pub(in crate::effects) fn local_build(&self) -> Build<'_> {
         Build {
             discipline: self.local_discipline,
-            picks: self.local_discipline.and_then(|d| self.talents.get(&d)),
+            picks: self.local_discipline.and_then(|d| self.talents.get(d, self.content)),
             running: Some(self.running_for(self.local_id)),
         }
     }

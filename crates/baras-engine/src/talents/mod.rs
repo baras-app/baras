@@ -4,7 +4,7 @@ mod picks;
 
 use std::path::Path;
 
-use baras_types::{Class, Gear, TalentTree};
+use baras_types::{Class, Gear, InstanceKind, TalentTree};
 use tracing::error;
 
 use crate::Talents;
@@ -67,13 +67,18 @@ pub fn read_trees(dir: &Path) -> Vec<TalentTree> {
         .collect()
 }
 
-/// Of every discipline with a tree: what the player picked, else the build we ship
+/// Of every discipline with a tree: what the player picked for each content, else the build we ship
 pub fn picked_talents(trees: &[TalentTree], picks: &TalentPicks) -> Talents {
     let mut talents = Talents::default();
     for tree in trees {
-        let picked = tree.resolve(&picks.get(tree.discipline));
-        talents.insert(tree.discipline.mirror(), picked.clone());
-        talents.insert(tree.discipline, picked);
+        let own = InstanceKind::ALL.map(Some).into_iter();
+        for content in std::iter::once(None).chain(own) {
+            if let Some(build) = picks.get(tree.discipline, content) {
+                let picked = tree.resolve(&build);
+                talents.insert(tree.discipline.mirror(), content, picked.clone());
+                talents.insert(tree.discipline, content, picked);
+            }
+        }
     }
     talents
 }

@@ -4,10 +4,11 @@ mod pull;
 
 use std::sync::Arc;
 
+use baras_types::InstanceKind;
 use hashbrown::HashSet;
 
 use crate::dsl::{AreaBosses, LoadedBoss};
-use crate::game_data::{Difficulty, PvpAreaKind, Unknown, difficulty_allows, pvp_area_kind};
+use crate::game_data::{Difficulty, PvpAreaKind, Unknown, difficulty_allows, instance_context, pvp_area_kind};
 use crate::session::AreaInfo;
 
 pub(crate) use detect::detect_boss;
@@ -47,6 +48,10 @@ impl Identification {
 
     pub fn pvp_kind(&self) -> Option<PvpAreaKind> {
         self.area_id.and_then(pvp_area_kind)
+    }
+
+    pub fn content(&self) -> InstanceKind {
+        instance_context(self.area_id.unwrap_or(0), self.difficulty_id.unwrap_or(0)).0
     }
 
     /// Warzone matches are one contiguous encounter: respawns, revives and ExitCombat never split; only zoning out

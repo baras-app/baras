@@ -2102,7 +2102,8 @@ fn lockouts_outlast_the_bar() {
 
 #[test]
 fn conditions_read_the_talents_of_the_discipline_played() {
-    use baras_types::{Condition, Discipline};
+    use crate::engine::Talents;
+    use baras_types::{Condition, Discipline, InstanceKind};
     let talent = |id: &str| Condition::Talent { id: id.to_string() };
     let mut def = make_effect(
         "shield",
@@ -2136,6 +2137,22 @@ fn conditions_read_the_talents_of_the_discipline_played() {
     assert!(starts_as(Some(Discipline::Tactics)));
     assert!(!starts_as(Some(Discipline::Lightning)));
     assert!(!starts_as(None));
+
+    // PvP has a build of its own without the talent, operations follow the default one
+    let mut talents: Talents = [(Discipline::Arsenal, ["rebounder".to_string()].into())].into();
+    talents.insert(Discipline::Arsenal, Some(InstanceKind::Pvp), Default::default());
+    tracker.set_talents(talents);
+    tracker.players.local_discipline = Some(Discipline::Arsenal);
+    let mut starts_in = |area_id, difficulty_id| {
+        let mut fight = idle();
+        fight.ident.area_id = Some(area_id);
+        fight.ident.difficulty_id = difficulty_id;
+        tracker.active_effects.clear();
+        tracker.handle_batch(&[ability_activated_signal(99999, now())], &fight);
+        tracker.has_active_effects()
+    };
+    assert!(!starts_in(crate::game_data::pvp_area_ids().next().unwrap(), None));
+    assert!(starts_in(1, Some(crate::game_data::difficulty_id::VETERAN_8)));
 }
 
 #[test]

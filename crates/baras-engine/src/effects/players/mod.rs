@@ -6,6 +6,8 @@ mod uses;
 
 use std::collections::HashMap;
 
+use baras_types::InstanceKind;
+
 use crate::engine::Talents;
 use crate::fight::Fight;
 use crate::game_data::Discipline;
@@ -24,6 +26,7 @@ pub(in crate::effects) struct Players {
     pub(in crate::effects) targets: HashMap<i64, Party>,
     pub(in crate::effects) talents: Talents,
     pub(in crate::effects) is_pvp: bool,
+    pub(in crate::effects) content: InstanceKind,
     pub(in crate::effects) game_effects: GameEffects,
 }
 

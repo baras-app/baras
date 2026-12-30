@@ -1,12 +1,40 @@
 use std::collections::{HashMap, HashSet};
 
-use baras_types::{Discipline, TimerDisplay};
+use baras_types::{Discipline, InstanceKind, TimerDisplay};
 
 use super::Engine;
 use crate::timers::TimerPreferences;
 
-/// The ids of the picked talents
-pub type Talents = HashMap<Discipline, HashSet<String>>;
+/// The ids of the picked talents and gear
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Talents {
+    default: HashMap<Discipline, HashSet<String>>,
+    /// Only where the player has a build of its own for that content
+    by_content: HashMap<(Discipline, InstanceKind), HashSet<String>>,
+}
+
+impl Talents {
+    /// `content`: None = the default build
+    pub fn insert(&mut self, discipline: Discipline, content: Option<InstanceKind>, picked: HashSet<String>) {
+        match content {
+            Some(content) => self.by_content.insert((discipline, content), picked),
+            None => self.default.insert(discipline, picked),
+        };
+    }
+
+    pub fn get(&self, discipline: Discipline, content: InstanceKind) -> Option<&HashSet<String>> {
+        (self.by_content.get(&(discipline, content))).or_else(|| self.default.get(&discipline))
+    }
+}
+
+impl<const N: usize> From<[(Discipline, HashSet<String>); N]> for Talents {
+    fn from(default: [(Discipline, HashSet<String>); N]) -> Self {
+        Self {
+            default: default.into(),
+            by_content: HashMap::new(),
+        }
+    }
+}
 
 /// What a player can change while a log runs
 #[derive(Debug, Clone, Default, PartialEq)]
