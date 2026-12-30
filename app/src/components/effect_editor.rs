@@ -105,6 +105,17 @@ const TABS: [(EffectList, &str); 4] = [
     (EffectList::Custom, "Custom"),
 ];
 
+/// "Imported 12: 10 in Class Kits, 2 in Custom"
+fn imported_text(effects: &[EffectListItem], ids: &HashSet<String>) -> String {
+    let count = |list| effects.iter().filter(|e| e.list == list && ids.contains(&e.id)).count();
+    let lists: Vec<String> = (TABS.iter())
+        .map(|(list, label)| (count(*list), label))
+        .filter(|(n, _)| *n > 0)
+        .map(|(n, label)| format!("{n} in {label}"))
+        .collect();
+    format!("Imported {}: {}", ids.len(), lists.join(", "))
+}
+
 fn is_listed(e: &EffectListItem, tab: EffectList, kit: &KitBuild) -> bool {
     e.list == tab && (tab != EffectList::Kit || kit.has_effect(e))
 }
@@ -651,29 +662,29 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                     }
                     div { class: "kit-actions",
                         BulkMenu { count: shown_count, total, on_pick: on_bulk }
+                        button {
+                            class: "btn btn-sm",
+                            title: "Import effects copied to the clipboard",
+                            onclick: move |_| {
+                                spawn(async move {
+                                    let Some(content) = toast.ok(api::read_clipboard_text().await, "") else { return };
+                                    preview_import(toast, content, import_toml_content, import_preview).await;
+                                });
+                            },
+                            i { class: "fa-solid fa-paste" }
+                            " Paste"
+                        }
+                        button {
+                            class: "btn btn-sm",
+                            onclick: move |_| {
+                                spawn(async move {
+                                    let Some(Some(content)) = toast.ok(api::read_import_file().await, "") else { return };
+                                    preview_import(toast, content, import_toml_content, import_preview).await;
+                                });
+                            },
+                            "Import"
+                        }
                         if tab() == EffectList::Custom {
-                            button {
-                                class: "btn btn-sm",
-                                title: "Import effects copied to the clipboard",
-                                onclick: move |_| {
-                                    spawn(async move {
-                                        let Some(content) = toast.ok(api::read_clipboard_text().await, "") else { return };
-                                        preview_import(toast, content, import_toml_content, import_preview).await;
-                                    });
-                                },
-                                i { class: "fa-solid fa-paste" }
-                                " Paste"
-                            }
-                            button {
-                                class: "btn btn-sm",
-                                onclick: move |_| {
-                                    spawn(async move {
-                                        let Some(Some(content)) = toast.ok(api::read_import_file().await, "") else { return };
-                                        preview_import(toast, content, import_toml_content, import_preview).await;
-                                    });
-                                },
-                                "Import"
-                            }
                             InlineNameCreator {
                                 button_label: "+ New Effect",
                                 placeholder: "Effect name...",
@@ -814,12 +825,20 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                         preview,
                         on_confirm: move |_| {
                             let content = import_toml_content().unwrap_or_default();
+                            let previewed = import_preview.peek().clone().into_iter();
+                            let ids: HashSet<String> = previewed
+                                .flat_map(|p| p.effects_to_replace.into_iter().chain(p.effects_to_add))
+                                .map(|e| e.id)
+                                .collect();
                             import_preview.set(None);
                             import_toml_content.set(None);
                             spawn(async move {
-                                if toast.done(api::import_effects_toml(&content).await, "Imported", "").is_some() {
-                                    reload().await;
+                                if toast.ok(api::import_effects_toml(&content).await, "").is_none() {
+                                    return;
                                 }
+                                reload().await;
+                                let mut toast = toast;
+                                toast.show(imported_text(&effects.peek(), &ids), ToastSeverity::Success);
                             });
                         },
                         on_cancel: move |_| {
