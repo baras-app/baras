@@ -1,7 +1,9 @@
 use std::io::{BufReader, Write};
 use std::path::{Path, PathBuf};
 
+use baras_engine::log::{line_time, lines, without_ending};
 use baras_types::ParselyUploadResponse;
+use chrono::TimeDelta;
 use flate2::Compression;
 use flate2::write::GzEncoder;
 use reqwest::multipart::{Form, Part};
@@ -14,7 +16,7 @@ pub(crate) const USER_AGENT: &str = "BARAS v0.1.0";
 const REFERER: &str = "baras-app";
 
 /// Catches late-arriving damage/death events from SWTOR's log buffering for accurate classification.
-const PARSELY_TRAILING_SECS: u32 = 5;
+const PARSELY_TRAILING: TimeDelta = TimeDelta::seconds(5);
 
 /// Uploads take only combat logs (by name), so the webview cannot send any other file
 fn ensure_combat_log(path: &Path) -> Result<(), String> {
@@ -225,7 +227,7 @@ pub async fn upload_encounter_to_parsely(
     parse_parsely_response(&response_text)
 }
 
-/// Includes [`PARSELY_TRAILING_SECS`] past `end_line` for late-arriving damage/death events.
+/// Includes [`PARSELY_TRAILING`] past `end_line` for late-arriving damage/death events.
 fn extract_and_compress_lines(
     path: &Path,
     start_line: u64,
@@ -235,7 +237,7 @@ fn extract_and_compress_lines(
     let log = std::fs::read(path)?;
     let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
     for line in encounter_lines(&log, start_line, end_line, area_entered_line) {
-        encoder.write_all(baras_engine::log::without_ending(line))?;
+        encoder.write_all(without_ending(line))?;
         encoder.write_all(b"\n")?;
     }
     encoder.finish()
@@ -249,43 +251,23 @@ fn encounter_lines(log: &[u8], start_line: u64, end_line: u64, area_entered_line
         .unwrap_or(start_line);
 
     let mut found = Vec::new();
-    let mut end_secs = None;
-    for (number, line) in (1u64..).zip(baras_engine::log::lines(log)) {
+    let mut ended_at = None;
+    for (number, line) in (1u64..).zip(lines(log)) {
         if number > end_line {
-            let in_time = end_secs
-                .zip(extract_timestamp_secs(line))
+            let in_time = ended_at
+                .zip(line_time(line))
                 // Past midnight the time is lower: stop there
-                .is_some_and(|(end, now)| (end..=end + PARSELY_TRAILING_SECS).contains(&now));
+                .is_some_and(|(end, now)| (TimeDelta::zero()..=PARSELY_TRAILING).contains(&(now - end)));
             if !in_time {
                 break;
             }
             found.push(line);
         } else if number >= start_line || Some(number) == area_entered_line {
             found.push(line);
-            end_secs = extract_timestamp_secs(line);
+            ended_at = line_time(line);
         }
     }
     found
-}
-
-/// `[HH:MM:SS.mmm] ...` → HH*3600 + MM*60 + SS
-fn extract_timestamp_secs(line: &[u8]) -> Option<u32> {
-    if line.len() < 14 || line[0] != b'[' {
-        return None;
-    }
-    let h = digit2(line[1], line[2])?;
-    let m = digit2(line[4], line[5])?;
-    let s = digit2(line[7], line[8])?;
-    Some(h * 3600 + m * 60 + s)
-}
-
-#[inline]
-fn digit2(a: u8, b: u8) -> Option<u32> {
-    if a.is_ascii_digit() && b.is_ascii_digit() {
-        Some((a - b'0') as u32 * 10 + (b - b'0') as u32)
-    } else {
-        None
-    }
 }
 
 fn parse_parsely_response(xml: &str) -> Result<ParselyUploadResponse, String> {
