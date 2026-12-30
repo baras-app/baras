@@ -287,7 +287,7 @@ pub fn ParselyUploadModal() -> Element {
                                     toast.show(format!("Upload failed: {}", err), ToastSeverity::Critical);
                                 }
                                 Err(e) => {
-                                    toast.show(format!("Upload error: {}", e), ToastSeverity::Critical);
+                                    toast.show(format!("Upload failed: {}", e), ToastSeverity::Critical);
                                 }
                             }
                         });

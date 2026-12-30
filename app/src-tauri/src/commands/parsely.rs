@@ -14,6 +14,8 @@ use crate::service::ServiceHandle;
 const PARSELY_URL: &str = "https://parsely.io/api/upload2";
 pub(crate) const USER_AGENT: &str = "BARAS v0.1.0";
 const REFERER: &str = "baras-app";
+const PARSELY_DOWN: &str =
+    "Parsely is most likely having problems. Try again later, or upload the log on the parsely.io website.";
 
 /// Catches late-arriving damage/death events from SWTOR's log buffering for accurate classification.
 const PARSELY_TRAILING: TimeDelta = TimeDelta::seconds(5);
@@ -127,14 +129,17 @@ async fn send_upload(
         .timeout(std::time::Duration::from_secs(300))
         .send()
         .await
-        .map_err(|e| format!("Upload failed: {}", e))?;
+        .map_err(parsely_down)?;
 
-    let response_text = response
-        .text()
-        .await
-        .map_err(|e| format!("Failed to read response: {}", e))?;
+    let status = response.status();
+    let response_text = response.text().await.map_err(parsely_down)?;
 
-    parse_parsely_response(&response_text)
+    parse_parsely_response(status, &response_text)
+}
+
+fn parsely_down(error: reqwest::Error) -> String {
+    tracing::warn!(?error, "Parsely upload failed");
+    PARSELY_DOWN.to_string()
 }
 
 async fn remember_guild(handle: &ServiceHandle, picked: Option<&str>) {
@@ -262,7 +267,7 @@ fn encounter_lines(log: &[u8], start_line: u64, end_line: u64, area_entered_line
     found
 }
 
-fn parse_parsely_response(xml: &str) -> Result<ParselyUploadResponse, String> {
+fn parse_parsely_response(status: reqwest::StatusCode, xml: &str) -> Result<ParselyUploadResponse, String> {
     if xml.contains("<status>error</status>") {
         let error_msg = extract_xml_element(xml, "error").unwrap_or_else(|| "Unknown error".to_string());
         return Ok(ParselyUploadResponse {
@@ -277,7 +282,7 @@ fn parse_parsely_response(xml: &str) -> Result<ParselyUploadResponse, String> {
         return Ok(ParselyUploadResponse {
             success: false,
             link: None,
-            error: Some("Upload rejected by server".to_string()),
+            error: Some("Parsely rejected the log".to_string()),
         });
     }
 
@@ -293,11 +298,9 @@ fn parse_parsely_response(xml: &str) -> Result<ParselyUploadResponse, String> {
         });
     }
 
-    Ok(ParselyUploadResponse {
-        success: false,
-        link: None,
-        error: Some(format!("Unexpected response: {}", xml)),
-    })
+    let start: String = xml.chars().take(300).collect();
+    tracing::warn!(%status, response = %start, "Unexpected Parsely response");
+    Err(PARSELY_DOWN.to_string())
 }
 
 fn extract_xml_element(xml: &str, tag: &str) -> Option<String> {
