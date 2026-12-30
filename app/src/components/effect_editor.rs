@@ -105,6 +105,10 @@ const TABS: [(EffectList, &str); 4] = [
     (EffectList::Custom, "Custom"),
 ];
 
+fn is_listed(e: &EffectListItem, tab: EffectList, kit: &KitBuild) -> bool {
+    e.list == tab && (tab != EffectList::Kit || kit.has_effect(e))
+}
+
 fn tab_label(list: EffectList) -> &'static str {
     TABS.iter().find(|(l, _)| *l == list).map_or("", |(_, label)| label)
 }
@@ -268,7 +272,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     let tab_effects = use_memo(move || {
         let (tab, kit) = (tab(), kit.read());
         let mut list: Vec<EffectListItem> = (effects.read().iter())
-            .filter(|e| e.list == tab && (tab != EffectList::Kit || kit.has_effect(e)))
+            .filter(|e| is_listed(e, tab, &kit))
             .cloned()
             .collect();
         let rank = if kit.is_republic { republic_rank } else { imperial_rank };
@@ -289,19 +293,38 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     let origins = origin_counts(tab_effects.read().iter().map(origin_of));
     let query = search_query().trim().to_lowercase();
     let hit = |s: &str| s.to_lowercase().contains(&query);
+    let is_match = |e: &EffectListItem| {
+        query.is_empty()
+            || [false, true].iter().any(|s| hit(e.name_for(*s)))
+            || hit(&e.id)
+            || e.display_text.as_deref().is_some_and(hit)
+    };
     let mut shown_effects: Vec<EffectListItem> = (tab_effects.read().iter())
         .filter(|e| kind().is_none_or(|k| e.kind == k) && content().is_none_or(|c| e.content == c))
         .filter(|e| origin().is_none_or(|o| origin_of(e) == o))
         .filter(|e| enabled().is_none_or(|on| e.enabled == on))
         .filter(|e| on_overlay.read().is_empty() || effect_row::is_on_one_of(e, &on_overlay.read()))
-        .filter(|e| {
-            query.is_empty()
-                || [false, true].iter().any(|s| hit(e.name_for(*s)))
-                || hit(&e.id)
-                || e.display_text.as_deref().is_some_and(hit)
-        })
+        .filter(|e| is_match(e))
         .cloned()
         .collect();
+    // (list, matches) of the other tabs, when the search has none here
+    let found_in: Vec<(EffectList, usize)> = if query.is_empty() || tab_effects.read().iter().any(is_match) {
+        Vec::new()
+    } else {
+        let (effects, kit) = (effects.read(), kit.read());
+        (TABS.iter().filter(|(list, _)| *list != tab()))
+            .map(|(list, _)| {
+                (
+                    *list,
+                    effects
+                        .iter()
+                        .filter(|e| is_listed(e, *list, &kit) && is_match(e))
+                        .count(),
+                )
+            })
+            .filter(|(_, n)| *n > 0)
+            .collect()
+    };
     let (cols, columns) = effect_row::columns(tab());
     sort_by_column(&mut shown_effects, sort(), |i, e| {
         effect_row::sort_text(columns[i], e, &row_kit)
@@ -652,7 +675,16 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                 if loading() {
                     div { class: "empty-state loading-late", "Loading effects…" }
                 } else if shown_effects.is_empty() && shown_draft.is_none() {
-                    if !tab_effects.read().is_empty() {
+                    if !found_in.is_empty() {
+                        div { class: "empty-state",
+                            p { "No effects match in {tab_label(tab())}" }
+                            div { class: "effect-found-in",
+                                for (list, n) in found_in {
+                                    button { class: "btn btn-sm", onclick: move |_| switch_tab(list), "{n} in {tab_label(list)}" }
+                                }
+                            }
+                        }
+                    } else if !tab_effects.read().is_empty() {
                         div { class: "empty-state", "No effects match" }
                     } else if tab() == EffectList::Custom {
                         div { class: "empty-state-guidance",

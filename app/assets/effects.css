@@ -210,6 +210,15 @@
   color: var(--text-muted);
 }
 
+/* Search matches on the other tabs */
+.effect-found-in {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+
 /* ─── Talent picker ──────────────────────────────────────────────────────────── */
 .kit-talents {
   width: min(44rem, 90vw);
