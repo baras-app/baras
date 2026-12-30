@@ -1,6 +1,6 @@
 # Buffs whose end the game leaves out of the log, for every player or for most: apply lines and no
 # RemoveEffect. Uptime ends them after their duration in effect_data.csv, or after the seconds written
-# behind the id, unless the log does have the end. From counts over 600 logs, Dec 2026.
+# behind the id, and on the death of an enemy that has them, unless the log does have the end. From counts over 600 logs, Dec 2026.
 
 # Voltage (Saber Conduit), Clairvoyance (Profundity)
 808626377720080
@@ -18,3 +18,28 @@
 # Deionized (Static Barrier), Force-imbalanced (Force Armor): only the healers' 15s one has no end in the log
 3411286364782870 15
 812736661422343 15
+# Heat Signature (Tracer Missile), Gravity Vortex (Grav Round)
+985140943651080
+1202535008305422
+# Hindered (Electro Net)
+3066456325488913
+3066473505358102
+# Decoy (Chaff Flare, Diversion)
+814192655335739
+801273393709344
+# Five-minute lockouts of raid buffs and revives
+# Satiated, Drained, Agitated, Exhausted, Depressed, Short on Luck
+2516846540489210
+3415495432732947
+3429041759584529
+3462357820899622
+3409808896033041
+3413304999411987
+2528576096174602
+3462615518937382
+# Tenuous Force, Communication Breakdown, Technical Difficulties
+808287075303712
+812826855735572
+814875555135770
+2940764107571466
+2940854301884684

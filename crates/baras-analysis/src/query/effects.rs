@@ -2,7 +2,7 @@ use crate::query::QueryError;
 use std::collections::HashMap;
 
 use super::*;
-use baras_engine::game_data::{is_defensive_effect, shared_buff_id, shared_buff_ids, unlogged_end_secs};
+use baras_engine::game_data::{effect_id, is_defensive_effect, shared_buff_id, shared_buff_ids, unlogged_end_secs};
 
 pub(super) const APPLY_EFFECT: i64 = 836045448945477;
 pub(super) const REMOVE_EFFECT: i64 = 836045448945478;
@@ -35,6 +35,17 @@ pub(super) fn source_filter_clause(source_filter: Option<&str>, target: Option<&
     }
 }
 
+/// When each NPC died, by its instance id
+pub(super) struct NpcDeaths(HashMap<i64, Vec<f32>>);
+
+impl NpcDeaths {
+    /// Its first death from `at` on, infinity without one
+    pub fn after(&self, npc: i64, at: f32) -> f32 {
+        let deaths = self.0.get(&npc).into_iter().flatten();
+        deaths.copied().filter(|t| *t >= at).fold(f32::INFINITY, f32::min)
+    }
+}
+
 struct RawWindow {
     effect_id: i64,
     effect_name: String,
@@ -46,6 +57,7 @@ struct RawWindow {
 
 struct Apply {
     effect_id: i64,
+    target_id: i64,
     effect_name: String,
     ability_name: String,
     timestamp: Option<i64>,
@@ -62,13 +74,30 @@ fn clamp_window(w: &RawWindow, range_start: f64, range_end: f64) -> Option<(f64,
 }
 
 impl FightQuery<'_> {
+    pub(super) async fn npc_deaths(&self) -> Result<NpcDeaths, QueryError> {
+        let batches = self
+            .sql(&format!(
+                "SELECT target_id, CAST(combat_time_secs AS REAL) FROM events
+                 WHERE effect_id = {} AND target_entity_type = 'Npc' AND combat_time_secs IS NOT NULL",
+                effect_id::DEATH
+            ))
+            .await?;
+        let mut deaths: HashMap<i64, Vec<f32>> = HashMap::new();
+        for batch in &batches {
+            for (npc, t) in col_i64(batch, 0)?.into_iter().zip(col_f32(batch, 1)?) {
+                deaths.entry(npc).or_default().push(t);
+            }
+        }
+        Ok(NpcDeaths(deaths))
+    }
+
     /// Pre-combat events count from 0.0. Each apply ends at MIN(next apply, first remove after it, encounter end),
     /// per effect and target; the ids of one buff (`shared_buff_id`) count as one effect.
     async fn effect_windows(&self, filters: &str, duration: f64) -> Result<Vec<RawWindow>, QueryError> {
         let batches = self
             .sql(&format!(
                 "SELECT effect_type_id, effect_id, effect_name, ability_name, target_name,
-                        COALESCE(combat_time_secs, 0.0), timestamp, line_number
+                        COALESCE(combat_time_secs, 0.0), timestamp, line_number, target_id
                  FROM events
                  WHERE effect_type_id IN ({APPLY_EFFECT}, {MODIFY_CHARGES}, {REMOVE_EFFECT})
                    AND effect_id NOT IN ({DAMAGE_EFFECT}, {HEAL_EFFECT})
@@ -89,6 +118,7 @@ impl FightQuery<'_> {
             let times = col_f64(batch, 5)?;
             let timestamps = col_timestamp_ms(batch, 6)?;
             let lines = col_i64(batch, 7)?;
+            let target_ids = col_i64(batch, 8)?;
             let rows = effect_names.into_iter().zip(ability_names).zip(targets).enumerate();
             for (i, ((effect_name, ability_name), target)) in rows {
                 let shared_id = shared_buff_id(effect_ids[i]);
@@ -99,6 +129,7 @@ impl FightQuery<'_> {
                 } else if types[i] == APPLY_EFFECT {
                     applies.entry((shared_id, target)).or_default().push(Apply {
                         effect_id: effect_ids[i],
+                        target_id: target_ids[i],
                         effect_name,
                         ability_name,
                         timestamp: Some(timestamps[i]),
@@ -135,6 +166,7 @@ impl FightQuery<'_> {
             if first_apply.is_none_or(|t| first_remove < t) {
                 list.push(Apply {
                     effect_id,
+                    target_id: 0,
                     effect_name,
                     ability_name: String::new(),
                     timestamp: None,
@@ -144,6 +176,7 @@ impl FightQuery<'_> {
             }
         }
 
+        let deaths = self.npc_deaths().await?;
         type ApplyKey = (i64, String, String, u64, Option<i64>, Option<u64>);
         let mut merged: HashMap<ApplyKey, Option<f64>> = HashMap::new();
         for times in removes.values_mut().chain(changes.values_mut()) {
@@ -166,15 +199,16 @@ impl FightQuery<'_> {
             let next_times: Vec<Option<f64>> = (1..=list.len()).map(|i| list.get(i).map(|a| a.time)).collect();
             for (apply, next) in list.into_iter().zip(next_times) {
                 let (removes, changes) = &ends[&apply.effect_id];
-                let first_remove = match unlogged_end_secs(apply.effect_id) {
-                    Some(secs) if removes.is_empty() => {
-                        let secs = secs as f64;
-                        let until = next.unwrap_or(duration);
-                        let later = changes.iter().filter(|&&t| t > apply.time && t < until);
-                        Some(later.fold(apply.time + secs, |end, &t| if t <= end { t + secs } else { end }))
-                    }
-                    _ => removes.get(removes.partition_point(|&t| t < apply.time)).copied(),
-                };
+                let until = next.unwrap_or(duration);
+                let mut first_remove = removes.get(removes.partition_point(|&t| t < apply.time)).copied();
+                if first_remove.is_none_or(|t| t > until)
+                    && let Some(secs) = unlogged_end_secs(apply.effect_id)
+                {
+                    let secs = secs as f64;
+                    let later = changes.iter().filter(|&&t| t > apply.time && t < until);
+                    let end = later.fold(apply.time + secs, |end, &t| if t <= end { t + secs } else { end });
+                    first_remove = Some(end.min(deaths.after(apply.target_id, apply.time as f32) as f64));
+                }
                 let key = (
                     effect_id,
                     apply.effect_name,

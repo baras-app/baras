@@ -5,7 +5,7 @@
 //! row reads "on at least one of them". So do the ids of one buff (`shared_buff_id`).
 
 use crate::query::QueryError;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use super::effects::{APPLY_EFFECT, DAMAGE_EFFECT, HEAL_EFFECT, MODIFY_CHARGES, REMOVE_EFFECT};
 use super::windows::{WindowBuilder, merge};
@@ -45,20 +45,9 @@ impl FightQuery<'_> {
             ))
             .await?;
 
-        // Some players' logs do have the ends of these buffs
-        let mut logged_ends: HashSet<(i64, i64)> = HashSet::new();
-        for batch in &batches {
-            let (targets, effects, kinds) = (col_i64(batch, 2)?, col_i64(batch, 3)?, col_i64(batch, 6)?);
-            for i in 0..batch.num_rows() {
-                if kinds[i] == REMOVE_EFFECT && unlogged_end_secs(effects[i]).is_some() {
-                    logged_ends.insert((effects[i], targets[i]));
-                }
-            }
-        }
+        let deaths = self.npc_deaths().await?;
         let unlogged_end = |(effect, at): (i64, f32), target: i64| {
-            unlogged_end_secs(effect)
-                .filter(|_| !logged_ends.contains(&(effect, target)))
-                .map(|secs| at + secs)
+            unlogged_end_secs(effect).map(|secs| (at + secs).min(deaths.after(target, at)))
         };
 
         let mut builder = WindowBuilder::new();
@@ -102,7 +91,10 @@ impl FightQuery<'_> {
                 row_of.insert(inst, key);
                 acc.is_defensive |= is_defensive_effect(effect_id);
                 let last = latest.get(&inst).copied();
-                if let Some(end) = last.and_then(|last| unlogged_end(last, inst.1))
+                // Some logs do have the end: then it is the next line
+                let is_logged_end = kinds[i] == REMOVE_EFFECT && last.is_some_and(|(id, _)| id == effect_id);
+                if !is_logged_end
+                    && let Some(end) = last.and_then(|last| unlogged_end(last, inst.1))
                     && end < t
                     && let Some(window) = builder.remove(inst, end)
                 {
