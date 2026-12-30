@@ -16,7 +16,6 @@ pub(super) fn GeneralSection(mut ui_state: Ui) -> Element {
     let display = use_context::<Display>();
     let d = display.settings.read().clone();
     let minimize_to_tray = use_memo(move || config.read().minimize_to_tray);
-    let follow_data_explorer = use_memo(move || config.read().overlay_behavior.follow_data_explorer);
     // The reset hour lives in characters.json with the rest of the character data
     let mut reset_hour = use_resource(|| async move { api::get_lockout_reset_hour().await.unwrap_or(12) });
 
@@ -27,14 +26,6 @@ pub(super) fn GeneralSection(mut ui_state: Ui) -> Element {
                 checked: minimize_to_tray(),
                 on_change: move |on: bool| {
                     Config::save("settings", move |cfg| cfg.minimize_to_tray = on);
-                },
-            }
-            SwitchRow {
-                label: "Overlays Follow Analysis",
-                hint: "Overlays display the fight selected in the Analysis tab",
-                checked: follow_data_explorer(),
-                on_change: move |on: bool| {
-                    Config::save("settings", move |cfg| cfg.overlay_behavior.follow_data_explorer = on);
                 },
             }
             SettingRow { label: "Number Format",

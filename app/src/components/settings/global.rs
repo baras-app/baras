@@ -122,6 +122,20 @@ pub fn BehaviorTab() -> Element {
             label { class: "settings-check",
                 input {
                     r#type: "checkbox",
+                    checked: behavior().follow_data_explorer,
+                    onchange: move |e: Event<FormData>| {
+                        let enabled = e.checked();
+                        Config::save("settings", move |cfg| {
+                            cfg.overlay_behavior.follow_data_explorer = enabled;
+                        });
+                    },
+                }
+                "Overlays Follow Analysis"
+            }
+            p { class: "hint", "Overlays display the fight selected in the Analysis tab." }
+            label { class: "settings-check",
+                input {
+                    r#type: "checkbox",
                     checked: behavior().hide_out_of_combat,
                     onchange: move |e: Event<FormData>| {
                         let enabled = e.checked();
