@@ -28,6 +28,7 @@ pub mod effect_form_sections;
 pub mod effect_form_trigger;
 pub mod effect_import_modal;
 pub mod effect_kit;
+pub mod effect_kit_content;
 pub mod effect_overlay_menu;
 pub mod effect_row;
 pub mod effect_trigger;

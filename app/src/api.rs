@@ -3,7 +3,7 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 
 use baras_types::history::OpenOutcome;
-use baras_types::{BuildPicks, Discipline, TalentTree};
+use baras_types::{BuildPicks, ContentBuilds, Discipline, InstanceKind, TalentTree};
 
 use crate::types::{AppConfig, MirrorAbility, OverlayStatus, OverlayType, SessionInfo};
 use crate::utils::js_set;
@@ -1168,15 +1168,20 @@ pub async fn get_talent_tree(discipline: Discipline) -> Option<TalentTree> {
     from_js(invoke("get_talent_tree", build_args("discipline", &discipline)).await)
 }
 
-/// The default when the player never changed them
-pub async fn get_talent_picks(discipline: Discipline) -> BuildPicks {
+pub async fn get_talent_picks(discipline: Discipline) -> ContentBuilds {
     from_js(invoke("get_talent_picks", build_args("discipline", &discipline)).await).unwrap_or_default()
 }
 
-pub async fn set_talent_picks(discipline: Discipline, picks: &BuildPicks) -> Result<(), String> {
+/// `content`: None = the default build. `picks`: None = the content follows the default build again
+pub async fn set_talent_picks(
+    discipline: Discipline,
+    content: Option<InstanceKind>,
+    picks: Option<&BuildPicks>,
+) -> Result<(), String> {
     let obj = js_sys::Object::new();
     js_set(&obj, "discipline", &to_js(&discipline));
-    js_set(&obj, "picks", &to_js(picks));
+    js_set(&obj, "content", &to_js(&content));
+    js_set(&obj, "picks", &to_js(&picks));
     try_invoke("set_talent_picks", obj.into()).await?;
     Ok(())
 }

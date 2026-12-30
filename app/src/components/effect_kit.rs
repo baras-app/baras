@@ -33,7 +33,7 @@ pub(crate) fn secs_text(secs: f32) -> String {
 }
 
 impl KitBuild {
-    pub fn new(discipline: Option<Discipline>, talents: Option<&(Rc<TalentTree>, BuildPicks)>) -> Self {
+    pub fn new(discipline: Option<Discipline>, talents: Option<(&Rc<TalentTree>, &BuildPicks)>) -> Self {
         // The previous discipline's tree stays loaded until the new one arrives
         let talents = talents.filter(|(tree, _)| Some(tree.discipline) == discipline.map(Discipline::imperial));
         Self {
@@ -294,7 +294,7 @@ pub(crate) fn is_changed_by(effect: &EffectListItem, pick_id: &str) -> bool {
 }
 
 #[component]
-fn KitField(label: &'static str, children: Element) -> Element {
+pub(crate) fn KitField(label: &'static str, children: Element) -> Element {
     rsx! {
         div { class: "kit-field",
             span { class: "form-label", "{label}" }
@@ -311,6 +311,8 @@ pub(crate) fn KitHeader(
     on_discipline: EventHandler<Discipline>,
     on_change_talents: EventHandler<()>,
     on_pick: EventHandler<BuildPicks>,
+    /// After the discipline
+    children: Element,
 ) -> Element {
     let is_republic = kit.is_republic;
     let current = kit.discipline.map(Discipline::imperial);
@@ -355,6 +357,7 @@ pub(crate) fn KitHeader(
                     }
                 }
             }
+            {children}
             if kit.tree.is_some() {
                 KitField { label: "Talents",
                     div { class: "kit-picks",

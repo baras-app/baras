@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap};
 
-use baras_types::{BuildPicks, Talent};
+use baras_types::{BuildPicks, InstanceKind, Talent};
 use dioxus::prelude::*;
 
 use super::effect_kit::{KitBuild, is_changed_by};
@@ -40,6 +40,8 @@ pub(crate) fn TalentIcon(icon: String, size: u32) -> Element {
 #[component]
 pub(crate) fn TalentPicker(
     kit: KitBuild,
+    /// None = the default build
+    content: Option<InstanceKind>,
     effects: Vec<EffectListItem>,
     on_pick: EventHandler<BuildPicks>,
     on_close: EventHandler<()>,
@@ -55,7 +57,7 @@ pub(crate) fn TalentPicker(
 
     rsx! {
         Modal {
-            title: "{name} Talents",
+            title: content.map_or(format!("{name} Talents"), |c| format!("{name} Talents for {}", c.label())),
             class: "kit-talents",
             close_button: true,
             on_close,

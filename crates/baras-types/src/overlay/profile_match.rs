@@ -13,6 +13,15 @@ pub enum InstanceKind {
 
 impl InstanceKind {
     pub const ALL: [Self; 4] = [Self::Operation, Self::Flashpoint, Self::OpenWorld, Self::Pvp];
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Operation => "Operations",
+            Self::Flashpoint => "Flashpoints",
+            Self::Pvp => "PvP",
+            Self::OpenWorld => "Open World",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

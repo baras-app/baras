@@ -1,6 +1,6 @@
 use baras_core::paths::talent_picks_file;
 use baras_engine::talents::{TalentPicks, picked_talents};
-use baras_types::{BuildPicks, Discipline, InstanceKind, TalentTree};
+use baras_types::{BuildPicks, ContentBuilds, Discipline, InstanceKind, TalentTree};
 use tauri::{AppHandle, State};
 
 use crate::service::{ServiceHandle, talent_trees};
@@ -14,10 +14,15 @@ pub async fn get_talent_tree(app_handle: AppHandle, discipline: Discipline) -> O
 }
 
 #[tauri::command]
-pub async fn get_talent_picks(discipline: Discipline) -> Result<BuildPicks, String> {
+pub async fn get_talent_picks(discipline: Discipline) -> Result<ContentBuilds, String> {
     let path = talent_picks_file().ok_or("Cannot determine the talents path")?;
     let picks = TalentPicks::load(&path).map_err(|e| e.to_string())?;
-    Ok(picks.get(discipline, None).unwrap_or_default())
+    Ok(ContentBuilds {
+        default: picks.get(discipline, None).unwrap_or_default(),
+        own: (InstanceKind::ALL.into_iter())
+            .filter_map(|content| Some((content, picks.get(discipline, Some(content))?)))
+            .collect(),
+    })
 }
 
 #[tauri::command]

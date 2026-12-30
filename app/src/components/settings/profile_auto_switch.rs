@@ -6,12 +6,6 @@ use crate::api;
 use crate::components::multi_select::{MultiSelect, plain_entries};
 use crate::components::{ToastSeverity, use_toast};
 
-const INSTANCES: [(InstanceKind, &str); 4] = [
-    (InstanceKind::Operation, "Operations"),
-    (InstanceKind::Flashpoint, "Flashpoints"),
-    (InstanceKind::Pvp, "PvP"),
-    (InstanceKind::OpenWorld, "Open World"),
-];
 const GROUP_SIZES: [(u8, &str); 3] = [(4, "4 players"), (8, "8 players"), (16, "16 players")];
 const ROLES: [(Role, &str); 3] = [(Role::Tank, "Tank"), (Role::Healer, "Healer"), (Role::Dps, "DPS")];
 
@@ -30,6 +24,10 @@ impl From<OverlayProfile> for ProfileConditions {
             is_default: p.is_default,
         }
     }
+}
+
+fn instances() -> [(InstanceKind, &'static str); 4] {
+    InstanceKind::ALL.map(|kind| (kind, kind.label()))
 }
 
 fn labels<T: PartialEq + Copy>(table: &[(T, &str)], picked: &[T]) -> Vec<String> {
@@ -51,7 +49,7 @@ fn values<T: Copy>(table: &[(T, &str)], picked: &[String]) -> Vec<T> {
 pub fn summary(rule: &ProfileMatch) -> String {
     [
         rule.characters.clone(),
-        labels(&INSTANCES, &rule.instances),
+        labels(&instances(), &rule.instances),
         labels(&GROUP_SIZES, &rule.group_sizes),
         labels(&ROLES, &rule.roles),
     ]
@@ -128,12 +126,12 @@ pub fn AutoSwitchEditor(
                     MultiSelect {
                     any_label: "Any Instance",
                     noun: "instances",
-                    entries: plain_entries(&INSTANCES.map(|(_, l)| l.to_string())),
-                    picked: labels(&INSTANCES, &rule.instances),
+                    entries: plain_entries(&instances().map(|(_, l)| l.to_string())),
+                    picked: labels(&instances(), &rule.instances),
                     on_change: {
                         let (rule, mut save) = (rule.clone(), save.clone());
                         move |picked: Vec<String>| {
-                            save(ProfileMatch { instances: values(&INSTANCES, &picked), ..rule.clone() })
+                            save(ProfileMatch { instances: values(&instances(), &picked), ..rule.clone() })
                         }
                     },
                 }

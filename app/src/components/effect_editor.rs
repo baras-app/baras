@@ -2,18 +2,20 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use baras_types::{
-    BuildPicks, Discipline, EffectAlert, EffectBulkEdit, EffectContent, EffectKind, EffectList, TalentTree,
+    BuildPicks, ContentBuilds, Discipline, EffectAlert, EffectBulkEdit, EffectContent, EffectKind, EffectList,
+    InstanceKind, TalentTree,
 };
 use dioxus::html::geometry::ClientPoint;
 use dioxus::prelude::*;
 
-use crate::state::{EffectsEditorStateStoreExt, UiSessionStateStoreExt};
+use crate::state::{EffectsEditorStateStoreExt, UiSessionStateStoreExt, use_config};
 
 use super::def_list::{ColSort, ListHead, sort_by_column};
 use super::effect_bulk::{BulkAction, BulkDialog, BulkMenu, PendingBulk, effects_text};
 use super::effect_form::EffectEditForm;
 use super::effect_import_modal::EffectImportPreviewModal;
 use super::effect_kit::{KitBuild, KitHeader};
+use super::effect_kit_content::KitContent;
 use super::effect_overlay_menu::EffectOverlayMenu;
 use super::effect_row::{self, EffectRow};
 use super::encounter_editor::InlineNameCreator;
@@ -245,8 +247,10 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
     // ─── The build Class Kits is shown for ───────────────────────────────────
     let player = props.player_discipline.as_deref().and_then(Discipline::from_name);
     let shown_discipline = use_memo(use_reactive!(|player| kit_discipline().or(player)));
-    // (tree, saved picks) of one discipline
-    let mut talents = use_signal(|| None::<(Rc<TalentTree>, BuildPicks)>);
+    // (tree, saved builds) of one discipline
+    let mut talents = use_signal(|| None::<(Rc<TalentTree>, ContentBuilds)>);
+    // None = the build in use
+    let mut picked_content = use_signal(|| None::<Option<InstanceKind>>);
     let mut picking = use_signal(|| false);
     use_effect(move || {
         let Some(discipline) = shown_discipline() else { return };
@@ -254,27 +258,49 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
             let Some(tree) = api::get_talent_tree(discipline).await else {
                 return;
             };
-            let picks = api::get_talent_picks(discipline).await;
+            let builds = api::get_talent_picks(discipline).await;
             if *shown_discipline.peek() == Some(discipline) {
-                talents.set(Some((Rc::new(tree), picks)));
+                talents.set(Some((Rc::new(tree), builds)));
             }
         });
     });
-    let kit = use_memo(move || KitBuild::new(shown_discipline(), talents.read().as_ref()));
+    let config = use_config().value;
+    // The content being played; without a build of its own the default one runs
+    let in_use = use_memo(move || {
+        let content = config.read().last_profile_context.as_ref()?.instance;
+        let talents = talents.read();
+        let (_, builds) = talents.as_ref()?;
+        Some(builds.has_own(content).then_some(content))
+    });
+    let shown_content = use_memo(move || picked_content().or(in_use()).flatten());
+    let kit = use_memo(move || {
+        let talents = talents.read();
+        let build = (talents.as_ref()).map(|(tree, builds)| (tree, builds.get(shown_content())));
+        KitBuild::new(shown_discipline(), build)
+    });
 
-    let save_picks = move |picks: BuildPicks| {
+    let mut save_build = move |content: Option<InstanceKind>, picks: Option<BuildPicks>| {
         let Some(discipline) = shown_discipline() else { return };
         let Some((tree, before)) = talents.peek().clone() else {
             return;
         };
-        talents.set(Some((tree.clone(), picks.clone())));
+        let mut builds = before.clone();
+        builds.set(content, picks.clone());
+        // Zoning must not switch the build under an edit
+        picked_content.set(Some(content));
+        talents.set(Some((tree.clone(), builds)));
         spawn(async move {
-            let saved = toast.ok(api::set_talent_picks(discipline, &picks).await, "Failed to save");
+            let saved = toast.ok(
+                api::set_talent_picks(discipline, content, picks.as_ref()).await,
+                "Failed to save",
+            );
             if saved.is_none() && *shown_discipline.peek() == Some(discipline) {
                 talents.set(Some((tree, before)));
             }
         });
     };
+
+    let save_picks = move |picks: BuildPicks| save_build(*shown_content.peek(), Some(picks));
 
     // ─── The list ────────────────────────────────────────────────────────────
     // A–Z first (the backend order is arbitrary); a rename keeps its row in place
@@ -608,8 +634,21 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                         effects: tab_effects(),
                         // Back on the player's own, it follows them again
                         on_discipline: move |d| kit_discipline.set((Some(d) != player).then_some(d)),
-                        on_change_talents: move |_| picking.set(true),
+                        on_change_talents: move |_| {
+                            picked_content.set(Some(shown_content()));
+                            picking.set(true);
+                        },
                         on_pick: save_picks,
+                        if kit.read().tree.is_some() && let Some((_, builds)) = talents() {
+                            KitContent {
+                                builds,
+                                shown: shown_content(),
+                                // Another discipline's builds are not running
+                                in_use: in_use().filter(|_| shown_discipline().map(Discipline::imperial) == player.map(Discipline::imperial)),
+                                on_show: move |content| picked_content.set(Some(content)),
+                                on_drop: move |content| save_build(Some(content), None),
+                            }
+                        }
                     }
                 }
                 div { class: "history-toolbar effect-filter-bar",
@@ -815,6 +854,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                 if picking() {
                     TalentPicker {
                         kit: kit(),
+                        content: shown_content(),
                         effects: tab_effects(),
                         on_pick: save_picks,
                         on_close: move |_| picking.set(false),
