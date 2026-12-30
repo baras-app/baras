@@ -85,16 +85,20 @@ pub fn MetricsGlobalSection(draft: SettingsDraft) -> Element {
                 }
             }
             Section { group: Group::Layout,
-                Slider { label: "Bar Spacing", value: s.metric_bar_gap as f64, min: 0.0, max: MAX_BAR_GAP as f64, suffix: "px", on_change: move |v: f64| draft.edit(|s| s.metric_bar_gap = v as f32) }
+                OwnRow {
+                    Slider { label: "Bar Spacing", value: s.metric_bar_gap as f64, min: 0.0, max: MAX_BAR_GAP as f64, suffix: "px", on_change: move |v: f64| draft.edit(|s| s.metric_bar_gap = v as f32) }
+                }
                 Check { label: "Stack from Bottom", checked: s.metric_stack_from_bottom, on_change: move |v| draft.edit(|s| s.metric_stack_from_bottom = v) }
             }
             Section { group: Group::Content,
                 Check { label: "Show Empty Bars", checked: s.metric_show_empty_bars, on_change: move |v| draft.edit(|s| s.metric_show_empty_bars = v) }
-                SelectRow {
-                    label: "Icon Type",
-                    value: icon_mode_key(s.class_icon_mode),
-                    options: ICON_MODES.to_vec(),
-                    on_change: move |v: String| draft.edit(|s| s.class_icon_mode = icon_mode_from(&v)),
+                OwnRow {
+                    SelectRow {
+                        label: "Icon Type",
+                        value: icon_mode_key(s.class_icon_mode),
+                        options: ICON_MODES.to_vec(),
+                        on_change: move |v: String| draft.edit(|s| s.class_icon_mode = icon_mode_from(&v)),
+                    }
                 }
             }
         }
