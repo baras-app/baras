@@ -62,7 +62,7 @@ fn default_effect(name: String) -> EffectListItem {
         max_charges: None,
         color: Some([80, 200, 80, 255]),
         show_at_secs: 0.0,
-        display_targets: vec![],
+        display_targets: vec![DisplayTarget::EffectsA],
         icon_ability_id: None,
         show_icon: true,
         display_source: false,
