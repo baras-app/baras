@@ -192,10 +192,10 @@ color = [230, 180, 40, 255]
 icon_ability_id = 3394145150304256
 display_targets = ["cooldowns"]
 disciplines = ["Arsenal", "Gunnery"]
-conditions = [
-  { type = "ability_used", abilities = [3394145150304256, 3393522380046336], within_secs = 14.0 },
-  { type = "ability_used", abilities = [985140943650816, 1202535008305152, 2296252725198848, 801294868545536], within_secs = 2.5 },
-]
+conditions = [{ type = "any_of", conditions = [
+  { type = "ability_used", abilities = [985140943650816, 1202535008305152, 2296252725198848, 801294868545536], within_secs = 1.5 },
+  { type = "effect_stacks", effects = [994022936018944, 998219119067136], operator = "eq", value = 1 },
+] }]
 
 [effect.trigger]
 type = "any_of"
@@ -203,7 +203,6 @@ conditions = [
   { type = "effect_applied", effects = [994022936018944, 998219119067136, 3401326335623168, 3408198283296768], source = "local_player", target = "local_player" },
   { type = "stacks_changed", effects = [994022936018944, 998219119067136, 3401326335623168, 3408198283296768], direction = "increased", source = "local_player", target = "local_player" },
   { type = "ability_cast", abilities = [2296252725198848, 801294868545536], source = "local_player", target = "any" },
-  { type = "damage_taken", abilities = [985140943650816, 1202535008305152, 2296252725198848, 801294868545536], source = "local_player", target = "any" },
 ]
 
 [[effect]]
