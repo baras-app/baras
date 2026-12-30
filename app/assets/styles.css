@@ -683,8 +683,7 @@ select optgroup {
   box-shadow: inset 0 -2px 0 var(--swtor-blue); /* the page tabs' underline */
 }
 .filter-pills .seg.active > i { color: var(--text-accent); }
-/* Emblems bring their own colors: no underline, the unpicked one dimmed */
-.filter-pills:has(.naming-emblem) .seg.active { box-shadow: none; }
+/* Emblems have no label to quiet: the unpicked one is dimmed */
 .filter-pills .seg:not(.active, :hover) .naming-emblem { opacity: 0.5; }
 .filter-pills .seg.active.tier-story > i { color: var(--color-success); }
 .filter-pills .seg.active.tier-veteran > i { color: var(--text-gold); }
