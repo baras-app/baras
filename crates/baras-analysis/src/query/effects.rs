@@ -11,6 +11,10 @@ pub(super) const ABILITY_ACTIVATE: i64 = 836045448945479;
 pub(super) const DAMAGE_EFFECT: i64 = 836045448945501;
 pub(super) const HEAL_EFFECT: i64 = 836045448945500;
 
+/// Creeping Terror and Sever Force also put a hidden marker on their caster, logged under the id of the DoT
+pub(super) const NOT_A_CASTER_MARKER: &str =
+    "NOT (effect_id IN (808424514256896, 813226287693824) AND source_id = target_id)";
+
 pub(super) fn source_filter_clause(source_filter: Option<&str>, target: Option<&str>) -> String {
     match source_filter {
         Some("self") => {
@@ -101,6 +105,7 @@ impl FightQuery<'_> {
                  FROM events
                  WHERE effect_type_id IN ({APPLY_EFFECT}, {MODIFY_CHARGES}, {REMOVE_EFFECT})
                    AND effect_id NOT IN ({DAMAGE_EFFECT}, {HEAL_EFFECT})
+                   AND {NOT_A_CASTER_MARKER}
                    {filters}"
             ))
             .await?;

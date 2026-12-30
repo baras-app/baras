@@ -7,7 +7,7 @@
 use crate::query::QueryError;
 use std::collections::HashMap;
 
-use super::effects::{APPLY_EFFECT, DAMAGE_EFFECT, HEAL_EFFECT, MODIFY_CHARGES, REMOVE_EFFECT};
+use super::effects::{APPLY_EFFECT, DAMAGE_EFFECT, HEAL_EFFECT, MODIFY_CHARGES, NOT_A_CASTER_MARKER, REMOVE_EFFECT};
 use super::windows::{WindowBuilder, merge};
 use super::*;
 use baras_engine::game_data::{is_defensive_effect, shared_buff_id, unlogged_end_secs};
@@ -40,6 +40,7 @@ impl FightQuery<'_> {
                  FROM events
                  WHERE effect_type_id IN ({APPLY_EFFECT}, {MODIFY_CHARGES}, {REMOVE_EFFECT})
                    AND effect_id NOT IN ({DAMAGE_EFFECT}, {HEAL_EFFECT})
+                   AND {NOT_A_CASTER_MARKER}
                    AND {source_match}
                  ORDER BY line_number"
             ))
