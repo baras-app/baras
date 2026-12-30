@@ -639,8 +639,8 @@ select optgroup {
   overflow: clip; /* not hidden: that would let a tight row squeeze the labels */
   background: rgba(var(--fg-rgb), 0.25);
   background-clip: padding-box;
-  border: 1px solid rgba(var(--fg-rgb), 0.25);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-md);
 }
 
 .filter-pills .seg {
@@ -649,12 +649,12 @@ select optgroup {
   align-items: center;
   justify-content: center;
   gap: 0.35em;
-  padding: calc(0.3em + 2px) 0.75em;
+  padding: calc(0.3em + 1.5px) 0.75em;
   border: 0;
   border-radius: 0;
   background: var(--bg-input);
   box-shadow: none; /* not the base button shadow */
-  color: var(--text-secondary);
+  color: var(--text-tertiary);
   font: inherit;
   font-size: 0.9em;
   /* `font: inherit` brings the root's 24px line box, far taller than this text */
@@ -674,16 +674,17 @@ select optgroup {
 .filter-pills.seg-fill { display: flex; }
 .filter-pills.seg-fill .seg { flex: 1; justify-content: center; white-space: nowrap; }
 
-.filter-pills .seg:hover { color: var(--text-primary); background: var(--bg-raised); }
+.filter-pills .seg:hover { color: var(--text-primary); background: color-mix(in srgb, var(--text-primary) 5%, var(--bg-input)); }
 .filter-pills .seg:focus-visible { outline: 2px solid var(--swtor-blue); outline-offset: -2px; }
 
 .filter-pills .seg.active {
   color: var(--text-primary);
-  background: color-mix(in srgb, var(--text-primary) 28%, var(--bg-input));
+  background: var(--bg-raised);
+  box-shadow: inset 0 -2px 0 var(--swtor-blue); /* the page tabs' underline */
 }
 .filter-pills .seg.active > i { color: var(--text-accent); }
-/* Emblems bring their own colors: a softer fill, and the unpicked one dimmed */
-.filter-pills:has(.naming-emblem) .seg.active { background: color-mix(in srgb, var(--text-primary) 14%, var(--bg-input)); }
+/* Emblems bring their own colors: no underline, the unpicked one dimmed */
+.filter-pills:has(.naming-emblem) .seg.active { box-shadow: none; }
 .filter-pills .seg:not(.active, :hover) .naming-emblem { opacity: 0.5; }
 .filter-pills .seg.active.tier-story > i { color: var(--color-success); }
 .filter-pills .seg.active.tier-veteran > i { color: var(--text-gold); }
