@@ -55,6 +55,38 @@ pub async fn upload_to_parsely(
         .unwrap_or("combat.txt")
         .to_string();
 
+    let options = UploadOptions {
+        visibility,
+        notes,
+        guild_log,
+        guild,
+        no_guild,
+    };
+    send_upload(compressed, filename, options, &handle).await
+}
+
+struct UploadOptions {
+    visibility: u8,
+    notes: Option<String>,
+    guild_log: bool,
+    guild: Option<String>,
+    no_guild: bool,
+}
+
+async fn send_upload(
+    compressed: Vec<u8>,
+    filename: String,
+    options: UploadOptions,
+    handle: &ServiceHandle,
+) -> Result<ParselyUploadResponse, String> {
+    let UploadOptions {
+        visibility,
+        notes,
+        guild_log,
+        guild,
+        no_guild,
+    } = options;
+
     let file_part = Part::bytes(compressed)
         .file_name(filename)
         .mime_str("text/html")
@@ -79,7 +111,7 @@ pub async fn upload_to_parsely(
             form = form.text("guild", g.to_string());
         }
 
-        remember_guild(&handle, guild.as_deref()).await;
+        remember_guild(handle, guild.as_deref()).await;
     }
 
     if guild_log && !no_guild {
@@ -177,54 +209,14 @@ pub async fn upload_encounter_to_parsely(
     let base_filename = path.file_name().and_then(|n| n.to_str()).unwrap_or("combat.txt");
     let filename = format!("{}_lines_{}-{}.txt", base_filename, start_line, end_line);
 
-    let file_part = Part::bytes(compressed)
-        .file_name(filename)
-        .mime_str("text/html")
-        .map_err(|e| format!("Failed to create file part: {}", e))?;
-
-    let mut form = Form::new()
-        .part("file", file_part)
-        .text("public", visibility.to_string());
-
-    if let Some(ref note) = notes
-        && !note.is_empty()
-    {
-        form = form.text("notes", note.clone());
-    }
-
-    let config = handle.config().await;
-    if !config.parsely.username.is_empty() && !config.parsely.password.is_empty() {
-        form = form.text("username", config.parsely.username.clone());
-        form = form.text("password", config.parsely.password.clone());
-        let resolved_guild = resolve_upload_guild(&config.parsely, guild.as_deref(), no_guild);
-        if let Some(g) = resolved_guild.as_deref() {
-            form = form.text("guild", g.to_string());
-        }
-
-        remember_guild(&handle, guild.as_deref()).await;
-    }
-
-    if guild_log && !no_guild {
-        form = form.text("guild-log", "1");
-    }
-
-    let client = reqwest::Client::new();
-    let response = client
-        .post(PARSELY_URL)
-        .header("User-Agent", USER_AGENT)
-        .header("Referer", REFERER)
-        .multipart(form)
-        .timeout(std::time::Duration::from_secs(300))
-        .send()
-        .await
-        .map_err(|e| format!("Upload failed: {}", e))?;
-
-    let response_text = response
-        .text()
-        .await
-        .map_err(|e| format!("Failed to read response: {}", e))?;
-
-    parse_parsely_response(&response_text)
+    let options = UploadOptions {
+        visibility,
+        notes,
+        guild_log,
+        guild,
+        no_guild,
+    };
+    send_upload(compressed, filename, options, &handle).await
 }
 
 /// Includes [`PARSELY_TRAILING`] past `end_line` for late-arriving damage/death events.
