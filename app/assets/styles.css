@@ -6875,25 +6875,6 @@ a.contributor-name:hover {
   white-space: nowrap;
 }
 
-.sidebar-encounter-item .result-indicator {
-  font-size: 1em;
-  flex-shrink: 0;
-  line-height: 1;
-  vertical-align: middle;
-}
-
-.sidebar-encounter-item .result-indicator.success {
-  color: var(--color-success);
-}
-
-.sidebar-encounter-item .result-indicator.wipe {
-  color: var(--color-error);
-}
-
-.sidebar-encounter-item .result-indicator.unknown {
-  color: var(--text-muted);
-}
-
 .sidebar-encounter-item .parsely-upload-btn {
   font-size: 1em;
   padding: 0 0.3em;

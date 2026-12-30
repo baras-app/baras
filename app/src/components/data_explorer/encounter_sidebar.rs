@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 use super::ctx::{ExplorerCtx, repaint_with};
-use super::fight_rows::{FightRow, boss_groups};
+use super::fight_rows::{FightRow, boss_groups, result_icon};
 use crate::api;
 use crate::components::toggle_switch::ToggleSwitch;
 use crate::components::{ToastSeverity, use_toast};
@@ -37,6 +37,12 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
         let (_, _) = (history_version(), encounters.read().len());
         async move { api::get_session_run_links().await }
     });
+
+    let mut select = move |id: u32| {
+        feed.set(Feed::Pinned);
+        selected_encounter.set(Some(id));
+        spawn(api::show_fight_on_overlays(Some(id)));
+    };
 
     rsx! {
         aside { class: if *sidebar_collapsed.read() { "explorer-sidebar collapsed" } else { "explorer-sidebar" },
@@ -224,13 +230,18 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
 
                                     if !is_collapsed {
                                         for group in boss_groups(area_encounters) {
-                                            div { key: "{group[0].fight_id}", class: "fight-group",
-                                                if let Some(boss) = &group[0].boss_name {
-                                                    div { class: "fight-boss",
-                                                        span { class: "encounter-name", title: "{boss}", "{boss}" }
-                                                        if group.len() > 1 {
-                                                            span { class: "fight-pulls", "{group.len()} pulls" }
-                                                        }
+                                            div { key: "{group[0].fight_id}", class: "fight-group", class: if group[0].boss_name.is_some() { "fight-group-boss" },
+                                                if group.len() > 1 {
+                                                    div {
+                                                        class: "fight-boss",
+                                                        title: "Show the latest pull",
+                                                        onclick: {
+                                                            let latest = group[0].fight_id as u32;
+                                                            move |_| select(latest)
+                                                        },
+                                                        {result_icon(group.iter().find(|f| f.success).unwrap_or(&group[0]))}
+                                                        span { class: "encounter-name", {group[0].boss_name.as_deref().unwrap_or_default()} }
+                                                        span { class: "fight-pulls", "{group.len()} pulls" }
                                                     }
                                                 }
                                                 for fight in group {
@@ -239,11 +250,8 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                         fight: fight.clone(),
                                                         selected: *selected_encounter.read() == Some(fight.fight_id as u32),
                                                         rating: ttk_ratings.read().get(&fight.fight_id).cloned(),
-                                                        on_select: move |id| {
-                                                            feed.set(Feed::Pinned);
-                                                            selected_encounter.set(Some(id));
-                                                            spawn(api::show_fight_on_overlays(Some(id)));
-                                                        },
+                                                        in_group: group.len() > 1,
+                                                        on_select: select,
                                                     }
                                                 }
                                             }

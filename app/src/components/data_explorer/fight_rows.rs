@@ -14,10 +14,26 @@ pub(super) fn boss_groups(fights: &[FinishedFight]) -> Vec<&[FinishedFight]> {
         .collect()
 }
 
+/// Arena rounds carry a tri-state outcome; everything else uses success
+pub(super) fn result_icon(fight: &FinishedFight) -> Element {
+    let (class, icon, title) = match fight.pvp_outcome.as_deref() {
+        Some("win") => ("success", "fa-check", "Win"),
+        Some("loss") => ("wipe", "fa-skull", "Loss"),
+        Some(_) => ("unknown", "fa-question", "Outcome unknown"),
+        None if fight.success => ("success", "fa-check", "Kill"),
+        None => ("wipe", "fa-skull", "Wipe"),
+    };
+    rsx! {
+        span { class: "result-indicator {class}", title, i { class: "fa-solid {icon}" } }
+    }
+}
+
+/// A fight on its own has its name on a first line; pulls under a boss title are one line each
 #[component]
 pub(super) fn FightRow(
     fight: FinishedFight,
     selected: bool,
+    in_group: bool,
     rating: Option<TtkRating>,
     on_select: EventHandler<u32>,
 ) -> Element {
@@ -26,21 +42,12 @@ pub(super) fn FightRow(
     let fight_id = fight.fight_id;
     let is_pvp = fight.kind == "pvp";
 
-    // Arena rounds carry a tri-state outcome; everything else uses success
-    let (result_class, result_icon, result_title) = match fight.pvp_outcome.as_deref() {
-        Some("win") => ("success", "fa-solid fa-check", "Win"),
-        Some("loss") => ("wipe", "fa-solid fa-skull", "Loss"),
-        Some(_) => ("unknown", "fa-solid fa-question", "Outcome unknown"),
-        None if fight.success => ("success", "fa-solid fa-check", "Kill"),
-        None => ("wipe", "fa-solid fa-skull", "Wipe"),
+    let pull_number = fight.name.rsplit_once(" - ").map_or("", |(_, n)| n);
+    let name = match &fight.boss_name {
+        Some(boss) if pull_number == "1" => boss,
+        _ => &fight.name,
     };
-
-    // A boss's name is on the group above its pulls
-    let pull_number = fight
-        .boss_name
-        .as_ref()
-        .and_then(|_| fight.name.rsplit_once(" - "))
-        .map(|(_, n)| n.to_string());
+    let length = formatting::format_duration(fight.duration_seconds);
 
     let since_entry = fight
         .instance_entered
@@ -92,18 +99,25 @@ pub(super) fn FightRow(
             class: if selected { "selected" },
             title: "{row_title}",
             onclick: move |_| on_select.call(fight_id as u32),
+            if !in_group {
+                div { class: "fight-title",
+                    {result_icon(&fight)}
+                    span { class: "encounter-name", "{name}" }
+                    span { class: "fight-length", "{length}" }
+                }
+            }
             div { class: "fight-line",
-                span { class: "result-indicator {result_class}", title: result_title,
-                    i { class: "{result_icon}" }
+                if in_group {
+                    {result_icon(&fight)}
+                    span { class: "fight-number", "{pull_number}" }
+                    span { class: "fight-length", "{length}" }
                 }
-                if let Some(number) = pull_number {
-                    span { class: "fight-number", "{number}" }
+                if fight.boss_name.is_some() || is_pvp || npcs.is_empty() {
+                    if let Some((shown, _)) = &started {
+                        span { class: "fight-start", "{shown}" }
+                    }
                 } else {
-                    span { class: "encounter-name", "{fight.name}" }
-                }
-                span { class: "fight-length", "{formatting::format_duration(fight.duration_seconds)}" }
-                if (fight.boss_name.is_some() || is_pvp) && let Some((shown, _)) = &started {
-                    span { class: "fight-start", "{shown}" }
+                    span { class: "fight-npcs", "{npcs}" }
                 }
                 if let Some(url) = fight.parsely_link.clone() {
                     button {
@@ -148,9 +162,6 @@ pub(super) fn FightRow(
                         "{r.pct}"
                     }
                 }
-            }
-            if fight.boss_name.is_none() && !is_pvp && !npcs.is_empty() {
-                div { class: "fight-npcs", "{npcs}" }
             }
         }
     }

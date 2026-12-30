@@ -4256,7 +4256,7 @@ button.aggro-key:hover {
 
 /* ─── Encounter sidebar: one card per area, its bosses and trash as rows ─── */
 .fight-area {
-  margin-bottom: var(--space-sm);
+  margin-bottom: var(--space-md);
   border: 1px solid var(--border-medium);
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -4265,84 +4265,127 @@ button.aggro-key:hover {
 .fight-area .sidebar-section-header {
   margin: 0;
   border-radius: 0;
-  background: rgba(var(--fg-rgb), 0.06);
+  background: rgba(var(--fg-rgb), 0.11);
 }
 
 .fight-area .sidebar-section-header:hover {
-  background: rgba(var(--fg-rgb), 0.1);
+  background: rgba(var(--fg-rgb), 0.15);
 }
 
 .fight-area .sidebar-section-header .section-area {
   color: var(--text-primary);
 }
 
-.fight-group {
-  border-top: 1px solid var(--border-light);
+/* Bosses sit on a raised band, trash on the bare card: a line only where two bosses meet */
+.fight-group-boss {
+  background: rgba(var(--fg-rgb), 0.05);
+}
+
+.fight-group-boss + .fight-group-boss {
+  border-top: 1px solid var(--border-medium);
+}
+
+.fight-boss,
+.fight-row .fight-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
 }
 
 .fight-boss {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5em;
-  padding: calc(0.4em * var(--row-k)) 0.75em 0;
+  padding: calc(0.45em * var(--row-k)) 0.6em calc(0.2em * var(--row-k));
+  border-left: 3px solid transparent;
+  cursor: pointer;
 }
 
-.fight-boss .encounter-name {
+.fight-boss:hover {
+  background: var(--blue-alpha-5);
+}
+
+.fight-area .encounter-name {
   flex: 1;
   min-width: 0;
   font-size: 0.85em;
+  color: var(--text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.fight-group-boss .encounter-name {
+  color: var(--text-primary);
+}
+
 .fight-boss .fight-pulls {
   font-size: 0.75em;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
 .fight-area .fight-row {
   margin: 0;
-  padding: calc(0.25em * var(--row-k)) 0.6em;
+  padding: calc(0.4em * var(--row-k)) 0.6em;
   border-radius: 0;
 }
 
-/* The group's top line already splits bosses: none between pulls */
-.fight-area .fight-row + .fight-row {
+.explorer-sidebar .fight-area .fight-row + .fight-row {
   box-shadow: none;
+}
+
+.fight-area .result-indicator {
+  flex-shrink: 0;
+  width: 1rem;
+  font-size: 0.75rem;
+  line-height: 1;
+  text-align: center;
+}
+
+.fight-area .result-indicator.success {
+  color: var(--color-success);
+}
+
+.fight-area .result-indicator.wipe {
+  color: var(--color-error);
+}
+
+.fight-area .result-indicator.unknown {
+  color: var(--text-muted);
 }
 
 .fight-row .fight-line {
   display: flex;
   align-items: center;
   gap: 0.6em;
+  /* Under the name: past the result icon and its gap */
+  padding-left: 1.5rem;
   font-size: 0.75em;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.fight-row .result-indicator {
-  width: 1.2em;
-  text-align: center;
-}
-
-.fight-row .encounter-name {
-  flex: 1;
-  min-width: 0;
-  font-size: 1.1em;
-  font-weight: 400;
-  color: var(--text-secondary);
-}
-
 .fight-row .fight-number {
   min-width: 1.2em;
+  color: var(--text-muted);
 }
 
 .fight-row .fight-length {
   min-width: 2.6em;
-  color: var(--text-secondary);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.fight-row .fight-title .fight-length {
+  font-size: 0.75em;
+  text-align: right;
+}
+
+.fight-row .fight-npcs {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .fight-row .parsely-upload-btn {
@@ -4356,12 +4399,4 @@ button.aggro-key:hover {
 
 .fight-row .fight-boss-hp {
   color: var(--color-error);
-}
-
-.fight-row .fight-npcs {
-  font-size: 0.75em;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
