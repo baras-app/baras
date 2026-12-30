@@ -1,6 +1,7 @@
 mod alacrity_buffs;
 mod attack_types;
 mod bosses;
+mod buff_ends;
 mod channel_abilities;
 mod defensive_cooldowns;
 mod difficulty;
@@ -26,6 +27,7 @@ mod world_bosses;
 pub use alacrity_buffs::{ALACRITY_BUFFS, AlacrityBuff};
 pub use attack_types::{ATTACK_TYPES, attack_type, is_periodic};
 pub use bosses::{BossInfo, ContentType, lookup_boss};
+pub use buff_ends::{shared_buff_id, shared_buff_ids, unlogged_end_secs};
 pub use channel_abilities::{cast_secs, channel_proc, channel_proc_effects, channel_secs, channel_ticks, is_cast};
 pub use defensive_cooldowns::{is_defensive_ability, is_defensive_effect};
 pub use difficulty::{Difficulty, Tier, difficulty_id, difficulty_key_matches, difficulty_parts};

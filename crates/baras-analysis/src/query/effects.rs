@@ -2,10 +2,11 @@ use crate::query::QueryError;
 use std::collections::HashMap;
 
 use super::*;
-use baras_engine::game_data::is_defensive_effect;
+use baras_engine::game_data::{is_defensive_effect, shared_buff_id, shared_buff_ids, unlogged_end_secs};
 
 pub(super) const APPLY_EFFECT: i64 = 836045448945477;
 pub(super) const REMOVE_EFFECT: i64 = 836045448945478;
+pub(super) const MODIFY_CHARGES: i64 = 836045448953666;
 pub(super) const ABILITY_ACTIVATE: i64 = 836045448945479;
 pub(super) const DAMAGE_EFFECT: i64 = 836045448945501;
 pub(super) const HEAL_EFFECT: i64 = 836045448945500;
@@ -44,6 +45,7 @@ struct RawWindow {
 }
 
 struct Apply {
+    effect_id: i64,
     effect_name: String,
     ability_name: String,
     timestamp: Option<i64>,
@@ -61,14 +63,14 @@ fn clamp_window(w: &RawWindow, range_start: f64, range_end: f64) -> Option<(f64,
 
 impl FightQuery<'_> {
     /// Pre-combat events count from 0.0. Each apply ends at MIN(next apply, first remove after it, encounter end),
-    /// per effect and target.
+    /// per effect and target; the ids of one buff (`shared_buff_id`) count as one effect.
     async fn effect_windows(&self, filters: &str, duration: f64) -> Result<Vec<RawWindow>, QueryError> {
         let batches = self
             .sql(&format!(
                 "SELECT effect_type_id, effect_id, effect_name, ability_name, target_name,
                         COALESCE(combat_time_secs, 0.0), timestamp, line_number
                  FROM events
-                 WHERE effect_type_id IN ({APPLY_EFFECT}, {REMOVE_EFFECT})
+                 WHERE effect_type_id IN ({APPLY_EFFECT}, {MODIFY_CHARGES}, {REMOVE_EFFECT})
                    AND effect_id NOT IN ({DAMAGE_EFFECT}, {HEAL_EFFECT})
                    {filters}"
             ))
@@ -76,7 +78,8 @@ impl FightQuery<'_> {
 
         let mut applies: HashMap<(i64, String), Vec<Apply>> = HashMap::new();
         let mut removes: HashMap<(i64, String), Vec<f64>> = HashMap::new();
-        let mut first_removes: HashMap<(i64, String, String), f64> = HashMap::new();
+        let mut changes: HashMap<(i64, String), Vec<f64>> = HashMap::new();
+        let mut first_removes: HashMap<(i64, String, String), (f64, i64)> = HashMap::new();
         for batch in &batches {
             let types = col_i64(batch, 0)?;
             let effect_ids = col_i64(batch, 1)?;
@@ -88,8 +91,14 @@ impl FightQuery<'_> {
             let lines = col_i64(batch, 7)?;
             let rows = effect_names.into_iter().zip(ability_names).zip(targets).enumerate();
             for (i, ((effect_name, ability_name), target)) in rows {
-                if types[i] == APPLY_EFFECT {
-                    applies.entry((effect_ids[i], target)).or_default().push(Apply {
+                let shared_id = shared_buff_id(effect_ids[i]);
+                if types[i] == MODIFY_CHARGES {
+                    if unlogged_end_secs(effect_ids[i]).is_some() {
+                        changes.entry((effect_ids[i], target)).or_default().push(times[i]);
+                    }
+                } else if types[i] == APPLY_EFFECT {
+                    applies.entry((shared_id, target)).or_default().push(Apply {
+                        effect_id: effect_ids[i],
                         effect_name,
                         ability_name,
                         timestamp: Some(timestamps[i]),
@@ -102,9 +111,13 @@ impl FightQuery<'_> {
                         .or_default()
                         .push(times[i]);
                     first_removes
-                        .entry((effect_ids[i], target, effect_name))
-                        .and_modify(|t| *t = t.min(times[i]))
-                        .or_insert(times[i]);
+                        .entry((shared_id, target, effect_name))
+                        .and_modify(|first| {
+                            if times[i] < first.0 {
+                                *first = (times[i], effect_ids[i]);
+                            }
+                        })
+                        .or_insert((times[i], effect_ids[i]));
                 }
             }
         }
@@ -112,8 +125,8 @@ impl FightQuery<'_> {
         // Infer pre-combat applications from "orphan" removes — a remove with no
         // apply before it for the same effect and target. The source filter
         // applies to removes too: EffectRemoved's source is the original applier.
-        for ((effect_id, target, effect_name), first_remove) in first_removes {
-            let list = applies.entry((effect_id, target)).or_default();
+        for ((shared_id, target, effect_name), (first_remove, effect_id)) in first_removes {
+            let list = applies.entry((shared_id, target)).or_default();
             let first_apply = list
                 .iter()
                 .filter(|a| a.timestamp.is_some())
@@ -121,6 +134,7 @@ impl FightQuery<'_> {
                 .reduce(f64::min);
             if first_apply.is_none_or(|t| first_remove < t) {
                 list.push(Apply {
+                    effect_id,
                     effect_name,
                     ability_name: String::new(),
                     timestamp: None,
@@ -132,19 +146,35 @@ impl FightQuery<'_> {
 
         type ApplyKey = (i64, String, String, u64, Option<i64>, Option<u64>);
         let mut merged: HashMap<ApplyKey, Option<f64>> = HashMap::new();
+        for times in removes.values_mut().chain(changes.values_mut()) {
+            times.sort_by(f64::total_cmp);
+        }
+        let times_of = |map: &HashMap<(i64, String), Vec<f64>>, id: i64, target: &str| {
+            map.get(&(id, target.to_string())).cloned().unwrap_or_default()
+        };
         for ((effect_id, target), mut list) in applies {
             list.sort_by(|a, b| a.time.total_cmp(&b.time).then(a.line.cmp(&b.line)));
-            let removes = removes.get_mut(&(effect_id, target));
-            let removes: &[f64] = match removes {
-                Some(times) => {
-                    times.sort_by(f64::total_cmp);
-                    times
-                }
-                None => &[],
-            };
+            let mut ends: HashMap<i64, (Vec<f64>, Vec<f64>)> = HashMap::new();
+            for a in &list {
+                ends.entry(a.effect_id).or_insert_with(|| {
+                    (
+                        times_of(&removes, a.effect_id, &target),
+                        times_of(&changes, a.effect_id, &target),
+                    )
+                });
+            }
             let next_times: Vec<Option<f64>> = (1..=list.len()).map(|i| list.get(i).map(|a| a.time)).collect();
             for (apply, next) in list.into_iter().zip(next_times) {
-                let first_remove = removes.get(removes.partition_point(|&t| t < apply.time)).copied();
+                let (removes, changes) = &ends[&apply.effect_id];
+                let first_remove = match unlogged_end_secs(apply.effect_id) {
+                    Some(secs) if removes.is_empty() => {
+                        let secs = secs as f64;
+                        let until = next.unwrap_or(duration);
+                        let later = changes.iter().filter(|&&t| t > apply.time && t < until);
+                        Some(later.fold(apply.time + secs, |end, &t| if t <= end { t + secs } else { end }))
+                    }
+                    _ => removes.get(removes.partition_point(|&t| t < apply.time)).copied(),
+                };
                 let key = (
                     effect_id,
                     apply.effect_name,
@@ -303,7 +333,8 @@ impl FightQuery<'_> {
         let range_start = time_range.map(|tr| tr.start).unwrap_or(0.0) as f64;
         let range_end = time_range.map(|tr| tr.end).unwrap_or(duration) as f64;
 
-        let filters = format!("AND effect_id = {effect_id} {target_filter} {src_filter}");
+        let ids: Vec<String> = shared_buff_ids(effect_id).iter().map(i64::to_string).collect();
+        let filters = format!("AND effect_id IN ({}) {target_filter} {src_filter}", ids.join(", "));
         let mut spans: Vec<(f64, f64)> = self
             .effect_windows(&filters, duration as f64)
             .await?

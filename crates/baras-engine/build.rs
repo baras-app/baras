@@ -27,6 +27,7 @@ fn main() {
     generate_defensive_cooldown_sets(&out_dir, &mirrors);
     generate_raid_debuffs_map(&out_dir);
     generate_taunt_effects_map(&out_dir);
+    generate_buff_ends(&out_dir);
     generate_pvp_areas(&out_dir);
     generate_npc_radii(&out_dir);
     generate_shields(&out_dir);
@@ -832,6 +833,79 @@ fn generate_raid_debuffs_map(out_dir: &str) {
         writeln!(file, "    (RaidDebuff::{variant}, &[{}]),", able.join(", ")).unwrap();
     }
     writeln!(file, "];").unwrap();
+}
+
+/// `SHARED_BUFFS`: player buffs with one name, duration and class tag that stack by tag, each id → the one standing
+/// for all, preferably one whose end is logged. `UNLOGGED_ENDS`: ids of unlogged_ends.txt → duration in seconds.
+/// effect_data.csv: effect_id(0), ability_fqn(2), name(4), has_own_name(5), kind(8), other_tags(11), duration_secs(12), is_hidden(14),
+/// stack_by_tag(19).
+fn generate_buff_ends(out_dir: &str) {
+    const CLASSES: [&str; 8] = [
+        "sith_warrior",
+        "sith_inquisitor",
+        "bounty_hunter",
+        "agent",
+        "jedi_knight",
+        "jedi_consular",
+        "trooper",
+        "smuggler",
+    ];
+    let list = read_game_data("unlogged_ends.txt");
+    let unlogged: Vec<i64> = list.lines().filter_map(|l| l.trim().parse().ok()).collect();
+    let csv = read_game_data("effect_data.csv");
+    let mut durations: BTreeMap<i64, f32> = BTreeMap::new();
+    let mut buffs: BTreeMap<(String, String, String), BTreeMap<i64, Vec<String>>> = BTreeMap::new();
+    for line in csv.trim_start_matches('\u{feff}').lines().skip(1) {
+        let f = split_csv_line(line);
+        if f.len() < 20 {
+            continue;
+        }
+        let Ok(id) = f[0].trim().parse::<i64>() else { continue };
+        if unlogged.contains(&id)
+            && let Ok(secs) = f[12].parse()
+        {
+            durations.insert(id, secs);
+        }
+        let class = f[2].split('.').nth(1).filter(|class| CLASSES.contains(class));
+        if let Some(class) = class
+            && f[8] == "buff"
+            && f[5] == "True"
+            && f[14] == "False"
+            && f[19] == "True"
+        {
+            let tags = f[11].split(';').filter(|tag| tag.starts_with(&format!("{class}.")));
+            buffs
+                .entry((class.to_string(), f[4].clone(), f[12].clone()))
+                .or_default()
+                .insert(id, tags.map(str::to_string).collect());
+        }
+    }
+    for id in &unlogged {
+        assert!(
+            durations.contains_key(id),
+            "no duration in effect_data.csv for {id} of unlogged_ends.txt"
+        );
+    }
+    let mut shared = phf_codegen::Map::new();
+    for by_id in buffs.values().filter(|by_id| by_id.len() > 1) {
+        let mut tags = by_id.values();
+        let first = tags.next().unwrap();
+        if !first.iter().any(|tag| tags.clone().all(|other| other.contains(tag))) {
+            continue;
+        }
+        let ids: Vec<i64> = by_id.keys().copied().collect();
+        let main = ids.iter().find(|id| !unlogged.contains(id)).or(ids.first()).unwrap();
+        for id in &ids {
+            shared.entry(*id, main.to_string());
+        }
+    }
+    let mut ends = phf_codegen::Map::new();
+    for (id, secs) in &durations {
+        ends.entry(*id, format!("{secs}f32"));
+    }
+    let mut file = BufWriter::new(fs::File::create(Path::new(out_dir).join("buff_ends.rs")).unwrap());
+    writeln!(file, "static SHARED_BUFFS: phf::Map<i64, i64> = {};", shared.build()).unwrap();
+    writeln!(file, "static UNLOGGED_ENDS: phf::Map<i64, f32> = {};", ends.build()).unwrap();
 }
 
 /// Taunt effects (`debuff.taunt` tag) → whether the ability taunts an area.

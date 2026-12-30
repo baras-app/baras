@@ -1,0 +1,17 @@
+# Buffs whose end the game leaves out of the log, for every player or for most: apply lines and no
+# RemoveEffect. The build adds their duration from effect_data.csv; uptime ends them there unless the
+# log does have the end. From counts over 600 logs, Dec 2026.
+
+# Voltage (Saber Conduit), Clairvoyance (Profundity)
+808626377720080
+813058783969559
+# Followthrough: Snipe, Ambush, Penetrating Blasts, Takedown
+814892735004945
+3394042071089413
+3394699201085729
+987683564290311
+# Trickshot: Charged Burst, Aimed Shot, Penetrating Rounds, Quickdraw
+807157498904848
+1112293450449161
+3404435891945757
+807243398250763
