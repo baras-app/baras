@@ -43,7 +43,7 @@ impl ChallengeColumns {
 }
 
 /// Bar style is shared with the metric overlays: the `"challenges"` appearance over the global `metric_*` options
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ChallengeOverlayConfig {
     #[serde(default)]
     pub layout: ChallengeLayout,
@@ -60,7 +60,7 @@ pub struct ChallengeOverlayConfig {
     pub legacy: LegacyChallengeStyle,
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct LegacyChallengeStyle {
     pub font_color: Option<Color>,
     pub default_bar_color: Option<Color>,

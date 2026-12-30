@@ -133,12 +133,19 @@ pub fn MetricOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: Met
     let a = appearance_for(&s, &tab_key());
     let o = a.overrides;
     let m = s.metric_options_for(&o);
-    let check = move |label, checked, set: fn(&mut OverlayAppearanceConfig, Option<bool>)| {
+    let shared = s.metric_options_for(&Default::default());
+    // Back at the shared value, a row not saved as an override follows it again
+    let saved_own = move || draft.with_saved(|s| s.appearances.get(&*tab_key.peek()).is_some_and(|a| row.is_set(a)));
+    let check = move |label, checked, shared: bool, set: fn(&mut OverlayAppearanceConfig, Option<bool>)| {
         rsx! {
-            Check { label, checked, on_change: move |v| edit_appearance(draft, &tab_key(), |a| set(a, Some(v))) }
+            Check {
+                label,
+                checked,
+                on_change: move |v| edit_appearance(draft, &tab_key(), |a| set(a, (v != shared || saved_own()).then_some(v))),
+            }
         }
     };
-    let px = move |label, value: f32, max: f32, set: fn(&mut OverlayAppearanceConfig, Option<f32>)| {
+    let px = move |label, value: f32, shared: f32, max: f32, set: fn(&mut OverlayAppearanceConfig, Option<f32>)| {
         rsx! {
             Slider {
                 label,
@@ -146,7 +153,10 @@ pub fn MetricOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: Met
                 min: 0.0,
                 max: max as f64,
                 suffix: "px",
-                on_change: move |v: f64| edit_appearance(draft, &tab_key(), |a| set(a, Some(v as f32))),
+                on_change: move |v: f64| {
+                    let v = v as f32;
+                    edit_appearance(draft, &tab_key(), |a| set(a, (v != shared || saved_own()).then_some(v)))
+                },
             }
         }
     };
@@ -157,19 +167,23 @@ pub fn MetricOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: Met
             px(
                 "Bar Spacing",
                 s.bar_gap_for(&tab_key()).unwrap_or_default(),
+                s.shared_bar_gap_for(&tab_key()).unwrap_or_default(),
                 MAX_BAR_GAP,
                 |a, v| a.bar_gap = v,
             ),
         ),
         MetricRow::StackFromBottom => (
             |a| a.overrides.stack_from_bottom = None,
-            check("Stack from Bottom", m.stack_from_bottom, |a, v| {
-                a.overrides.stack_from_bottom = v
-            }),
+            check(
+                "Stack from Bottom",
+                m.stack_from_bottom,
+                shared.stack_from_bottom,
+                |a, v| a.overrides.stack_from_bottom = v,
+            ),
         ),
         MetricRow::ShowEmptyBars => (
             |a| a.overrides.show_empty_bars = None,
-            check("Show Empty Bars", m.show_empty_bars, |a, v| {
+            check("Show Empty Bars", m.show_empty_bars, shared.show_empty_bars, |a, v| {
                 a.overrides.show_empty_bars = v
             }),
         ),
@@ -181,7 +195,10 @@ pub fn MetricOverrideRow(draft: SettingsDraft, tab_key: Signal<String>, row: Met
                     value: icon_mode_key(m.class_icon_mode),
                     options: ICON_MODES.to_vec(),
                     on_change: move |v: String| {
-                        edit_appearance(draft, &tab_key(), |a| a.overrides.class_icon_mode = Some(icon_mode_from(&v)))
+                        let mode = icon_mode_from(&v);
+                        edit_appearance(draft, &tab_key(), |a| {
+                            a.overrides.class_icon_mode = (mode != shared.class_icon_mode || saved_own()).then_some(mode);
+                        })
                     },
                 }
             },

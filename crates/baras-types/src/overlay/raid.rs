@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 // Raid Overlay Settings
 // ─────────────────────────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RaidOverlaySettings {
     #[serde(default = "default_grid_columns")]
     pub grid_columns: u8,
@@ -92,7 +92,7 @@ impl RaidOverlaySettings {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Fixed 4 rows: arena teams fill one column, warzone teams two
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EnemyFramesConfig {
     #[serde(default = "default_true")]
     pub show_target: bool,

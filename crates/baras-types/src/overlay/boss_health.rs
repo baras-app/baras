@@ -19,7 +19,7 @@ pub enum IconPosition {
     Right,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BossHealthConfig {
     #[serde(default = "default_boss_bar_color")]
     pub bar_color: Color,

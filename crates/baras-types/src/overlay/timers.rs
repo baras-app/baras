@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 // Timer Overlay Configuration
 // ─────────────────────────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TimerOverlayConfig {
     #[serde(default = "default_timer_bar_color")]
     pub default_bar_color: Color,
@@ -96,7 +96,7 @@ impl Default for TimerOverlayConfig {
 // Alerts Overlay Configuration
 // ─────────────────────────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AlertsOverlayConfig {
     /// 18 on new installs; configs saved without it keep 12
     /// Pre-Scale size in px: read once by `migrate_own_text_sizes`

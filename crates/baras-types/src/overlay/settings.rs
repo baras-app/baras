@@ -48,7 +48,7 @@ impl OverlayProfile {
 // Overlay Settings (combined)
 // ─────────────────────────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OverlaySettings {
     #[serde(default)]
     pub positions: HashMap<String, OverlayPositionConfig>,
@@ -323,6 +323,14 @@ impl OverlaySettings {
         })
     }
 
+    /// Leaves out what saves on its own: window positions and overlay toggles
+    pub fn same_style(&self, other: &Self) -> bool {
+        let mut own = self.clone();
+        own.positions.clone_from(&other.positions);
+        own.enabled.clone_from(&other.enabled);
+        own == *other
+    }
+
     pub fn set_position(&mut self, overlay_type: &str, config: OverlayPositionConfig) {
         self.positions.insert(overlay_type.to_string(), config);
     }
@@ -525,9 +533,16 @@ impl OverlaySettings {
     /// `None` when the overlay's layout has no stacked bars. Unscaled pixels, except Boss Health and Boss Priority,
     /// whose gaps grow with their scale
     pub fn bar_gap_for(&self, overlay_type: &str) -> Option<f32> {
+        let shared = self.shared_bar_gap_for(overlay_type)?;
+        let own = self.appearances.get(overlay_type).and_then(|a| a.bar_gap);
+        Some(own.unwrap_or(shared).clamp(0.0, MAX_BAR_GAP))
+    }
+
+    /// Without the overlay's own `bar_gap`
+    pub fn shared_bar_gap_for(&self, overlay_type: &str) -> Option<f32> {
         use OverlayType::*;
         let effects = |cfg: &EffectsConfig| (cfg.layout == EffectsLayout::Bar).then_some(4.0);
-        let default = match OverlayType::from_config_key(overlay_type)? {
+        match OverlayType::from_config_key(overlay_type)? {
             Metric(_) | Challenges => Some(self.metric_bar_gap),
             TimersA | TimersB => Some(2.0),
             EffectsA => effects(&self.effects_a),
@@ -540,9 +555,7 @@ impl OverlaySettings {
             BossPriority => Some(3.0),
             Personal | Raid | Alerts | Notes | CombatTime | OperationTimer | EnemyFrames | AbilityCast
             | PvpScorecard => None,
-        }?;
-        let own = self.appearances.get(overlay_type).and_then(|a| a.bar_gap);
-        Some(own.unwrap_or(default).clamp(0.0, MAX_BAR_GAP))
+        }
     }
 
     pub fn has_overrides(&self, overlay_type: &str) -> bool {

@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 // Notes Overlay Configuration
 // ─────────────────────────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct NotesOverlayConfig {
     /// Pre-Scale size in px: read once by `migrate_own_text_sizes`
     #[serde(default, skip_serializing, rename = "font_size")]
@@ -24,7 +24,7 @@ pub const NOTES_BASE_FONT_SIZE: f32 = 14.0;
 // Combat Time Overlay Configuration
 // ─────────────────────────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CombatTimeOverlayConfig {
     #[serde(default = "default_true")]
     pub show_title: bool,
@@ -54,7 +54,7 @@ impl Default for CombatTimeOverlayConfig {
 // Ability Cast Overlay Configuration
 // ─────────────────────────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AbilityCastOverlayConfig {
     #[serde(default = "default_ability_cast_prune_secs")]
     pub prune_secs: f32,
@@ -94,7 +94,7 @@ impl Default for AbilityCastOverlayConfig {
 // Operation Timer Overlay Configuration
 // ─────────────────────────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OperationTimerOverlayConfig {
     #[serde(default = "default_true")]
     pub show_title: bool,

@@ -194,7 +194,7 @@ impl PersonalStat {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PersonalOverlayConfig {
     #[serde(default = "default_personal_stats")]
     pub visible_stats: Vec<PersonalStat>,

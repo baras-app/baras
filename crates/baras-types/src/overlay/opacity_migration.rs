@@ -4,7 +4,7 @@ use super::kind::MetricType;
 use super::settings::OverlaySettings;
 
 /// Flattened into `OverlaySettings` to read from their old keys; never written back
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default)]
 pub struct LegacyOpacities {
     metric_opacity: Option<u8>,

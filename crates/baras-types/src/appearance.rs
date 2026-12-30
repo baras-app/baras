@@ -59,7 +59,7 @@ pub enum ClassIconMode {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Each field covers a mirror-class pair (Imperial / Republic)
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ClassColorConfig {
     #[serde(default = "default_class_color_sorcerer")]
     pub sorcerer_sage: Color,
@@ -136,7 +136,7 @@ impl ClassColorConfig {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OverlayAppearanceConfig {
     #[serde(default = "default_true")]
     pub show_header: bool,

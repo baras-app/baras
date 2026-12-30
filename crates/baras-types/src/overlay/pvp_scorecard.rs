@@ -2,7 +2,7 @@ use crate::Color;
 use crate::serde_defaults::default_true;
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PvpScorecardOverlayConfig {
     #[serde(default = "default_true")]
     pub show_title: bool,

@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 // Effects A/B/C Overlay Config (consolidated personal effects)
 // ─────────────────────────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EffectsConfig {
     #[serde(default, skip_serializing, rename = "icon_size")]
     pub legacy_icon_size: Option<u8>,
@@ -101,7 +101,7 @@ impl Default for EffectsConfig {
 // Cooldown Tracker Overlay Config
 // ─────────────────────────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CooldownTrackerConfig {
     #[serde(default, skip_serializing, rename = "icon_size")]
     pub legacy_icon_size: Option<u8>,
@@ -151,7 +151,7 @@ impl Default for CooldownTrackerConfig {
 // DOT Tracker Overlay Config
 // ─────────────────────────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DotTrackerConfig {
     #[serde(default, skip_serializing, rename = "icon_size")]
     pub legacy_icon_size: Option<u8>,
