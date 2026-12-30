@@ -226,95 +226,46 @@ pub async fn upload_encounter_to_parsely(
 }
 
 /// Includes [`PARSELY_TRAILING_SECS`] past `end_line` for late-arriving damage/death events.
-/// Log files are Windows-1252: raw bytes split by newlines, no UTF-8 conversion.
 fn extract_and_compress_lines(
     path: &Path,
     start_line: u64,
     end_line: u64,
     area_entered_line: Option<u64>,
 ) -> std::io::Result<Vec<u8>> {
-    use std::io::Read;
-
-    let mut file = std::fs::File::open(path)?;
-    let mut contents = Vec::new();
-    file.read_to_end(&mut contents)?;
-
+    let log = std::fs::read(path)?;
     let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
-    let mut area_line_content: Option<&[u8]> = None;
-
-    let capture_area_line = area_entered_line.map(|l| l < start_line).unwrap_or(false);
-
-    let mut line_num: u64 = 0;
-    let mut start = 0;
-    let mut end_line_secs: Option<u32> = None;
-
-    for (i, &byte) in contents.iter().enumerate() {
-        if byte == b'\n' {
-            line_num += 1;
-            let line_end = if i > 0 && contents[i - 1] == b'\r' { i - 1 } else { i };
-            let line = &contents[start..line_end];
-
-            if capture_area_line && Some(line_num) == area_entered_line {
-                area_line_content = Some(line);
-            }
-
-            if line_num >= start_line && line_num <= end_line {
-                if let Some(area_line) = area_line_content.take() {
-                    encoder.write_all(area_line)?;
-                    encoder.write_all(b"\n")?;
-                }
-                encoder.write_all(line)?;
-                encoder.write_all(b"\n")?;
-
-                if line_num == end_line {
-                    end_line_secs = extract_timestamp_secs(line);
-                }
-            } else if line_num > end_line {
-                if let Some(end_secs) = end_line_secs {
-                    if let Some(line_secs) = extract_timestamp_secs(line) {
-                        // Midnight wraparound
-                        let elapsed = if line_secs >= end_secs {
-                            line_secs - end_secs
-                        } else {
-                            break;
-                        };
-                        if elapsed <= PARSELY_TRAILING_SECS {
-                            encoder.write_all(line)?;
-                            encoder.write_all(b"\n")?;
-                        } else {
-                            break;
-                        }
-                    } else {
-                        break;
-                    }
-                } else {
-                    break;
-                }
-            }
-
-            start = i + 1;
-        }
+    for line in encounter_lines(&log, start_line, end_line, area_entered_line) {
+        encoder.write_all(baras_engine::log::without_ending(line))?;
+        encoder.write_all(b"\n")?;
     }
-
-    if start < contents.len() {
-        line_num += 1;
-        let line = &contents[start..];
-
-        if capture_area_line && Some(line_num) == area_entered_line {
-            area_line_content = Some(line);
-        }
-
-        if line_num >= start_line && line_num <= end_line {
-            if let Some(area_line) = area_line_content.take() {
-                encoder.write_all(area_line)?;
-                encoder.write_all(b"\n")?;
-            }
-            encoder.write_all(line)?;
-            encoder.write_all(b"\n")?;
-        }
-    }
-
     encoder.finish()
+}
+
+/// The `AreaEntered` line always comes first. A fight's lines start right after the fight before it, so when the player
+/// zoned in between, that line is among them and the ones above it belong to the previous area.
+fn encounter_lines(log: &[u8], start_line: u64, end_line: u64, area_entered_line: Option<u64>) -> Vec<&[u8]> {
+    let start_line = area_entered_line
+        .filter(|area| (start_line..=end_line).contains(area))
+        .unwrap_or(start_line);
+
+    let mut found = Vec::new();
+    let mut end_secs = None;
+    for (number, line) in (1u64..).zip(baras_engine::log::lines(log)) {
+        if number > end_line {
+            let in_time = end_secs
+                .zip(extract_timestamp_secs(line))
+                // Past midnight the time is lower: stop there
+                .is_some_and(|(end, now)| (end..=end + PARSELY_TRAILING_SECS).contains(&now));
+            if !in_time {
+                break;
+            }
+            found.push(line);
+        } else if number >= start_line || Some(number) == area_entered_line {
+            found.push(line);
+            end_secs = extract_timestamp_secs(line);
+        }
+    }
+    found
 }
 
 /// `[HH:MM:SS.mmm] ...` → HH*3600 + MM*60 + SS
@@ -416,4 +367,33 @@ pub async fn query_parsely_percentiles(
     handle: State<'_, ServiceHandle>,
 ) -> Result<Option<baras_types::EncounterRatings>, String> {
     Ok(handle.parsely_percentiles(fight_id, local_only).await)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_encounter_upload_starts_with_its_area_line() {
+        let log = b"[10:00:00.000] fleet\r\n\r\n[10:00:01.000] idle\r\n[10:00:02.000] area\r\n[10:00:03.000] pull\r\n\
+            [10:00:04.000] end\r\n[10:00:09.000] late\r\n[10:00:10.000] next\r\n";
+        let cut = |start, area| {
+            encounter_lines(log, start, 5, area)
+                .into_iter()
+                .map(|line| std::str::from_utf8(&line[15..]).unwrap().trim_end())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            cut(1, Some(3)),
+            ["area", "pull", "end", "late"],
+            "zoned in after the last fight"
+        );
+        assert_eq!(cut(4, Some(3)), ["area", "pull", "end", "late"], "entered before it");
+        assert_eq!(
+            cut(4, Some(1)),
+            ["fleet", "pull", "end", "late"],
+            "lines between are left out"
+        );
+        assert_eq!(cut(4, None), ["pull", "end", "late"]);
+    }
 }
