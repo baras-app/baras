@@ -162,7 +162,7 @@ pub(super) fn overview_view(ctx: ExplorerCtx, european: bool) -> Element {
                                        ))
                                    })
                                    .unwrap_or_default();
-                           let has_npcs = !npcs.is_empty();
+                           let has_npcs = !table_data.pvp && !npcs.is_empty();
                            let has_challenges = !challenges.is_empty();
 
                            let mut groups: Vec<(String, Vec<&NpcHealthRow>)> = {
