@@ -3,7 +3,9 @@ mod samples;
 mod values;
 
 use baras_types::metric_template::{self, MetricTemplate, Segment};
-use baras_types::{ClassColorConfig, ClassIconMode, MAX_BAR_GAP, MetricSizes, OverlayAppearanceConfig};
+use baras_types::{
+    ClassColorConfig, ClassIconMode, MAX_BAR_GAP, MAX_METRIC_ENTRIES, MetricSizes, OverlayAppearanceConfig,
+};
 use std::borrow::Cow;
 use tiny_skia::Color;
 
@@ -104,13 +106,33 @@ impl MetricOverlay {
         self.appearance.bar_gap.unwrap_or(4.0).clamp(0.0, MAX_BAR_GAP)
     }
 
+    fn max_rows(&self) -> usize {
+        if self.appearance.shrink_to_fit {
+            self.appearance.max_entries.clamp(1, MAX_METRIC_ENTRIES) as usize
+        } else {
+            usize::MAX
+        }
+    }
+
+    fn content_fit(&self, entries: &[MetricEntry]) -> f32 {
+        if !self.appearance.shrink_to_fit {
+            return 1.0;
+        }
+        let rows = select_rows(entries, self.max_rows(), self.appearance.always_show_self, |e| {
+            self.is_shown(e)
+        });
+        let sizes = self.sizes(self.frame.scale_factor());
+        let available = sizes.available_height(self.frame.height() as f32, self.frame.edge_margin());
+        sizes.fit(available, rows.len(), self.bar_gap(), is_divided(entries, &rows))
+    }
+
     fn capacity(&self, sizes: &MetricSizes, divided: bool) -> usize {
         let divider = if divided { sizes.divider_height } else { 0.0 };
         rows_that_fit(
             sizes.available_height(self.frame.height() as f32, self.frame.edge_margin()) - divider,
             sizes.bar_height,
             self.bar_gap(),
-            usize::MAX,
+            self.max_rows(),
         )
     }
 
@@ -128,7 +150,7 @@ impl MetricOverlay {
             )
         };
         let mut rows = select(false);
-        if rows.iter().any(|&i| entries[i].is_enemy) && rows.iter().any(|&i| !entries[i].is_enemy) {
+        if is_divided(entries, &rows) {
             rows = select(true);
         }
         rows.into_iter().map(|i| &entries[i]).collect()
@@ -137,9 +159,13 @@ impl MetricOverlay {
     pub fn render(&mut self) {
         let live = std::mem::take(&mut self.entries);
         if self.frame.is_in_move_mode() {
-            let sizes = self.sizes(self.frame.scale_factor());
+            let count = if self.appearance.shrink_to_fit {
+                self.max_rows()
+            } else {
+                self.capacity(&self.sizes(self.frame.scale_factor()), false)
+            };
             let numbered = self.appearance.show_rank;
-            self.render_layout(&sample_metrics(self.capacity(&sizes, false), numbered), numbered);
+            self.render_layout(&sample_metrics(count, numbered), numbered);
         } else {
             self.render_layout(&live, self.appearance.show_rank);
         }
@@ -148,6 +174,8 @@ impl MetricOverlay {
 
     /// `numbered`: every row shows its place within its faction (Show Rank)
     fn render_layout(&mut self, entries: &[MetricEntry], numbered: bool) {
+        self.frame.set_content_fit(1.0);
+        self.frame.set_content_fit(self.content_fit(entries));
         let scale = self.frame.scale_factor();
         let sizes = self.sizes(scale);
         let visible = self.visible(entries, &sizes);
@@ -268,6 +296,10 @@ impl MetricOverlay {
             configured
         }
     }
+}
+
+fn is_divided(entries: &[MetricEntry], rows: &[usize]) -> bool {
+    rows.iter().any(|&i| entries[i].is_enemy) && rows.iter().any(|&i| !entries[i].is_enemy)
 }
 
 /// Top `capacity` values in original order: entries are sorted friendly then enemy, so the first

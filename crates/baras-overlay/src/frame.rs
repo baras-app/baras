@@ -34,6 +34,8 @@ pub struct OverlayFrame {
     alpha_override: Option<u8>,
     style: FrameStyle,
     scale: FrameScale,
+    /// Shrinks the content on top of the scale, not the window's own chrome (≤ 1)
+    content_fit: f32,
     bar_gap: f32,
     label: Option<String>,
     steppers: Vec<Stepper>,
@@ -73,6 +75,7 @@ impl OverlayFrame {
             alpha_override: None,
             style: FrameStyle::default(),
             scale,
+            content_fit: 1.0,
             bar_gap: 0.0,
             label: None,
             steppers: Vec::new(),
@@ -133,7 +136,7 @@ impl OverlayFrame {
     }
 
     pub(crate) fn corner_radius(&self) -> f32 {
-        self.scaled(self.style.corner_radius.clamp(0.0, MAX_CORNER_RADIUS))
+        self.style.corner_radius.clamp(0.0, MAX_CORNER_RADIUS) * self.window_scale()
     }
 
     pub(crate) fn style(&self) -> &FrameStyle {
@@ -209,7 +212,15 @@ impl OverlayFrame {
         std::mem::take(&mut self.pending_steps)
     }
 
+    pub(crate) fn set_content_fit(&mut self, fit: f32) {
+        self.content_fit = fit;
+    }
+
     pub(crate) fn scale_factor(&self) -> f32 {
+        self.window_scale() * self.content_fit
+    }
+
+    fn window_scale(&self) -> f32 {
         match self.scale {
             FrameScale::Fixed(scale) => scale,
             FrameScale::Window {
@@ -365,7 +376,7 @@ impl OverlayFrame {
             );
 
             if let Some(label) = self.label.clone() {
-                let font_size = self.scaled(12.0).max(10.0);
+                let font_size = (12.0 * self.window_scale()).max(10.0);
                 let label_color = Color::from_rgba8(180, 180, 180, 200);
                 TextLine::new(&label, font_size, label_color, TextLook::Glow)
                     .with_align(Align::Center)
@@ -426,7 +437,7 @@ impl OverlayFrame {
 
         let width = self.window.width() as f32;
         let height = self.window.height() as f32;
-        let indicator_size = self.scaled(16.0).max(16.0);
+        let indicator_size = (16.0 * self.window_scale()).max(16.0);
 
         let highlight = if self.window.is_resizing() {
             colors::white()

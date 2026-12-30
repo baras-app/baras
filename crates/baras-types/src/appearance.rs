@@ -153,6 +153,12 @@ pub struct OverlayAppearanceConfig {
     pub always_show_self: bool,
     #[serde(default)]
     pub show_rank: bool,
+    /// Rows shrink below the overlay's scale until up to `max_entries` fit the window
+    #[serde(default)]
+    pub shrink_to_fit: bool,
+    /// Only applies with `shrink_to_fit`
+    #[serde(default = "default_max_entries")]
+    pub max_entries: u8,
     /// See `metric_template`
     #[serde(default = "default_metric_template")]
     pub template: String,
@@ -222,6 +228,11 @@ fn default_metric_template() -> String {
 }
 
 pub const MAX_BAR_GAP: f32 = 40.0;
+pub const MAX_METRIC_ENTRIES: u8 = 16;
+
+fn default_max_entries() -> u8 {
+    MAX_METRIC_ENTRIES
+}
 
 pub(crate) fn default_bar_gap() -> f32 {
     2.0
@@ -246,6 +257,8 @@ impl Default for OverlayAppearanceConfig {
             bar_color: overlay_colors::DPS,
             always_show_self: false,
             show_rank: false,
+            shrink_to_fit: false,
+            max_entries: MAX_METRIC_ENTRIES,
             template: default_metric_template(),
             legacy_show_total: None,
             legacy_show_per_second: None,

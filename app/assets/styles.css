@@ -2367,6 +2367,11 @@ details[open] .collapsible-summary::before {
   border-color: var(--swtor-blue-dim);
 }
 
+.slider-number:has(input:disabled) {
+  opacity: 0.45;
+  cursor: default;
+}
+
 /* Hide native spinners (WebKit/Chromium); Firefox handled via appearance above */
 .slider-value-input::-webkit-inner-spin-button,
 .slider-value-input::-webkit-outer-spin-button {
