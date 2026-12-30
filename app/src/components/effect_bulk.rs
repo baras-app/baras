@@ -79,6 +79,11 @@ pub(crate) struct PendingBulk {
 }
 
 impl PendingBulk {
+    fn question(&self, verb: &str) -> String {
+        let n = self.ids.len();
+        format!("{verb} {n} Effect{}?", if n == 1 { "" } else { "s" })
+    }
+
     fn scope(&self) -> String {
         let (n, shown, list) = (self.ids.len(), self.shown, self.list);
         if n < shown {
@@ -113,7 +118,7 @@ pub(crate) fn BulkDialog(
     };
     rsx! {
         ConfirmDialog {
-            question: "{verb} {effects_text(pending.ids.len())}?",
+            question: pending.question(verb),
             consequence: "Turns {state} {pending.scope()}. This cannot be undone.",
             confirm_label: verb,
             tone,
@@ -138,7 +143,7 @@ fn BulkOverlayDialog(
     let skipped = pending.shown - pending.ids.len();
     rsx! {
         ConfirmDialog {
-            question: "Set Overlay for {effects_text(pending.ids.len())}?",
+            question: pending.question("Set Overlay for"),
             consequence: "Replaces the overlays of {pending.scope()}.",
             confirm_label: "Set Overlay",
             tone: "btn-primary",
@@ -151,7 +156,7 @@ fn BulkOverlayDialog(
             if skipped > 0 {
                 p { class: "hint", "Instant alerts are left out: they have no overlay." }
             }
-            div { class: "flex flex-wrap gap-xs",
+            div { class: "flex flex-wrap gap-xs mt-sm",
                 TogglePill {
                     label: "No Overlay",
                     active: picked.read().as_ref().is_some_and(Vec::is_empty),
