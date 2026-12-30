@@ -367,7 +367,7 @@ pub(crate) fn KitHeader(
             }
             {children}
             if kit.tree.is_some() {
-                KitField { label: "Talents and Gear",
+                KitField { label: "Talents",
                     div { class: "kit-picks",
                         for (id, face) in kit.picked_talents().map(|t| (&t.id, t.face(is_republic))) {
                             span { key: "{id}", title: "{face.name}",
@@ -376,6 +376,8 @@ pub(crate) fn KitHeader(
                         }
                     }
                     button { class: "btn btn-sm", onclick: move |_| on_change_talents.call(()), "Change" }
+                }
+                KitField { label: "Gear",
                     for slot in GearSlot::ALL {
                         for i in 0..slot.limit() {
                             {gear_select(&kit, &effects, slot, i, on_pick)}

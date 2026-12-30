@@ -29,8 +29,8 @@
 
 /* ─── Build header ───────────────────────────────────────────────────────────── */
 .kit-build {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
   margin-bottom: var(--space-md);
   overflow: hidden;
   background: var(--bg-card);
@@ -40,25 +40,14 @@
 
 /* The dividers of the first field in a row fall outside the card */
 .kit-field {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: var(--space-md);
   margin: -1px 0 0 -1px;
-  padding: var(--space-xs) var(--space-md);
+  padding: var(--space-sm) var(--space-md);
   border: solid var(--border-light);
   border-width: 1px 0 0 1px;
 }
 
-/* Discipline: keeps its width whatever the fields beside it hold */
-.kit-field:first-child {
-  flex-grow: 0;
-  background: var(--bg-card-header);
-}
-
 .kit-field > .form-label {
-  flex-shrink: 0;
-  margin: 0;
+  margin-bottom: var(--space-xs);
   color: var(--text-muted);
   font-size: 0.72rem;
   font-weight: 600;
@@ -106,14 +95,21 @@
   height: 34px;
 }
 
+/* The dropdowns narrow together instead of wrapping */
+.kit-field-controls:has(.kit-gear) {
+  flex-wrap: nowrap;
+}
+
 .kit-gear {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: var(--space-sm);
 }
 
 /* The list has names much longer than the usual picks */
 .kit-panel .kit-build .kit-gear select {
+  min-width: 0;
   max-width: 13em;
   text-overflow: ellipsis;
 }
