@@ -851,7 +851,16 @@ fn generate_buff_ends(out_dir: &str) {
         "smuggler",
     ];
     let list = read_game_data("unlogged_ends.txt");
-    let unlogged: Vec<i64> = list.lines().filter_map(|l| l.trim().parse().ok()).collect();
+    let unlogged: BTreeMap<i64, Option<f32>> = list
+        .lines()
+        .filter_map(|l| {
+            let mut words = l.split_whitespace();
+            Some((
+                words.next()?.parse().ok()?,
+                words.next().and_then(|secs| secs.parse().ok()),
+            ))
+        })
+        .collect();
     let csv = read_game_data("effect_data.csv");
     let mut durations: BTreeMap<i64, f32> = BTreeMap::new();
     let mut buffs: BTreeMap<(String, String, String), BTreeMap<i64, Vec<String>>> = BTreeMap::new();
@@ -861,8 +870,8 @@ fn generate_buff_ends(out_dir: &str) {
             continue;
         }
         let Ok(id) = f[0].trim().parse::<i64>() else { continue };
-        if unlogged.contains(&id)
-            && let Ok(secs) = f[12].parse()
+        if let Some(listed) = unlogged.get(&id)
+            && let Some(secs) = listed.or(f[12].parse().ok())
         {
             durations.insert(id, secs);
         }
@@ -880,7 +889,7 @@ fn generate_buff_ends(out_dir: &str) {
                 .insert(id, tags.map(str::to_string).collect());
         }
     }
-    for id in &unlogged {
+    for id in unlogged.keys() {
         assert!(
             durations.contains_key(id),
             "no duration in effect_data.csv for {id} of unlogged_ends.txt"
@@ -894,7 +903,11 @@ fn generate_buff_ends(out_dir: &str) {
             continue;
         }
         let ids: Vec<i64> = by_id.keys().copied().collect();
-        let main = ids.iter().find(|id| !unlogged.contains(id)).or(ids.first()).unwrap();
+        let main = ids
+            .iter()
+            .find(|id| !unlogged.contains_key(id))
+            .or(ids.first())
+            .unwrap();
         for id in &ids {
             shared.entry(*id, main.to_string());
         }
