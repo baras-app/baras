@@ -24,6 +24,8 @@ pub struct DisplaySettings {
     pub numbers_font: String,
     pub density: Density,
     pub clock_12h: bool,
+    /// Data Explorer pulls: time since entering the instance instead of the clock
+    pub start_since_entry: bool,
     /// Also on whenever the system asks for it
     pub reduce_motion: bool,
     pub show_tips: bool,
@@ -41,6 +43,7 @@ impl Default for DisplaySettings {
             numbers_font: String::new(),
             density: Density::Standard,
             clock_12h: false,
+            start_since_entry: false,
             reduce_motion: false,
             show_tips: true,
             show_item_rating: true,

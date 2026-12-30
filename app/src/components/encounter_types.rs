@@ -40,6 +40,8 @@ pub struct FinishedFight {
     pub parsely_link: Option<String>,
     #[serde(default)]
     pub partial: bool,
+    #[serde(default)]
+    pub progress: Option<baras_types::history::FightProgress>,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

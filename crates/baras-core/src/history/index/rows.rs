@@ -51,9 +51,7 @@ pub(super) fn row_from(log: &LogHistory, p: &PullRecord) -> PullRow {
         ehps: me.map(|m| m.ehps),
         parsely: None,
         end_reason: p.end_reason,
-        boss_hp_pct: progress
-            .filter(|pr| pr.bosses.len() == 1)
-            .map(|pr| pr.bosses[0].lowest_pct),
+        boss_hp_pct: progress.and_then(|pr| pr.single_boss_pct()),
         phase: progress.and_then(|pr| pr.phase_reached.as_ref().map(|ph| ph.name.clone())),
         deaths: p.deaths.len() as u16,
         my_deaths: p.deaths.iter().filter(|d| d.name == character).count() as u16,

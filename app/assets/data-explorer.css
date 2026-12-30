@@ -4253,3 +4253,115 @@ button.aggro-key:hover {
   font-weight: 500;
   color: var(--text-primary);
 }
+
+/* ─── Encounter sidebar: one card per area, its bosses and trash as rows ─── */
+.fight-area {
+  margin-bottom: var(--space-sm);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.fight-area .sidebar-section-header {
+  margin: 0;
+  border-radius: 0;
+  background: rgba(var(--fg-rgb), 0.06);
+}
+
+.fight-area .sidebar-section-header:hover {
+  background: rgba(var(--fg-rgb), 0.1);
+}
+
+.fight-area .sidebar-section-header .section-area {
+  color: var(--text-primary);
+}
+
+.fight-group {
+  border-top: 1px solid var(--border-light);
+}
+
+.fight-boss {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  padding: calc(0.4em * var(--row-k)) 0.75em 0;
+}
+
+.fight-boss .encounter-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.85em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fight-boss .fight-pulls {
+  font-size: 0.75em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.fight-area .fight-row {
+  margin: 0;
+  padding: calc(0.25em * var(--row-k)) 0.6em;
+  border-radius: 0;
+}
+
+/* The group's top line already splits bosses: none between pulls */
+.fight-area .fight-row + .fight-row {
+  box-shadow: none;
+}
+
+.fight-row .fight-line {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font-size: 0.75em;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fight-row .result-indicator {
+  width: 1.2em;
+  text-align: center;
+}
+
+.fight-row .encounter-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.1em;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.fight-row .fight-number {
+  min-width: 1.2em;
+}
+
+.fight-row .fight-length {
+  min-width: 2.6em;
+  color: var(--text-secondary);
+}
+
+.fight-row .parsely-upload-btn {
+  margin-left: auto;
+}
+
+/* Out of the way until its row is pointed at or picked */
+.fight-row:not(:hover, .selected) .parsely-upload-btn:not(.success, :focus-visible) {
+  opacity: 0;
+}
+
+.fight-row .fight-boss-hp {
+  color: var(--color-error);
+}
+
+.fight-row .fight-npcs {
+  font-size: 0.75em;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

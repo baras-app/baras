@@ -25,6 +25,7 @@ mod dummy_charts;
 mod dummy_view;
 mod encounter_sidebar;
 mod entity_sidebar;
+mod fight_rows;
 mod grouping;
 mod loaders;
 mod overview_view;

@@ -3954,16 +3954,6 @@ a.contributor-name:hover {
   flex-shrink: 0;
 }
 
-.encounter-npcs {
-  font-size: 0.75em;
-  opacity: 0.7;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-
 .name-with-icon {
   display: inline-flex;
   align-items: center;
@@ -6784,11 +6774,6 @@ a.contributor-name:hover {
   transition-property: var(--transition-props);
 }
 
-/* Every other boss in the list, so a run of pulls reads as one block */
-.sidebar-encounter-item.alt-boss {
-  background: rgba(var(--fg-rgb), 0.035);
-}
-
 .sidebar-encounter-item:hover {
   background: var(--blue-alpha-5);
 }
@@ -6907,51 +6892,6 @@ a.contributor-name:hover {
 
 .sidebar-encounter-item .result-indicator.unknown {
   color: var(--text-muted);
-}
-
-.sidebar-encounter-item .encounter-meta {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  margin-top: 0.25em;
-  font-size: 0.75em;
-  color: var(--text-muted);
-}
-
-.sidebar-encounter-item .encounter-time {
-  font-variant-numeric: tabular-nums;
-}
-
-/* The fight's length leads the row; when it started trails in parentheses.
-   Told apart by contrast alone: same size and weight */
-.sidebar-encounter-item .encounter-duration {
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-.sidebar-encounter-item .encounter-main-right {
-  display: flex;
-  align-items: center;
-  gap: 0.4em;
-  flex-shrink: 0;
-  margin-left: auto;
-}
-
-.sidebar-encounter-item .encounter-npcs {
-  font-size: 0.75em;
-  color: var(--text-muted);
-  opacity: 1;
-  margin-top: 0.2em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-
-.sidebar-encounter-item .encounter-npcs i {
-  font-size: 0.85em;
-  opacity: 0.7;
-  margin-right: 0.25em;
 }
 
 .sidebar-encounter-item .parsely-upload-btn {

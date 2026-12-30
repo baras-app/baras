@@ -45,6 +45,16 @@ pub struct FightProgress {
     pub phases_seen: Vec<(String, f32)>,
 }
 
+impl FightProgress {
+    /// Lowest health reached; None unless exactly one boss NPC was tracked
+    pub fn single_boss_pct(&self) -> Option<f32> {
+        match self.bosses.as_slice() {
+            [boss] => Some(boss.lowest_pct),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FightDeath {
     pub entity_id: i64,
