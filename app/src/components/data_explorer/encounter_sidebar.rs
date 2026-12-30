@@ -349,7 +349,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                                 }
                                                             }
                                                         }
-                                                        if !npc_list.is_empty() {
+                                                        if enc.kind != "pvp" && !npc_list.is_empty() {
                                                             div { class: "encounter-npcs", title: "{npc_list}",
                                                                 i { class: "fa-solid fa-skull-crossbones" }
                                                                 " {npc_list}"
