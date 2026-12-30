@@ -190,6 +190,11 @@
   color: var(--swtor-blue-bright);
 }
 
+/* Raised is white here, like the unpicked segments */
+:root[data-scheme="light"] .filter-pills .seg.active {
+  background: var(--bg-dark);
+}
+
 /* ─── from replay.css ──────────────────────────────────────────────────────────── */
 /* The game's maps are drawn for a dark backdrop: the canvas and the strip over it keep the
    dark theme's colors in light mode (the light theme's gold and blue are too dark on it) */
