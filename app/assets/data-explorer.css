@@ -4257,32 +4257,55 @@ button.aggro-key:hover {
 /* ─── Encounter sidebar: one card per area, its bosses and trash as rows ─── */
 .fight-area {
   margin-bottom: var(--space-md);
-  border: 1px solid var(--border-accent-medium);
+  /* Same surface, header and lines as the tables beside it */
+  background: var(--well-bg);
+  border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
 
 .fight-area .sidebar-section-header {
   margin: 0;
+  /* Arrow and name line up with the result icons and names of the rows below */
+  padding-left: calc(2px + 0.75em);
+  gap: 0.5rem;
   border-radius: 0;
-  background: var(--blue-alpha-15);
+  background: var(--table-head-bg);
+}
+
+.fight-area .section-meta {
+  align-items: center;
+}
+
+.fight-area .section-actions {
+  display: flex;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.fight-area .sidebar-section-header:not(:last-child) {
+  border-bottom: 2px solid var(--border-light);
+}
+
+.fight-area .sidebar-section-header .collapse-icon {
+  flex-shrink: 0;
+  width: 1rem;
+  color: var(--text-secondary);
 }
 
 .fight-area .sidebar-section-header:hover {
-  background: var(--blue-alpha-20);
+  background: var(--bg-hover);
 }
 
 .fight-area .sidebar-section-header .section-area {
+  font-weight: 600;
   color: var(--text-primary);
 }
 
-/* Bosses sit on a tinted band, trash on the bare card: a line only where two bosses meet */
-.fight-group-boss {
-  background: var(--blue-alpha-8);
-}
-
-.fight-group-boss + .fight-group-boss {
-  border-top: 1px solid var(--border-accent-medium);
+/* Lines set bosses apart, runs of trash have none */
+.fight-group + .fight-group:not(.fight-group-trash),
+.fight-group:not(.fight-group-trash) + .fight-group-trash {
+  border-top: 1px solid var(--border-light);
 }
 
 .fight-boss,
@@ -4294,8 +4317,13 @@ button.aggro-key:hover {
 
 .fight-boss {
   padding: calc(0.45em * var(--row-k)) 0.6em calc(0.2em * var(--row-k));
-  border-left: 3px solid transparent;
+  border-left: 2px solid transparent;
   cursor: pointer;
+}
+
+/* Gold marks a boss among trash; the picked fight keeps its blue edge */
+.with-trash .fight-group-boss > :not(.selected) {
+  border-left-color: var(--accent-gold);
 }
 
 .fight-boss:hover {
@@ -4306,14 +4334,17 @@ button.aggro-key:hover {
   flex: 1;
   min-width: 0;
   font-size: 0.85em;
-  color: var(--text-secondary);
+  font-weight: 600;
+  color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.fight-group-boss .encounter-name {
-  color: var(--text-primary);
+.fight-group-trash .encounter-name {
+  font-size: 0.75em;
+  font-weight: 400;
+  color: var(--text-secondary);
 }
 
 .fight-boss .fight-pulls {
@@ -4324,6 +4355,7 @@ button.aggro-key:hover {
 
 .fight-area .fight-row {
   margin: 0;
+  border-left-width: 2px;
   padding: calc(0.4em * var(--row-k)) 0.6em;
   border-radius: 0;
 }
@@ -4333,7 +4365,18 @@ button.aggro-key:hover {
 }
 
 .explorer-sidebar .fight-area .fight-row + .fight-row {
+  position: relative;
   box-shadow: none;
+}
+
+/* Between pulls of one boss: starts at their icons, so it reads as a step below the full lines */
+.fight-area .fight-row + .fight-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(0.6em + 1.5rem);
+  right: 0.6em;
+  border-top: 1px solid var(--border-light);
 }
 
 .fight-area .result-indicator {
@@ -4346,6 +4389,10 @@ button.aggro-key:hover {
 
 .fight-area .result-indicator.success {
   color: var(--color-success);
+}
+
+.fight-group-trash .result-indicator.success {
+  color: var(--text-muted);
 }
 
 .fight-area .result-indicator.wipe {
@@ -4384,12 +4431,12 @@ button.aggro-key:hover {
   text-align: right;
 }
 
-.fight-row .fight-npcs {
-  flex: 1;
-  min-width: 0;
-  color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
+.fight-group-trash .fight-length {
+  color: var(--text-secondary);
+}
+
+.fight-area .fight-group-trash .fight-row {
+  padding-block: calc(0.25em * var(--row-k));
 }
 
 .fight-row .parsely-upload-btn {

@@ -14,6 +14,10 @@ pub(super) fn boss_groups(fights: &[FinishedFight]) -> Vec<&[FinishedFight]> {
         .collect()
 }
 
+pub(super) fn is_trash(fight: &FinishedFight) -> bool {
+    fight.boss_name.is_none() && fight.kind != "pvp"
+}
+
 /// Arena rounds carry a tri-state outcome; everything else uses success
 pub(super) fn result_icon(fight: &FinishedFight) -> Element {
     let (class, icon, title) = match fight.pvp_outcome.as_deref() {
@@ -28,7 +32,7 @@ pub(super) fn result_icon(fight: &FinishedFight) -> Element {
     }
 }
 
-/// A fight on its own has its name on a first line; pulls under a boss title are one line each
+/// Trash and pulls under a boss title are one line; other fights have their name on a line above
 #[component]
 pub(super) fn FightRow(
     fight: FinishedFight,
@@ -41,6 +45,7 @@ pub(super) fn FightRow(
     let eu = crate::state::use_european();
     let fight_id = fight.fight_id;
     let is_pvp = fight.kind == "pvp";
+    let is_trash = is_trash(&fight);
 
     let pull_number = fight.name.rsplit_once(" - ").map_or("", |(_, n)| n);
     let name = match &fight.boss_name {
@@ -93,6 +98,42 @@ pub(super) fn FightRow(
         .filter(|_| !fight.success)
         .and_then(|p| p.single_boss_pct());
 
+    let upload = rsx! {
+        if let Some(url) = fight.parsely_link.clone() {
+            button {
+                class: "parsely-upload-btn success",
+                title: "View on Parsely",
+                onclick: move |e| {
+                    e.stop_propagation();
+                    let url = url.clone();
+                    spawn(async move { api::open_url(&url).await; });
+                },
+                i { class: "fa-solid fa-external-link" }
+            }
+        } else {
+            button {
+                class: "parsely-upload-btn",
+                title: "Upload to Parsely",
+                onclick: {
+                    let name = fight.name.clone();
+                    let start_line = fight.event_start_line.unwrap_or(0);
+                    let end_line = fight.event_end_line.unwrap_or(0);
+                    let area_line = fight.area_entered_line;
+                    move |e: MouseEvent| {
+                        e.stop_propagation();
+                        let name = name.clone();
+                        spawn(async move {
+                            if let Some(path) = api::get_active_file().await {
+                                parsely_upload.open_encounter(path, name, fight_id, start_line, end_line, area_line);
+                            }
+                        });
+                    }
+                },
+                i { class: "fa-solid fa-cloud-arrow-up" }
+            }
+        }
+    };
+
     rsx! {
         div {
             class: "sidebar-encounter-item fight-row",
@@ -103,55 +144,23 @@ pub(super) fn FightRow(
                 div { class: "fight-title",
                     {result_icon(&fight)}
                     span { class: "encounter-name", "{name}" }
+                    if is_trash {
+                        {upload.clone()}
+                    }
                     span { class: "fight-length", "{length}" }
                 }
             }
+            if !is_trash {
             div { class: "fight-line",
                 if in_group {
                     {result_icon(&fight)}
                     span { class: "fight-number", "{pull_number}" }
                     span { class: "fight-length", "{length}" }
                 }
-                if fight.boss_name.is_some() || is_pvp || npcs.is_empty() {
-                    if let Some((shown, _)) = &started {
-                        span { class: "fight-start", "{shown}" }
-                    }
-                } else {
-                    span { class: "fight-npcs", "{npcs}" }
+                if let Some((shown, _)) = &started {
+                    span { class: "fight-start", "{shown}" }
                 }
-                if let Some(url) = fight.parsely_link.clone() {
-                    button {
-                        class: "parsely-upload-btn success",
-                        title: "View on Parsely",
-                        onclick: move |e| {
-                            e.stop_propagation();
-                            let url = url.clone();
-                            spawn(async move { api::open_url(&url).await; });
-                        },
-                        i { class: "fa-solid fa-external-link" }
-                    }
-                } else {
-                    button {
-                        class: "parsely-upload-btn",
-                        title: "Upload to Parsely",
-                        onclick: {
-                            let name = fight.name.clone();
-                            let start_line = fight.event_start_line.unwrap_or(0);
-                            let end_line = fight.event_end_line.unwrap_or(0);
-                            let area_line = fight.area_entered_line;
-                            move |e: MouseEvent| {
-                                e.stop_propagation();
-                                let name = name.clone();
-                                spawn(async move {
-                                    if let Some(path) = api::get_active_file().await {
-                                        parsely_upload.open_encounter(path, name, fight_id, start_line, end_line, area_line);
-                                    }
-                                });
-                            }
-                        },
-                        i { class: "fa-solid fa-cloud-arrow-up" }
-                    }
-                }
+                {upload}
                 if let Some(pct) = boss_hp {
                     span { class: "fight-boss-hp", title: "Lowest boss health", "{formatting::format_decimal(pct, 1, eu)}%" }
                 }
@@ -162,6 +171,7 @@ pub(super) fn FightRow(
                         "{r.pct}"
                     }
                 }
+            }
             }
         }
     }

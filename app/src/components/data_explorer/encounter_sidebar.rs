@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 use super::ctx::{ExplorerCtx, repaint_with};
-use super::fight_rows::{FightRow, boss_groups, result_icon};
+use super::fight_rows::{FightRow, boss_groups, is_trash, result_icon};
 use crate::api;
 use crate::components::toggle_switch::ToggleSwitch;
 use crate::components::{ToastSeverity, use_toast};
@@ -126,7 +126,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                         }
                     }
                 }
-                div { class: "sidebar-encounter-list",
+                div { class: "sidebar-encounter-list", class: if !show_only_bosses() { "with-trash" },
                     if encounters().is_empty() {
                         div { class: "empty-state-guidance",
                             i { class: "fa-solid fa-inbox empty-state-icon" }
@@ -166,7 +166,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                             collapsed_sections.set(set);
                                         },
                                         i { class: "fa-solid {chevron_class} collapse-icon" }
-                                        // Name on its own line so the meta and button never squeeze it
+                                        // Name on its own line so the meta and buttons never squeeze it
                                         div { class: if one_line { "section-lines one-line" } else { "section-lines" },
                                             span { class: "section-area", title: "{area_name}", "{area_name}" }
                                             if one_line {
@@ -183,10 +183,8 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                     }
                                                 }
                                                 span { class: "section-count", " ({area_encounters.len()})" }
-                                            }
-                                            }
-                                        }
                                         if let Some(link) = run_link {
+                                            div { class: "section-actions",
                                             button {
                                                 class: "section-run-link",
                                                 title: "Copy this run's card as an image, ready to paste into Discord",
@@ -213,7 +211,9 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                 class: "section-run-link",
                                                 "data-tip": "run-link",
                                                 title: "Open this run's raid summary",
-                                                onclick: move |e| {
+                                                onclick: {
+                                                    let link = link.clone();
+                                                    move |e: MouseEvent| {
                                                     e.stop_propagation();
                                                     let mut s = state.write();
                                                     s.history.selected_run = Some((link.filename.clone(), link.start_ms));
@@ -222,15 +222,20 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                         s.history.filter.flashpoints = true;
                                                     }
                                                     s.active_tab = crate::types::MainTab::RaidSummaries;
+                                                    }
                                                 },
                                                 i { class: "fa-solid fa-dungeon" }
+                                            }
+                                            }
+                                        }
+                                            }
                                             }
                                         }
                                     }
 
                                     if !is_collapsed {
                                         for group in boss_groups(area_encounters) {
-                                            div { key: "{group[0].fight_id}", class: "fight-group", class: if group[0].boss_name.is_some() { "fight-group-boss" },
+                                            div { key: "{group[0].fight_id}", class: "fight-group", class: if is_trash(&group[0]) { "fight-group-trash" } else if group[0].boss_name.is_some() { "fight-group-boss" },
                                                 if group.len() > 1 {
                                                     div {
                                                         class: "fight-boss",
