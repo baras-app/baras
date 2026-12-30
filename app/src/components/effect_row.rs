@@ -70,14 +70,15 @@ pub(crate) fn sort_text(column: Column, e: &EffectListItem, kit: &KitBuild) -> S
     }
 }
 
+fn overlays_of(e: &EffectListItem) -> impl Iterator<Item = &DisplayTarget> {
+    e.display_targets.iter().filter(|t| **t != DisplayTarget::None)
+}
+
 fn shown_on(e: &EffectListItem) -> String {
     if e.is_alert {
         return "Alert".to_string();
     }
-    let overlays: Vec<&str> = (e.display_targets.iter())
-        .filter(|t| **t != DisplayTarget::None)
-        .map(|t| t.label())
-        .collect();
+    let overlays: Vec<&str> = overlays_of(e).map(|t| t.label()).collect();
     if overlays.is_empty() {
         "None".to_string()
     } else {
@@ -92,6 +93,8 @@ pub(crate) fn EffectRow(
     tab: EffectList,
     kit: KitBuild,
     is_open: bool,
+    /// Overlays that are turned off
+    off: Vec<DisplayTarget>,
     #[props(default = false)] is_draft: bool,
     on_open: EventHandler<()>,
     #[props(default)] on_switch: EventHandler<bool>,
@@ -170,7 +173,22 @@ pub(crate) fn EffectRow(
                             e.stop_propagation();
                             on_overlays.call(e.client_coordinates());
                         },
-                        span { class: "truncate", "{overlays}" }
+                        span { class: "truncate",
+                            if !effect.enabled {
+                                "{overlays}"
+                            } else if overlays_of(&effect).next().is_none() {
+                                span { class: "text-warning", title: "Not shown on any overlay\nClick to change", "{overlays}" }
+                            } else {
+                                for (i, target) in overlays_of(&effect).enumerate() {
+                                    if i > 0 { ", " }
+                                    if off.contains(target) {
+                                        span { class: "text-warning", title: "This overlay is turned off\nClick to change", "{target.label()}" }
+                                    } else {
+                                        "{target.label()}"
+                                    }
+                                }
+                            }
+                        }
                         i { class: "fa-solid fa-caret-down" }
                     }
                 }

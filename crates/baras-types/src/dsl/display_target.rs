@@ -4,6 +4,8 @@ use std::marker::PhantomData;
 use serde::de::{self, SeqAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
 
+use crate::OverlayType;
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Effects
 // ─────────────────────────────────────────────────────────────────────────────
@@ -41,6 +43,20 @@ impl DisplayTarget {
             Self::DotTracker => "DOT Tracker",
             Self::BossHealth => "Boss HP Bar",
             Self::EffectsOverlay => "Effects Overlay",
+        }
+    }
+
+    pub fn overlay(&self) -> Option<OverlayType> {
+        match self {
+            Self::None | Self::EffectsOverlay => None,
+            Self::RaidFrames => Some(OverlayType::Raid),
+            Self::EffectsA => Some(OverlayType::EffectsA),
+            Self::EffectsB => Some(OverlayType::EffectsB),
+            Self::EffectsC => Some(OverlayType::EffectsC),
+            Self::Cooldowns => Some(OverlayType::Cooldowns),
+            Self::CooldownsB => Some(OverlayType::CooldownsB),
+            Self::DotTracker => Some(OverlayType::DotTracker),
+            Self::BossHealth => Some(OverlayType::BossHealth),
         }
     }
 

@@ -121,17 +121,8 @@ pub(crate) fn EffectEditForm(
 fn preview_request(effect: &EffectListItem, is_republic: bool) -> OverlayPreviewRequest {
     let mut targets = Vec::new();
     if !effect.is_alert {
-        targets.extend(effect.display_targets.iter().filter_map(|t| match t {
-            DisplayTarget::RaidFrames => Some(PreviewTarget::RaidFrames),
-            DisplayTarget::EffectsA => Some(PreviewTarget::EffectsA),
-            DisplayTarget::EffectsB => Some(PreviewTarget::EffectsB),
-            DisplayTarget::EffectsC => Some(PreviewTarget::EffectsC),
-            DisplayTarget::Cooldowns => Some(PreviewTarget::Cooldowns),
-            DisplayTarget::CooldownsB => Some(PreviewTarget::CooldownsB),
-            DisplayTarget::DotTracker => Some(PreviewTarget::DotTracker),
-            DisplayTarget::BossHealth => Some(PreviewTarget::BossHealth),
-            DisplayTarget::EffectsOverlay | DisplayTarget::None => None,
-        }));
+        let overlays = effect.display_targets.iter().filter_map(DisplayTarget::overlay);
+        targets.extend(overlays.filter_map(PreviewTarget::from_kind));
     }
     let name = effect.name_for(is_republic);
     let (alert_text, alert_timing) = preview_text(effect, name);

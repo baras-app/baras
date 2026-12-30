@@ -16,6 +16,7 @@ use super::effect_row::{self, EffectRow};
 use super::encounter_editor::InlineNameCreator;
 use super::talent_picker::TalentPicker;
 use crate::api;
+use crate::components::ProfileSync;
 use crate::components::definition_problems::DefinitionProblems;
 use crate::components::editor_common::{Origin, OriginFilter, origin_counts};
 use crate::components::editor_drawer::{DiscardPrompt, layout_style, provide_drawer_guard};
@@ -177,6 +178,12 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
         origin.set(None);
         enabled.set(None);
     };
+    let overlay_status = use_context::<ProfileSync>().status;
+    let off_overlays = use_memo(move || {
+        let on = overlay_status.enabled.read();
+        let is_off = |t: &DisplayTarget| t.overlay().is_some_and(|o| !on.contains(o.config_key()));
+        DisplayTarget::all().iter().copied().filter(is_off).collect::<Vec<_>>()
+    });
     // (effect ID, where it was clicked)
     let mut overlay_menu = use_signal(|| None::<(String, ClientPoint)>);
 
@@ -614,6 +621,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                                             effect: draft,
                                             tab: tab(),
                                             kit: row_kit.clone(),
+                                            off: off_overlays(),
                                             is_open,
                                             is_draft: true,
                                             on_open: move |_| {
@@ -635,6 +643,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                                             effect,
                                             tab: tab(),
                                             kit: row_kit.clone(),
+                                            off: off_overlays(),
                                             is_open,
                                             on_open: move |_| {
                                                 guard.switch(expanded_effect, (!is_open).then(|| id.clone()));
