@@ -6,6 +6,7 @@ use crate::types::{EffectsConfig, EffectsLayout, OverlaySettings};
 
 use super::draft::SettingsDraft;
 use super::frame_style::{FrameRow, StyleRow};
+use super::metrics_global::{MetricOverrideRow, MetricRow};
 use super::page::Page;
 use super::widgets::{Check, OwnRow, SelectRow};
 
@@ -73,15 +74,19 @@ pub fn EffectsTab(
                         }),
                     }
                 }
-                if cfg.layout != EffectsLayout::Bar {
-                    Slider {
-                        label: "Icon Spacing",
-                        value: cfg.icon_spacing as f64,
-                        min: 0.0,
-                        max: MAX_ICON_SPACING as f64,
-                        suffix: "px",
-                        tooltip: spacing_tooltip,
-                        on_change: move |v: f64| draft.edit(|s| group.config_mut(s).icon_spacing = v as f32),
+                if cfg.layout == EffectsLayout::Bar {
+                    MetricOverrideRow { draft, tab_key: tab, row: MetricRow::Spacing }
+                } else {
+                    OwnRow {
+                        Slider {
+                            label: "Icon Spacing",
+                            value: cfg.icon_spacing as f64,
+                            min: 0.0,
+                            max: MAX_ICON_SPACING as f64,
+                            suffix: "px",
+                            tooltip: spacing_tooltip,
+                            on_change: move |v: f64| draft.edit(|s| group.config_mut(s).icon_spacing = v as f32),
+                        }
                     }
                 }
                 Check { label: "Stack from Bottom", checked: cfg.stack_from_bottom, on_change: set(|c, v| c.stack_from_bottom = v) }

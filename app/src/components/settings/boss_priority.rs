@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 
 use super::draft::SettingsDraft;
 use super::frame_style::{FrameRow, StyleRow};
+use super::metrics_global::{MetricOverrideRow, MetricRow};
 use super::page::Page;
 use super::widgets::{BorderRows, Check, ColorRow, OwnRow, SelectRow};
 
@@ -25,6 +26,7 @@ pub fn BossPriorityTab(draft: SettingsDraft, tab: Signal<String>, on_open_global
                         on_change: move |v: String| draft.edit(|s| s.boss_priority.drain = v == "drain"),
                     }
                 }
+                MetricOverrideRow { draft, tab_key: tab, row: MetricRow::Spacing }
             },
             show: rsx! {
                 Check {
