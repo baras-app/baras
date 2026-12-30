@@ -208,6 +208,13 @@ _effects-timelines kind defs:
 timer-history:
   cargo xtask timer-history
 
+# Check the release changelog against the house voice (draft-release skill)
+changelog-check:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  version=$(jq -r .version app/src-tauri/tauri.conf.json)
+  exec python3 tools/changelog_check.py "changelogs/v${version}.md"
+
 # ─────────────────────────────────────────────────────────────────────────
 # Releasing
 # ─────────────────────────────────────────────────────────────────────────
@@ -236,6 +243,7 @@ release:
   git fetch -q origin master
   [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/master)" ]] || { echo "master differs from origin/master"; exit 1; }
   [[ "$(head -n 1 "changelogs/v$VERSION.md" 2> /dev/null)" == "# v$VERSION" ]] || { echo "changelogs/v$VERSION.md is missing or does not start with '# v$VERSION'"; exit 1; }
+  just changelog-check
   gh workflow run build.yml --ref master -f release=true
   echo "✓ Release v$VERSION started; follow it with: gh run watch"
 

@@ -1,7 +1,7 @@
 ---
 name: draft-release
 description: "Use for release prep: version bump, changelog, preflight."
-version: 1.2.0
+version: 1.3.0
 author: Hermes Agent (baras-helper)
 license: MIT
 platforms: [linux]
@@ -60,13 +60,36 @@ Keep existing entries; add only what's missing.
 
 - Players read this, not developers. Say what they can now do or see, in the app's own words for tabs, buttons, settings.
 - Leave a placeholder template in the introduction for the developer to write the first paragraph of the changelog.
-- If there is a major feature, add a placeholder template in its subsection for the developer to describe it's impact to the users.
+- If there is a major feature, add a placeholder template in its subsection for the developer to describe its impact on the users.
 - Fold many commits into the line a user needs; one feature, one section; space proportional to player impact; name the effort, not the panel list.
 - No implementation details: no file/function/crate names, internal ids, or how a bug worked internally.
 - No marketing or assistant voice: seamless, robust, enhanced, streamlined, comprehensive, powerful, leverage, delve, elevate, unlock, effortless, "we're excited", "now you can easily". No emoji, no exclamation marks, no bold for emphasis, no closing summary.
 - One sentence max per small change; if it can't fit in one sentence it's a feature and gets its own section.
 - Discord markdown (the release bot posts the file as-is): **no hard wraps** (each bullet/paragraph = one physical line), no tables, only headings, `-` bullets, bold, italics, inline code, links.
-- Layout: `# v<version>`, 1–2 sentences on headline changes, `##` sections by area (Overlays, Analysis, Effects, Encounter editor, …), `## Bugfix` last.
+- Layout: `# v<version>`, 1–2 sentences on headline changes, `##` sections by area, then `## Bugfixes` last.
+
+**House voice: state of the app.** Every line says what is true of the app now, in the third person and the present tense. The register is SWTOR's own patch notes, which is what these players already read; a line that narrates the work ("Reformatted the class kit header") reads as a commit and tells them nothing.
+
+Five shapes, and nothing else:
+
+| Change | Shape | Example |
+| --- | --- | --- |
+| New thing | the thing, then what it does | `The encounter sidebar groups a boss's pulls inside its area's card.` |
+| Changed behaviour | the thing, then the new way | `Pull Start Times sets what the sidebar shows beside each pull.` |
+| Removed | what is gone, and what stands in its place | `The Use Meta Build button is gone; a kit left alone is the default build.` |
+| Fix | the symptom, then the outcome | `Closing a menu or a dialog no longer freezes the window.` |
+| Setting moved | the setting, then where it lives | `Overlays Follow Analysis is on the overlay settings' Behavior tab.` |
+
+- No line starts with a verb: `Added`, `Fixed`, `Updated`, `Removed` and the rest are banned openings, and a leading imperative is the same mistake wearing a different hat.
+- Fixes lead with what the player saw, not with the classification. `Fixed an issue where…` is banned outright: it starts with the word the player never used.
+- Third person only. No `we`, `our`, `users`; `you` appears only where the reader has to act. `now` and `no longer` are the only change markers, and a line needs at most one.
+- The app's own names, capitalized as the app shows them: Analysis, Effects, Overlays, Class Kits, Effect Uptime, Parsely, NPC Health, PvP. Game terms stay as the game writes them; nothing gets glossed for outsiders.
+- Sections come from a fixed list: Effects, Analysis, Overlays, Timers, Encounters, History, Settings, Themes, After updating, For developers, Bugfixes. A new area needs a reason before it joins the list.
+- `Bugfixes` is the catch-all and stays last, and every line in it starts with its area: `Analysis: …`, `Overlays: …`, `Linux: …`, `Parsely: …`. The section is one flat list, so the prefix is how a player finds their bug.
+- Credit a contributor at the end of the line, after the period: `… instead of the newest one. (credit: name)`.
+- Mechanics: sentence case, a period on every line, one sentence in `Bugfixes` and at most two anywhere else, under 40 words.
+
+`just changelog-check` (tools/changelog_check.py) enforces the structural half on the release file: header, allowed sections and order, banned openings and wording, closing periods, sentence and word counts, the `Bugfixes` prefix, and the capitalization list. `just release` runs it before dispatching, so a file that fails never ships. Warnings (a possible leading verb, a lower-case label, a long line) still pass: read them and fix the real ones. Files already published keep whatever voice they had; only the release being cut is checked.
 
 ## 4. Handoff + review points
 
@@ -83,7 +106,7 @@ Then list what the user should check:
 - big efforts folded into one heading (framing + space)
 - anything in the release that looks unfinished or untested
 
-The user reviews, then runs `just release` (requires master, clean, synced, valid changelog header).
+The user reviews, then runs `just release` (requires master, clean, synced, a valid changelog header, and `just changelog-check` passing).
 Offer `just ci-platform` first so the macOS lint job runs before the release (user dispatches it).
 After the user confirms the release went out: `gh release list --limit 3` and `git ls-remote --tags origin | tail`
 to confirm the tag and release exist. The release bot posts the changelog to Discord as-is.
