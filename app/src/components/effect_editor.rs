@@ -367,6 +367,24 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
         });
     };
 
+    let on_audio = move |id: String, on: bool| {
+        spawn(async move {
+            if let Some(e) = effects.write().iter_mut().find(|e| e.id == id) {
+                e.audio.enabled = on;
+            }
+            let edit = EffectBulkEdit {
+                audio: Some(on),
+                ..Default::default()
+            };
+            toast.ok(
+                api::edit_effects_in_bulk(std::slice::from_ref(&id), &edit).await,
+                "Failed to save",
+            );
+            // Switching off can write down the sound it had
+            reload().await;
+        });
+    };
+
     let on_overlays = move |id: String, targets: Vec<DisplayTarget>| {
         spawn(async move {
             let updated = effects.write().iter_mut().find(|e| e.id == id).map(|e| {
@@ -725,6 +743,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                                     let id = effect.id.clone();
                                     let id_to_switch = effect.id.clone();
                                     let id_to_place = effect.id.clone();
+                                    let id_to_hear = effect.id.clone();
                                     let is_open = expanded_effect().as_deref() == Some(id.as_str());
                                     rsx! {
                                         EffectRow {
@@ -738,6 +757,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                                                 guard.switch(expanded_effect, (!is_open).then(|| id.clone()));
                                             },
                                             on_switch: move |on| on_switch(id_to_switch.clone(), on),
+                                            on_audio: move |on| on_audio(id_to_hear.clone(), on),
                                             on_overlays: move |at| overlay_menu.set(Some((id_to_place.clone(), at))),
                                         }
                                     }

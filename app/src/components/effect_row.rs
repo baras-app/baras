@@ -1,4 +1,4 @@
-use baras_types::EffectList;
+use baras_types::{EffectAlert, EffectList};
 use dioxus::html::geometry::ClientPoint;
 use dioxus::prelude::*;
 
@@ -46,15 +46,42 @@ pub(crate) fn columns(tab: EffectList) -> (&'static str, &'static [Column]) {
     match tab {
         EffectList::Kit => (
             "kit-cols",
-            &[Column::BLANK, NAME, TYPE, LENGTH, BUILD, SHOWN_ON, Column::BLANK],
+            &[
+                Column::BLANK,
+                NAME,
+                TYPE,
+                LENGTH,
+                BUILD,
+                SHOWN_ON,
+                Column::BLANK,
+                Column::BLANK,
+            ],
         ),
         EffectList::Group => (
             "kit-group-cols",
-            &[Column::BLANK, NAME, TYPE, LENGTH, ON, CAST_BY, SHOWN_ON, Column::BLANK],
+            &[
+                Column::BLANK,
+                NAME,
+                TYPE,
+                LENGTH,
+                ON,
+                CAST_BY,
+                SHOWN_ON,
+                Column::BLANK,
+                Column::BLANK,
+            ],
         ),
         EffectList::General | EffectList::Custom => (
             "kit-custom-cols",
-            &[Column::BLANK, NAME, TYPE, LENGTH, SHOWN_ON, Column::BLANK],
+            &[
+                Column::BLANK,
+                NAME,
+                TYPE,
+                LENGTH,
+                SHOWN_ON,
+                Column::BLANK,
+                Column::BLANK,
+            ],
         ),
     }
 }
@@ -114,6 +141,7 @@ pub(crate) fn EffectRow(
     #[props(default = false)] is_draft: bool,
     on_open: EventHandler<()>,
     #[props(default)] on_switch: EventHandler<bool>,
+    #[props(default)] on_audio: EventHandler<bool>,
     /// Where the overlays were clicked
     #[props(default)]
     on_overlays: EventHandler<ClientPoint>,
@@ -127,6 +155,9 @@ pub(crate) fn EffectRow(
     let overlays = shown_on(&effect);
     let origin = effect_origin(is_draft, effect.is_bundled, effect.is_user_override);
     let (cols, _) = columns(tab);
+    // On without a sound of its own, it speaks its text
+    let has_audio = effect.audio.enabled;
+    let has_sound = has_audio || effect.alerts.iter().any(EffectAlert::is_audible);
     let name = effect.name_for(kit.is_republic);
     let icon = effect_icon_id(effect.icon_ability_id, &effect.trigger).filter(|_| effect.show_icon);
 
@@ -207,6 +238,20 @@ pub(crate) fn EffectRow(
                         }
                         i { class: "fa-solid fa-caret-down" }
                     }
+                }
+                if has_sound && !is_draft {
+                    span {
+                        class: "row-toggle",
+                        class: if !has_audio { "row-toggle-quiet" },
+                        title: if has_audio { "Disable audio" } else { "Enable audio" },
+                        onclick: move |e| {
+                            e.stop_propagation();
+                            on_audio.call(!has_audio);
+                        },
+                        i { class: if has_audio { "fa-solid fa-volume-high text-primary" } else { "fa-solid fa-volume-xmark text-muted" } }
+                    }
+                } else {
+                    span {}
                 }
                 if matches!(origin, Origin::Modified | Origin::New) {
                     OriginBadge { origin, kind: "effect" }
