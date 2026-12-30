@@ -115,16 +115,16 @@
 }
 
 .kit-discipline {
-  display: grid;
+  position: relative;
+  display: flex;
 }
 
-.kit-discipline > select {
-  grid-area: 1 / 1;
-}
-
+/* Out of the flow, so only the sizer sets the width: WebKit counts a select's
+   own names, indented under their groups, whatever its width says */
 .kit-panel .kit-build .kit-discipline > select:not(.kit-discipline-sizer) {
-  width: 0;
-  min-width: 100%;
+  position: absolute;
+  inset: 0;
+  width: 100%;
 }
 
 .kit-discipline-sizer {
