@@ -40,9 +40,12 @@
 
 /* The dividers of the first field in a row fall outside the card */
 .kit-field {
+  display: flex;
   flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-md);
   margin: -1px 0 0 -1px;
-  padding: var(--space-sm) var(--space-md);
+  padding: var(--space-xs) var(--space-md);
   border: solid var(--border-light);
   border-width: 1px 0 0 1px;
 }
@@ -54,7 +57,8 @@
 }
 
 .kit-field > .form-label {
-  margin-bottom: var(--space-xs);
+  flex-shrink: 0;
+  margin: 0;
   color: var(--text-muted);
   font-size: 0.72rem;
   font-weight: 600;

@@ -39,12 +39,13 @@ pub(crate) fn KitContent(
                     }
                 }
             }
-            if let Some(content) = shown {
-                if builds.has_own(content) {
-                    button { class: "btn btn-sm", onclick: move |_| dropping.set(Some(content)), "Use Default Build" }
-                } else {
-                    span { class: "hint", "Uses the default build until you change it here" }
-                }
+            // Always there, so nothing moves when switching
+            button {
+                class: "btn btn-sm",
+                title: "Use Default Build",
+                disabled: !has_own(shown),
+                onclick: move |_| dropping.set(shown),
+                i { class: "fa-solid fa-rotate-left" }
             }
         }
         if let Some(content) = dropping() {

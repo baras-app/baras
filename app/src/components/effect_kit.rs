@@ -367,7 +367,7 @@ pub(crate) fn KitHeader(
             }
             {children}
             if kit.tree.is_some() {
-                KitField { label: "Talents",
+                KitField { label: "Talents and Gear",
                     div { class: "kit-picks",
                         for (id, face) in kit.picked_talents().map(|t| (&t.id, t.face(is_republic))) {
                             span { key: "{id}", title: "{face.name}",
@@ -376,9 +376,7 @@ pub(crate) fn KitHeader(
                         }
                     }
                     button { class: "btn btn-sm", onclick: move |_| on_change_talents.call(()), "Change" }
-                }
-                for slot in GearSlot::ALL {
-                    KitField { key: "{slot.label()}", label: slot.label(),
+                    for slot in GearSlot::ALL {
                         for i in 0..slot.limit() {
                             {gear_select(&kit, &effects, slot, i, on_pick)}
                         }
@@ -407,6 +405,10 @@ fn gear_select(
         }
     };
     let icon = worn.get(index).and_then(|g| g.icon.clone()).unwrap_or_default();
+    let none = match slot {
+        GearSlot::Tactical => "No Tactical",
+        GearSlot::Implant => "No Implant",
+    };
     let (label, kit, replaced) = (slot.label(), kit.clone(), current.clone());
     rsx! {
         div { key: "{label}-{index}", class: "kit-gear",
@@ -416,7 +418,7 @@ fn gear_select(
             select {
                 title: label,
                 onchange: move |e| on_pick.call(kit.picks_with_gear(replaced.as_deref(), &e.value())),
-                option { value: "", selected: current.is_none(), "None" }
+                option { value: "", selected: current.is_none(), {none} }
                 {tracked.iter().map(|g| option(g, ""))}
                 optgroup { label: "Nothing to Track",
                     {others.iter().map(|g| option(g, "text-muted"))}
