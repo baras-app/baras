@@ -160,6 +160,8 @@ pub fn OverviewTable(props: OverviewTableProps) -> Element {
                                                 alt: ""
                                             }
                                         }
+                                    } else if row.entity_type == "Companion" {
+                                        i { class: "role-icon fa-solid fa-user", title: "Companion" }
                                     }
                                     if let Some(icon_name) = &row.class_icon {
                                         if let Some(icon_asset) = get_class_icon(icon_name) {

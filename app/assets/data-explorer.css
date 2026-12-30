@@ -1196,6 +1196,13 @@
   flex-shrink: 0;
 }
 
+.overview-table i.role-icon {
+  font-size: 0.875rem;
+  line-height: 16px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
 .overview-table .num {
   text-align: right;
 }
