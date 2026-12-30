@@ -34,7 +34,7 @@ pub(crate) fn KitContent(
                             span { class: "kit-mark" }
                         }
                         if in_use == Some(content) {
-                            span { class: "tag tag-success", "In Use" }
+                            span { class: "tag tag-success", "Active" }
                         }
                     }
                 }
