@@ -1,3 +1,4 @@
+use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 use gloo_timers::future::TimeoutFuture;
 
@@ -61,7 +62,8 @@ impl ToastManager {
 
     /// Copies through the backend, then toasts `done`
     pub fn copy(self, text: String, done: String) {
-        spawn(async move {
+        // A menu entry closes its menu on click, which drops the entry and any task it owns
+        spawn_forever(async move {
             self.done(api::copy_text(&text).await, &done, "Failed to copy");
         });
     }
