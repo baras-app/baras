@@ -10,6 +10,7 @@ use crate::fight::ShieldCredit;
 
 pub use accumulator::MetricAccumulator;
 pub use baras_types::PlayerMetrics;
+pub use calculate::COMPANION_ICON;
 pub(crate) use calculate::calculate_entity_metrics;
 pub use entity_metrics::EntityMetrics;
 pub(crate) use events::accumulate_data;

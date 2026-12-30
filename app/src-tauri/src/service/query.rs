@@ -2,8 +2,9 @@ use baras_analysis::query::{LiveSnapshot, QueryContextGuard, RecapFight};
 use baras_analysis::storage::{FightRows, fight_filename};
 use baras_engine::Engine;
 use baras_engine::fight::FightKind;
+use baras_engine::fight::metrics::COMPANION_ICON;
 use baras_engine::fight::summary::FinishedFight;
-use baras_types::{Discipline, PlayerDeath, RaidOverviewRow, ReplayData, TimeRange};
+use baras_types::{Discipline, PlayerDeath, RaidOverviewRow, ReplayData, ReplayEntityKind, TimeRange};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -148,6 +149,8 @@ pub(super) fn apply_replay_icons(data: &mut ReplayData, summary: &FinishedFight)
             entity.class_icon = pm.class_icon.clone();
             entity.role_icon = pm.role_icon.clone();
             entity.faction = pm.pvp_faction;
+        } else if entity.kind == ReplayEntityKind::Companion {
+            entity.class_icon = Some(COMPANION_ICON.to_string());
         }
     }
 }

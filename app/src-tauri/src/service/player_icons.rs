@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use baras_engine::Engine;
-use baras_engine::fight::metrics::PlayerMetrics;
+use baras_engine::fight::metrics::{COMPANION_ICON, PlayerMetrics};
 use baras_engine::fight::summary::FinishedFight;
 use baras_overlay::Role;
 use baras_types::{Discipline, RaidOverviewRow};
@@ -82,6 +82,8 @@ pub(super) fn enrich_overview(rows: &mut [RaidOverviewRow], icons: &HashMap<Stri
             row.discipline_id = p.discipline.map(Discipline::guid);
             row.class_icon = p.class_icon.clone();
             row.role_icon = p.role_icon.clone();
+        } else if row.entity_type == "Companion" {
+            row.class_icon = Some(COMPANION_ICON.to_string());
         }
     }
 }

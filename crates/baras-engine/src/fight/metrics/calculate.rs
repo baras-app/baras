@@ -3,8 +3,11 @@ use crate::game_time::GameTime;
 use crate::fight::Fight;
 use crate::fight::roster::PlayerInfo;
 use crate::game_data::Discipline;
+use crate::log::EntityKind;
 
 use super::{EntityMetrics, PlayerMetrics};
+
+pub const COMPANION_ICON: &str = "companion.png";
 
 /// `now` is game time, the end of the fight while it is in progress: live, pass the time the overlay timer shows.
 pub(crate) fn calculate_entity_metrics(
@@ -90,7 +93,10 @@ pub(crate) fn calculate_entity_metrics(
                     discipline,
                     discipline_name,
                     class_name,
-                    class_icon: discipline.map(|d| d.icon_name().to_string()),
+                    class_icon: discipline
+                        .map(|d| d.icon_name())
+                        .or((entity_type == EntityKind::Companion).then_some(COMPANION_ICON))
+                        .map(str::to_string),
                     role_icon: discipline.map(|d| d.role().icon_name().to_string()),
                     item_rating: gear.item_rating,
                     durability: gear.durability,

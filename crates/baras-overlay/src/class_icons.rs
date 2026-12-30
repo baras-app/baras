@@ -108,6 +108,7 @@ static ICON_DATA: &[(&str, &[u8])] = &[
     ("assassin", include_bytes!("../assets/class/assassin.png")),
     ("bountyhunter", include_bytes!("../assets/class/bountyhunter.png")),
     ("commando", include_bytes!("../assets/class/commando.png")),
+    ("companion", include_bytes!("../assets/class/companion.png")),
     ("guardian", include_bytes!("../assets/class/guardian.png")),
     ("gunslinger", include_bytes!("../assets/class/gunslinger.png")),
     ("jediconsular", include_bytes!("../assets/class/jediconsular.png")),
@@ -147,6 +148,7 @@ static DISCIPLINE_ICON_DATA: &[(&str, &[u8])] = &[
     ("carnage", include_bytes!("../assets/discipline/carnage.png")),
     ("combat", include_bytes!("../assets/discipline/combat.png")),
     ("combat-medic", include_bytes!("../assets/discipline/combat-medic.png")),
+    ("companion", include_bytes!("../assets/discipline/companion.png")),
     ("concealment", include_bytes!("../assets/discipline/concealment.png")),
     (
         "concentration",
