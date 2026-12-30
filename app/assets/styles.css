@@ -630,36 +630,38 @@ select optgroup {
   border-radius: 10px;
 }
 
-/* Filter pills: the in-page segmented toggle, in the navbar's scheme but
-   shorter. A faint track, flat segments, the picked one raised with its
-   icon in the filter's color */
+/* Filter pills: the in-page segmented toggle, one solid control framed like a
+   select. The dividers are the track showing through the gaps, so wrapped and
+   vertical groups get them too */
 .filter-pills {
   display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  background: rgba(var(--fg-rgb), 0.06);
-  border: 1px solid var(--border-subtle);
-  border-radius: 9px;
+  gap: 1px;
+  overflow: clip; /* not hidden: that would let a tight row squeeze the labels */
+  background: rgba(var(--fg-rgb), 0.25);
+  background-clip: padding-box;
+  border: 1px solid rgba(var(--fg-rgb), 0.25);
+  border-radius: var(--radius-lg);
 }
 
 .filter-pills .seg {
   display: inline-flex;
+  flex-grow: 1; /* fills a wrapped line, where the track would show */
   align-items: center;
+  justify-content: center;
   gap: 0.35em;
-  padding: 0.3em 0.75em;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: transparent;
-  box-shadow: none; /* not the base button shadow: only the picked one lifts */
-  color: var(--text-tertiary);
+  padding: calc(0.3em + 2px) 0.75em;
+  border: 0;
+  border-radius: 0;
+  background: var(--bg-input);
+  box-shadow: none; /* not the base button shadow */
+  color: var(--text-secondary);
   font: inherit;
   font-size: 0.9em;
   /* `font: inherit` brings the root's 24px line box, far taller than this text */
   line-height: 1.25;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast),
-    border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
 /* Full-width variant: equal segments across the container */
@@ -672,15 +674,17 @@ select optgroup {
 .filter-pills.seg-fill { display: flex; }
 .filter-pills.seg-fill .seg { flex: 1; justify-content: center; white-space: nowrap; }
 
-.filter-pills .seg:hover { color: var(--text-primary); background: rgba(var(--fg-rgb), 0.06); }
+.filter-pills .seg:hover { color: var(--text-primary); background: var(--bg-raised); }
+.filter-pills .seg:focus-visible { outline: 2px solid var(--swtor-blue); outline-offset: -2px; }
 
 .filter-pills .seg.active {
   color: var(--text-primary);
-  background: var(--bg-raised);
-  border-color: rgba(var(--fg-rgb), 0.08);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  background: color-mix(in srgb, var(--text-primary) 28%, var(--bg-input));
 }
-.filter-pills .seg.active > i { color: var(--swtor-blue); }
+.filter-pills .seg.active > i { color: var(--text-accent); }
+/* Emblems bring their own colors: a softer fill, and the unpicked one dimmed */
+.filter-pills:has(.naming-emblem) .seg.active { background: color-mix(in srgb, var(--text-primary) 14%, var(--bg-input)); }
+.filter-pills .seg:not(.active, :hover) .naming-emblem { opacity: 0.5; }
 .filter-pills .seg.active.tier-story > i { color: var(--color-success); }
 .filter-pills .seg.active.tier-veteran > i { color: var(--text-gold); }
 .filter-pills .seg.active.tier-master > i { color: var(--text-red); }
