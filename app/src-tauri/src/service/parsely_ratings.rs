@@ -12,7 +12,9 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Deserializer, Serialize};
 use tracing::{debug, warn};
 
+use baras_engine::Engine;
 use baras_engine::fight::metrics::PlayerMetrics;
+use baras_engine::fight::summary::FinishedFight;
 use baras_types::{
     Discipline, DummyParse, DummyPercentiles, EncounterRatings, RatingPercentiles, RatingSource, Role, TtkRating,
 };
@@ -92,7 +94,7 @@ struct RatingTable {
     crit_percent: Thresholds,
     #[serde(deserialize_with = "lenient")]
     crit_damage_percent: Thresholds,
-    /// Seconds, under `all` only
+    /// Seconds; bosses have `all` only
     #[serde(deserialize_with = "lenient")]
     ttk: Thresholds,
     #[serde(rename = "_meta", deserialize_with = "lenient_meta")]
@@ -123,6 +125,11 @@ impl RatingTable {
         let now = chrono::Utc::now().timestamp();
         let built = chrono::DateTime::parse_from_rfc3339(&self.meta.updated_at).map_or(0, |t| t.timestamp());
         now - built < REBUILD_PERIOD_SECS || now - self.checked < RECHECK_INTERVAL_SECS
+    }
+
+    /// Parses of this discipline and its mirror
+    fn discipline_count(&self, slug: &str) -> u32 {
+        rating_key(&self.dps, slug).map_or(0, |key| self.meta.count(key))
     }
 
     fn source(&self) -> RatingSource {
@@ -358,11 +365,18 @@ impl RatingsCache {
 // Query
 // ─────────────────────────────────────────────────────────────────────────
 
+struct TimedKill {
+    path: String,
+    secs: f32,
+    /// Dummies are rated within the discipline, bosses against every kill
+    slug: Option<String>,
+}
+
 impl ServiceHandle {
     /// Kills whose table can't be had are left out.
     pub async fn parsely_ttk_ratings(&self) -> Vec<(u64, TtkRating)> {
         // Copy what the lookup needs so the session lock isn't held over a fetch
-        let kills: Vec<(u64, String, i64)> = {
+        let kills: Vec<(u64, TimedKill)> = {
             let session_guard = self.shared.session.read().await;
             let Some(session) = session_guard.as_ref() else {
                 return Vec::new();
@@ -371,20 +385,13 @@ impl ServiceHandle {
             session
                 .fights()
                 .iter()
-                .filter(|s| s.success && !s.partial)
-                .filter_map(|s| {
-                    Some((
-                        s.fight_id,
-                        self.shared.parsely_ratings.tables_of(&session, s).boss?,
-                        s.duration_seconds,
-                    ))
-                })
+                .filter_map(|s| Some((s.fight_id, self.timed_kill(&session, s)?)))
                 .collect()
         };
 
         let mut ratings = Vec::with_capacity(kills.len());
-        for (id, path, duration) in kills {
-            if let Some(rating) = self.ttk_rating(&path, duration).await {
+        for (id, kill) in kills {
+            if let Some(rating) = self.ttk_rating(&kill).await {
                 ratings.push((id, rating));
             }
         }
@@ -392,32 +399,47 @@ impl ServiceHandle {
     }
 
     pub async fn parsely_ttk_rating(&self, fight_id: u32) -> Option<TtkRating> {
-        let (path, duration) = self
+        let kill = self
             .shared
-            .read_session(|session| {
-                let summary = session
-                    .finished_fight(fight_id.into())
-                    .filter(|s| s.success && !s.partial)?;
-                let tables = self.shared.parsely_ratings.tables_of(session, summary);
-                Some((tables.boss?, summary.duration_seconds))
-            })
+            .read_session(|session| self.timed_kill(session, session.finished_fight(fight_id.into())?))
             .await??;
-        self.ttk_rating(&path, duration).await
+        self.ttk_rating(&kill).await
     }
 
-    async fn ttk_rating(&self, path: &str, duration: i64) -> Option<TtkRating> {
-        // TEMPORARY: dummy kill times are rated against every discipline at once
-        // (see `dummy_percentiles`), so dummy kills get no kill time rating
-        if path == DUMMY_TABLE {
+    fn timed_kill(&self, session: &Engine, fight: &FinishedFight) -> Option<TimedKill> {
+        if !fight.success || fight.partial {
             return None;
         }
-        let table = self.shared.parsely_ratings.get(path).await?;
-        let pct = percentile(&table.ttk, "all", duration as f32);
-        // `_meta` counts player parses, one per player per kill; the
-        // path ends in the group size (`sparky/hm/16`)
-        let size = path.rsplit('/').next().and_then(|s| s.parse().ok()).unwrap_or(1).max(1);
+        let path = self.shared.parsely_ratings.tables_of(session, fight).boss?;
+        if path != DUMMY_TABLE {
+            return Some(TimedKill {
+                path,
+                secs: fight.duration_seconds as f32,
+                slug: None,
+            });
+        }
+        let name = session.player()?.name;
+        let player = fight.players.iter().find(|p| p.name == name)?;
+        Some(TimedKill {
+            path,
+            secs: fight.duration_ms as f32 / 1000.0,
+            slug: Some(disc_slug(player.discipline?)),
+        })
+    }
+
+    async fn ttk_rating(&self, kill: &TimedKill) -> Option<TtkRating> {
+        let table = self.shared.parsely_ratings.get(&kill.path).await?;
+        let pct = percentile(&table.ttk, kill.slug.as_deref().unwrap_or("all"), kill.secs);
         let mut source = table.source();
-        source.total = source.total.div_ceil(size);
+        source.total = match &kill.slug {
+            Some(slug) => table.discipline_count(slug),
+            // `_meta` counts player parses, one per player per kill; the
+            // path ends in the group size (`sparky/hm/16`)
+            None => {
+                let size = kill.path.rsplit('/').next().and_then(|s| s.parse().ok()).unwrap_or(1);
+                source.total.div_ceil(size.max(1))
+            }
+        };
         (pct > 0).then_some(TtkRating { pct, source })
     }
 
@@ -465,12 +487,8 @@ impl ServiceHandle {
             },
             crit_damage: rate(&table.crit_damage_percent, parse.crit_damage_pct),
             apm: rate(&table.apm, parse.apm),
-            // TEMPORARY: Parsely's dummy TTK table is one "all" bucket across every
-            // discipline, so the percentile misleads for any single discipline.
-            // Bring it back (rated by `slug`) once Parsely splits TTK by discipline.
-            // 0 = not shown.
-            ttk: 0,
-            count: rating_key(&table.dps, &slug).map_or(0, |key| table.meta.count(key)),
+            ttk: rate(&table.ttk, parse.duration_secs),
+            count: table.discipline_count(&slug),
             source: table.source(),
         })
     }
@@ -569,7 +587,7 @@ fn boss_ratings(table: &RatingTable, players: Vec<PlayerMetrics>) -> EncounterRa
                 let slug = disc_slug(disc);
                 let rate = |t: &Thresholds, v: f32| percentile(t, &slug, v);
                 let healer = disc.role() == Role::Healer;
-                let count = rating_key(&table.dps, &slug).map_or(0, |key| table.meta.count(key));
+                let count = table.discipline_count(&slug);
                 Some((
                     pm.name,
                     RatingPercentiles {

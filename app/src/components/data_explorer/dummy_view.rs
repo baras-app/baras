@@ -189,7 +189,7 @@ pub(super) fn DummyParseView(
                 StatCard { label: "Crit Rate", value: format!("{} %", dec(parse.crit_pct)), pct: pcts.map(|p| p.crit), source: source_info.clone(), count }
                 StatCard { label: "Crit Dmg", value: format!("{} %", dec(parse.crit_damage_pct)), pct: pcts.map(|p| p.crit_damage), source: source_info.clone(), count }
                 StatCard { label: "APM", value: dec(parse.apm), pct: pcts.map(|p| p.apm), source: source_info.clone(), count }
-                StatCard { label: ttk_label, value: formatting::format_duration_ms(parse.duration_secs), pct: pcts.map(|p| p.ttk), source: source_info.clone(), count: source_info.total }
+                StatCard { label: ttk_label, value: formatting::format_duration_ms(parse.duration_secs), pct: pcts.map(|p| p.ttk), source: source_info.clone(), count }
             }
             if range.is_some() {
                 p { class: "overview-ratings-note", "Parsely percentiles rate the whole fight only." }
