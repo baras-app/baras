@@ -33,7 +33,7 @@ impl Workspace {
         unsafe {
             std::env::set_var("BARAS_CONFIG_DIR", &config);
             std::env::remove_var("BARAS_ENVIRONMENT");
-            std::env::remove_var("BARAS_LOG_PATH");
+            std::env::remove_var(baras_core::app_log::LOG_PATH_ENV);
             std::env::set_var("TZ", "UTC");
         }
         Ok(Self { dir })
