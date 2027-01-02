@@ -46,7 +46,7 @@ tokio = { workspace = true, features = ["sync", "rt", "macros"] }
 
 # Platform: Windows
 [target.'cfg(target_os = "windows")'.dependencies]
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
   "Win32_Foundation",
   "Win32_Graphics_Gdi",
   "Win32_UI_WindowsAndMessaging",
