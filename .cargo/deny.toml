@@ -8,7 +8,7 @@ all-features = true
 # Unmaintained crates with no maintained replacement reachable from here.
 # Each clears when the upstream named on its line moves off it; drop the entry then.
 ignore = [
-    "RUSTSEC-2026-0543", # chrono: own code + arrow/datafusion/parquet/object_store
+    "RUSTSEC-2026-0543", # chrono: arrow/datafusion/parquet/object_store
     "RUSTSEC-2026-0192", # ttf-parser: fontdb (cosmic-text) + overlay font picker
 ]
 

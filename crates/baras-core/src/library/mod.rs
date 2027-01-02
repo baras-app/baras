@@ -12,7 +12,7 @@ mod relocate;
 use baras_engine::shown;
 use std::path::{Path, PathBuf};
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 
 use baras_types::history::{CleanupCandidate, CleanupPlan, ContentTag, DeleteReport, LogCleanup, PullRow};
 
@@ -160,12 +160,12 @@ fn retained_action(
     archive_due(rules, age_days).then_some(Action::Archive)
 }
 
-pub fn plan(view: &LibraryView<'_>, rules: &LogCleanup, today: NaiveDate) -> CleanupPlan {
+pub fn plan(view: &LibraryView<'_>, rules: &LogCleanup, today: Date) -> CleanupPlan {
     let mut out = CleanupPlan::default();
     let mut consider = |path: &Path,
                         filename: &str,
                         contents: Option<&LogContents>,
-                        date: NaiveDate,
+                        date: Date,
                         size: u64,
                         action: Action,
                         age: i64| {
@@ -204,7 +204,7 @@ pub fn plan(view: &LibraryView<'_>, rules: &LogCleanup, today: NaiveDate) -> Cle
     };
     for log in view.logs.folder.logs().iter().rev() {
         let date = log.started_at.naive().date();
-        let age = today.signed_duration_since(date).num_days();
+        let age = i64::from((today - date).get_days());
         if let Some(action) = rule_for(rules, age, log.size) {
             // Read before it grew, it can have been anywhere since: unknown
             let contents = log.current_contents();
@@ -215,7 +215,7 @@ pub fn plan(view: &LibraryView<'_>, rules: &LogCleanup, today: NaiveDate) -> Cle
         let Some((date, _)) = parse_log_filename(&a.filename) else {
             continue;
         };
-        let age = today.signed_duration_since(date).num_days();
+        let age = i64::from((today - date).get_days());
         if rules.delete_after_days.is_some_and(|d| age > i64::from(d)) {
             let contents = view.logs.archived_contents(a);
             consider(

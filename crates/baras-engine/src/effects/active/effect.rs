@@ -1,6 +1,7 @@
 //! The game's `RemoveEffect` is authoritative; the duration timer is only a
 //! fallback for removals the log never writes.
 
+use jiff::SignedDuration;
 use std::time::Duration;
 
 use crate::dsl::seconds::delta;
@@ -288,11 +289,10 @@ impl ActiveEffect {
 
     /// In game time, never the system clock, which drifts from SWTOR's
     pub fn remaining_secs(&self, now: GameTime) -> Option<f32> {
-        self.ends_at
-            .map(|at| ((at - now).num_milliseconds().max(0) as f32) / 1000.0)
+        self.ends_at.map(|at| (at.millis_since(now).max(0) as f32) / 1000.0)
     }
 }
 
 fn end_of(start: GameTime, duration: Duration) -> GameTime {
-    start + chrono::Duration::milliseconds(duration.as_millis() as i64)
+    start + SignedDuration::from_millis(duration.as_millis() as i64)
 }

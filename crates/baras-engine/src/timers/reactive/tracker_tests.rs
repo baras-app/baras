@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use crate::game_time::GameTime;
-use chrono::Duration;
+use jiff::SignedDuration;
 use serde_json::json;
 
 use super::{AreaModels, Forecast, ReactiveTracker};
@@ -23,7 +23,7 @@ pub(super) fn t0() -> GameTime {
 }
 
 pub(super) fn at(secs: f64) -> GameTime {
-    t0() + Duration::milliseconds((secs * 1000.0) as i64)
+    t0() + SignedDuration::from_millis((secs * 1000.0) as i64)
 }
 
 pub(super) fn models(a_extra: serde_json::Value, rules: serde_json::Value) -> AreaModels {

@@ -3,7 +3,7 @@
 //! jump only for large moves. Every cue follows the shown bar, never the forecast.
 
 use crate::game_time::GameTime;
-use chrono::Duration;
+use jiff::SignedDuration;
 
 use crate::dsl::seconds::bounded;
 
@@ -28,7 +28,7 @@ pub enum BarChange {
 pub struct ShownBar {
     started_at: GameTime,
     zero: GameTime,
-    window: Duration,
+    window: SignedDuration,
 }
 
 impl ShownBar {
@@ -36,14 +36,14 @@ impl ShownBar {
         Self {
             started_at,
             zero,
-            window: Duration::milliseconds((bounded(window_gcds).max(0.0) * GCD_MS as f32).round() as i64),
+            window: SignedDuration::from_millis((bounded(window_gcds).max(0.0) * GCD_MS as f32).round() as i64),
         }
     }
 
     pub fn update(&mut self, forecast: GameTime, now: GameTime) -> BarChange {
         if self.hold_over(now) {
             // judged at the hold's limit, not at the line that reported it (logs and live clocks differ in density)
-            if forecast > self.zero + Duration::milliseconds(HOLD_LIMIT_MS) {
+            if forecast > self.zero + SignedDuration::from_millis(HOLD_LIMIT_MS) {
                 self.zero = forecast;
                 return BarChange::Moved;
             }
@@ -51,13 +51,14 @@ impl ShownBar {
         }
         // always against the shown zero, so drift adds up
         let gap = forecast - self.zero;
-        if gap.num_milliseconds().abs() < DEADBAND_MS {
+        if forecast.millis_since(self.zero).abs() < DEADBAND_MS {
             return BarChange::Unchanged;
         }
-        let absorbed = if gap < Duration::zero() {
+        let absorbed = if gap < SignedDuration::ZERO {
             forecast >= self.zero - self.window
         } else {
-            self.zero - now <= Duration::milliseconds(NEAR_MS) && gap <= Duration::milliseconds(LATE_ABSORB_MS)
+            self.zero - now <= SignedDuration::from_millis(NEAR_MS)
+                && gap <= SignedDuration::from_millis(LATE_ABSORB_MS)
         };
         if absorbed {
             return BarChange::Unchanged;
@@ -76,7 +77,7 @@ impl ShownBar {
     }
 
     pub(crate) fn is_later(&self, forecast: GameTime) -> bool {
-        (forecast - self.zero).num_milliseconds() >= DEADBAND_MS
+        forecast.millis_since(self.zero) >= DEADBAND_MS
     }
 
     /// The awaited cast came or the timer restarted
@@ -95,14 +96,14 @@ impl ShownBar {
     }
 
     pub fn window_secs(&self) -> f32 {
-        (self.zero - self.window_start()).num_milliseconds() as f32 / 1000.0
+        self.zero.secs_since(self.window_start())
     }
 
     pub(crate) fn hold_over(&self, now: GameTime) -> bool {
-        now >= self.zero + Duration::milliseconds(HOLD_LIMIT_MS)
+        now >= self.zero + SignedDuration::from_millis(HOLD_LIMIT_MS)
     }
 
     pub fn is_held(&self, now: GameTime) -> bool {
-        self.zero <= now && now < self.zero + Duration::milliseconds(HOLD_LIMIT_MS)
+        self.zero <= now && now < self.zero + SignedDuration::from_millis(HOLD_LIMIT_MS)
     }
 }

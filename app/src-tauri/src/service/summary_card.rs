@@ -10,7 +10,7 @@ use super::ServiceHandle;
 use crate::state::MutexExt;
 
 pub(super) fn card_date(at: GameTime) -> String {
-    at.naive().format("%b %-d, %Y").to_string()
+    at.naive().strftime("%b %-d, %Y").to_string()
 }
 
 fn item_ratings(players: &[baras_engine::fight::metrics::PlayerMetrics]) -> HashMap<String, u16> {

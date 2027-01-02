@@ -84,9 +84,7 @@ pub fn detect_pull_during_trash(enc: &Fight, event: &CombatEvent) -> bool {
         .get(&event.source.id)
         .and_then(|n| n.first_seen_at)
         .unwrap_or(event.timestamp);
-    !enc.ident.boss_engaged
-        && (first_seen - enter).num_milliseconds() > TRASH_PULL_MIN_MS
-        && detect_boss_pull(enc, event)
+    !enc.ident.boss_engaged && first_seen.millis_since(enter) > TRASH_PULL_MIN_MS && detect_boss_pull(enc, event)
 }
 
 /// Drop the boss (detected from players targeting it) so this encounter ends as trash.

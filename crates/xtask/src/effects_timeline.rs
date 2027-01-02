@@ -71,7 +71,7 @@ pub fn run(args: EffectsTimelineArgs) -> Result<(), Error> {
         .and_then(|f| f.to_str())
         .and_then(parse_log_filename)
         .map(|(_, dt)| dt)
-        .unwrap_or_else(|| GameTime::from_log(chrono::Local::now().naive_local()));
+        .unwrap_or_else(|| GameTime::from_log(jiff::ZonedDateTime::now().datetime()));
     let parser = LogParser::new(session_date);
 
     // This scope drops the timers' cues: only those of effects are left
@@ -208,7 +208,7 @@ pub fn run(args: EffectsTimelineArgs) -> Result<(), Error> {
         if !lines_out.is_empty() {
             // HashMap iteration order inside the tracker is arbitrary
             lines_out.sort();
-            let stamp = ts.naive().format("%H:%M:%S%.3f");
+            let stamp = ts.naive().strftime("%H:%M:%S%.3f");
             for l in lines_out.drain(..) {
                 writeln!(w, "{stamp} {l}")?;
             }
@@ -221,7 +221,7 @@ pub fn run(args: EffectsTimelineArgs) -> Result<(), Error> {
 }
 
 fn fmt_time(t: Option<GameTime>) -> String {
-    t.map_or_else(|| "-".to_string(), |t| t.naive().format("%H:%M:%S%.3f").to_string())
+    t.map_or_else(|| "-".to_string(), |t| t.naive().strftime("%H:%M:%S%.3f").to_string())
 }
 
 /// A zero row means this log can't confirm behavior on that code path.

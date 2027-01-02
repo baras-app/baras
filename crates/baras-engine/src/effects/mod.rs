@@ -12,6 +12,7 @@ mod timing;
 #[cfg(test)]
 mod tracker_tests;
 
+use jiff::SignedDuration;
 use std::collections::HashMap;
 
 use crate::cue::{CueQueue, CueSource};
@@ -35,7 +36,7 @@ pub use definitions::{
 pub(crate) use definitions::{CastHolder, DefId, LoadedEffect, parse_unchecked, user_overrides};
 
 /// A log untouched for this long when opened is a session that is over
-const SESSION_TIMEOUT: chrono::Duration = chrono::Duration::minutes(20);
+const SESSION_TIMEOUT: SignedDuration = SignedDuration::from_mins(20);
 
 #[derive(Debug)]
 pub struct EffectTracker {
@@ -124,7 +125,7 @@ impl EffectTracker {
         self.players.talents = talents;
     }
 
-    pub(crate) fn set_opened_at(&mut self, last_line: GameTime, age: chrono::Duration) {
+    pub(crate) fn set_opened_at(&mut self, last_line: GameTime, age: SignedDuration) {
         let now = last_line + age;
         self.opened_at = Some(now);
         self.session_ended_at = (age > SESSION_TIMEOUT).then_some(last_line);

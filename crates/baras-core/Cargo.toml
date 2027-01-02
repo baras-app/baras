@@ -11,7 +11,7 @@ workspace = true
 [dependencies]
 baras-engine = { workspace = true, features = ["internals"] }
 baras-types = { workspace = true }
-chrono = { workspace = true, features = ["serde"] }
+jiff = { workspace = true }
 confy = { version = "2.0.0", features = ["toml_conf"] }
 dirs = { workspace = true }
 hashbrown = { workspace = true }
@@ -22,7 +22,7 @@ thiserror = { workspace = true }
 tokio = { workspace = true, features = ["sync"] }
 toml = { workspace = true, features = ["preserve_order"] }
 tracing = { workspace = true }
-tracing-subscriber = { workspace = true, features = ["chrono"] }
+tracing-subscriber = { workspace = true }
 zstd = "0.14"  # Same major as parquet, so only one copy is built
 
 [dev-dependencies]

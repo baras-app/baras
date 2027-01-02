@@ -5,7 +5,7 @@ use crate::log::LogDate;
 use crate::name::Name;
 use baras_types::damage_type::{ELEMENTAL, ENERGY, INTERNAL, KINETIC};
 use baras_types::{Class, Discipline, Position};
-use chrono::{Days, NaiveTime};
+use jiff::civil::Time;
 use memchr::{memchr, memmem};
 use memchr::{memchr_iter, memchr2_iter};
 use std::path::Path;
@@ -53,14 +53,14 @@ fn intern_name(name: &str) -> Option<Name> {
 }
 
 /// The time of day a raw line starts with
-pub fn line_time(line: &[u8]) -> Option<NaiveTime> {
+pub fn line_time(line: &[u8]) -> Option<Time> {
     let line = &line[..line.len().min(MAX_LINE_BYTES)];
     let start = memchr(b'[', line)? + 1;
     let end = start + 12;
     parse_time(line.get(start..end)?).filter(|_| line.get(end) == Some(&b']'))
 }
 
-fn parse_time(b: &[u8]) -> Option<NaiveTime> {
+fn parse_time(b: &[u8]) -> Option<Time> {
     if b.len() != 12 || b[2] != b':' || b[5] != b':' || b[8] != b'.' {
         return None;
     }
@@ -68,7 +68,7 @@ fn parse_time(b: &[u8]) -> Option<NaiveTime> {
     let mut digit = |at: usize| {
         let digit = b[at].wrapping_sub(b'0');
         all_digits &= digit <= 9;
-        u32::from(digit)
+        i32::from(digit)
     };
     let hour = digit(0) * 10 + digit(1);
     let minute = digit(3) * 10 + digit(4);
@@ -77,7 +77,7 @@ fn parse_time(b: &[u8]) -> Option<NaiveTime> {
     if !all_digits {
         return None;
     }
-    NaiveTime::from_hms_milli_opt(hour, minute, second, millis)
+    Time::new(hour as i8, minute as i8, second as i8, millis * 1_000_000).ok()
 }
 
 pub struct LogParser {
@@ -208,9 +208,9 @@ impl LogParser {
     fn parse_timestamp(&self, segment: &str) -> Option<GameTime> {
         let time = parse_time(segment.as_bytes())?;
         let anchor = self.anchor.get_or_init(|| self.date.first_line_at(time)).naive();
-        let date = anchor.date().and_time(time);
+        let date = anchor.date().to_datetime(time);
         if time < anchor.time() {
-            date.checked_add_days(Days::new(1)).map(GameTime::from_log)
+            date.tomorrow().ok().map(GameTime::from_log)
         } else {
             Some(GameTime::from_log(date))
         }

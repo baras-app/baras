@@ -4,9 +4,9 @@ use std::path::{Path, PathBuf};
 
 use baras_engine::log::{line_time, lines, without_ending};
 use baras_types::ParselyUploadResponse;
-use chrono::TimeDelta;
 use flate2::Compression;
 use flate2::write::GzEncoder;
+use jiff::SignedDuration;
 use reqwest::multipart::{Form, Part};
 use tauri::State;
 
@@ -18,7 +18,7 @@ const PARSELY_DOWN: &str =
     "Parsely is most likely having problems. Try again later, or upload the log on the parsely.io website.";
 
 /// Catches late-arriving damage/death events from SWTOR's log buffering for accurate classification.
-const PARSELY_TRAILING: TimeDelta = TimeDelta::seconds(5);
+const PARSELY_TRAILING: SignedDuration = SignedDuration::from_secs(5);
 
 /// Uploads take only combat logs (by name), so the webview cannot send any other file
 fn ensure_combat_log(path: &Path) -> Result<(), String> {
@@ -254,7 +254,7 @@ fn encounter_lines(log: &[u8], start_line: u64, end_line: u64, area_entered_line
             let in_time = ended_at
                 .zip(line_time(line))
                 // Past midnight the time is lower: stop there
-                .is_some_and(|(end, now)| (TimeDelta::zero()..=PARSELY_TRAILING).contains(&(now - end)));
+                .is_some_and(|(end, now)| (SignedDuration::ZERO..=PARSELY_TRAILING).contains(&now.duration_since(end)));
             if !in_time {
                 break;
             }

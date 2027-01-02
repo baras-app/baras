@@ -19,7 +19,7 @@ internals = []
 
 [dependencies]
 baras-types = { workspace = true }
-chrono = { workspace = true, features = ["serde"] }
+jiff = { workspace = true }
 dirs = { workspace = true }
 encoding_rs = { workspace = true }
 hashbrown = { workspace = true }

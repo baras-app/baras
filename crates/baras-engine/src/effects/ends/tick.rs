@@ -26,7 +26,7 @@ impl EffectTracker {
                 && let Some(until) = shown_until.filter(|until| now >= *until)
             {
                 effect.mark_timer_expired();
-                if (now - until).num_milliseconds() > TIMER_EXPIRY_GRACE_MS {
+                if now.millis_since(until) > TIMER_EXPIRY_GRACE_MS {
                     effect.end(EndCause::Expired);
                 }
             }

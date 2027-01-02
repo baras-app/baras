@@ -7,9 +7,9 @@
 use std::path::Path;
 
 use crate::game_time::GameTime;
-use chrono::Duration;
 use encoding_rs::WINDOWS_1252;
 use hashbrown::HashMap;
+use jiff::SignedDuration;
 
 use baras_types::{
     BoardRow, ReplayAlert, ReplayBoard, ReplayCue, ReplayStateChange, ReplayTimer, ReplayTimerEnd, ReplayTimers,
@@ -103,8 +103,7 @@ struct Recorder {
 
 impl Recorder {
     fn secs(&self, at: GameTime) -> f32 {
-        self.fight
-            .map_or(0.0, |(start, _)| (at - start).num_milliseconds() as f32 / 1000.0)
+        self.fight.map_or(0.0, |(start, _)| at.secs_since(start))
     }
 
     fn close(&mut self, timer: OpenTimer, now: GameTime, restarted: bool) {
@@ -257,7 +256,7 @@ impl Recorder {
                     let shown = timer.shown_end();
                     if open.expires_at != shown {
                         open.expires_at = shown;
-                        let end = (shown - timer.started_at).num_milliseconds() as f32 / 1000.0;
+                        let end = shown.secs_since(timer.started_at);
                         let run = &mut self.out.timers[open.index];
                         if run.moves.is_empty() {
                             run.moves.push((run.start, run.end));
@@ -326,7 +325,7 @@ impl Recorder {
     /// When the timers next need a look before `until`: the next one to run
     /// out, or a step of the clock
     fn next_step(&self, now: GameTime, until: GameTime) -> Option<GameTime> {
-        let step = now + Duration::milliseconds(STEP_MS);
+        let step = now + SignedDuration::from_millis(STEP_MS);
         let next = self
             .open
             .values()
@@ -387,9 +386,9 @@ pub fn replay_timers(
         if warming {
             // The live tick, with nothing recorded
             while let Some(now) = clock
-                && now + Duration::milliseconds(STEP_MS) < at
+                && now + SignedDuration::from_millis(STEP_MS) < at
             {
-                let step = now + Duration::milliseconds(STEP_MS);
+                let step = now + SignedDuration::from_millis(STEP_MS);
                 engine.tick_parts(step);
                 clock = Some(step);
             }
@@ -402,7 +401,7 @@ pub fn replay_timers(
             continue;
         }
         if lines.warm_from.is_some() && recorder.not_before.is_none() {
-            recorder.not_before = Some(at - Duration::milliseconds(START_SLACK_MS));
+            recorder.not_before = Some(at - SignedDuration::from_millis(START_SLACK_MS));
         }
         // Timers run out, repeat and chain between two lines
         while recorder.fight.is_some()
@@ -420,7 +419,7 @@ pub fn replay_timers(
         let live = recorder.observe(&mut engine, &step, at);
         // Split differently than the fight on the map: its times would not line up
         if let (Some((began, _)), Some(expected)) = (recorder.fight, lines.fight_start)
-            && (began - expected).num_milliseconds().abs() > START_SLACK_MS
+            && began.millis_since(expected).abs() > START_SLACK_MS
         {
             tracing::warn!(%began, %expected, "Replayed timers start a different fight, dropped");
             return Ok(None);
@@ -448,7 +447,7 @@ mod tests {
     use super::*;
 
     fn at(secs: i64) -> GameTime {
-        GameTime::from_iso("2026-01-01T12:00:00").unwrap() + Duration::seconds(secs)
+        GameTime::from_iso("2026-01-01T12:00:00").unwrap() + SignedDuration::from_secs(secs)
     }
 
     #[test]

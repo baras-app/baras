@@ -1,3 +1,4 @@
+use jiff::SignedDuration;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -53,7 +54,7 @@ pub struct ActiveTimer {
     /// "Smooth model-driven bars" on; `None` shows `expires_at` as is
     pub shown: Option<ShownBar>,
     /// A fixed timer's authored window before its zero (zero without one; cosmetic only)
-    pub(crate) fixed_window: chrono::Duration,
+    pub(crate) fixed_window: SignedDuration,
     /// A model-driven bar not yet moved to the model's answer (started on a signal after the forecast)
     pub(crate) forecast_pending: bool,
     /// `wait_for_ability` with the model on
@@ -97,14 +98,14 @@ impl ActiveTimer {
             def,
             instance_id,
             started_at: at,
-            expires_at: at + chrono::Duration::milliseconds(duration.as_millis() as i64),
+            expires_at: at + SignedDuration::from_millis(duration.as_millis() as i64),
             duration,
             repeat_count: 0,
             cue: CueState::default(),
             countdown_skipped: false,
             role_hidden,
             shown: None,
-            fixed_window: chrono::Duration::zero(),
+            fixed_window: SignedDuration::ZERO,
             forecast_pending: false,
             model: false,
             tie_slot: None,
@@ -134,7 +135,7 @@ impl ActiveTimer {
     pub(crate) fn refresh(&mut self, event_timestamp: GameTime) {
         self.started_at = event_timestamp;
         self.duration = seconds::duration(self.def.duration_secs);
-        self.expires_at = event_timestamp + chrono::Duration::milliseconds(self.duration.as_millis() as i64);
+        self.expires_at = event_timestamp + SignedDuration::from_millis(self.duration.as_millis() as i64);
         self.cue = CueState::default();
         self.countdown_skipped = false;
         self.shown_expiry_fired = false;
@@ -171,8 +172,7 @@ impl ActiveTimer {
     }
 
     pub fn remaining_secs(&self, current_game_time: GameTime) -> f32 {
-        let remaining = self.expires_at - current_game_time;
-        (remaining.num_milliseconds().max(0) as f32) / 1000.0
+        secs_until(self.expires_at, current_game_time)
     }
 
     pub fn displays_on(&self, target: crate::timers::TimerDisplayTarget) -> bool {
@@ -185,7 +185,7 @@ impl ActiveTimer {
 }
 
 pub(super) fn secs_until(end: GameTime, now: GameTime) -> f32 {
-    ((end - now).num_milliseconds().max(0) as f32) / 1000.0
+    (end.millis_since(now).max(0) as f32) / 1000.0
 }
 
 /// The log id of the caster or target the timer is tracked per, `None` for shared timers

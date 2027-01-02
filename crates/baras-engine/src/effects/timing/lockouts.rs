@@ -28,7 +28,7 @@ impl Lockouts {
     ) -> bool {
         let Some(secs) = secs else { return true };
         let last = self.last_fired.get(&what).copied().max(since);
-        if last.is_some_and(|last| ((at - last).num_milliseconds() as f32) < secs * 1000.0) {
+        if last.is_some_and(|last| (at.millis_since(last) as f32) < secs * 1000.0) {
             return false;
         }
         self.last_fired.insert(what, at);

@@ -67,7 +67,7 @@ impl FightAttribution {
             _ => None,
         });
         if let Some((at, killer_id)) = death
-            && (line.timestamp - at).num_seconds() <= DEATH_LINE_DELAY_SECS
+            && (line.timestamp - at).as_secs() <= DEATH_LINE_DELAY_SECS
         {
             killer_id.get_or_insert(by);
         }

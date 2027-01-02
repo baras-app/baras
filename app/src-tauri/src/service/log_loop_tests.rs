@@ -42,7 +42,7 @@ async fn play(log: &str, opened_after: Duration) {
     for line in lines(&log) {
         end += line.len();
         let Some(time) = line_time(line) else { continue };
-        let since = (time - *first.get_or_insert(time)).num_milliseconds();
+        let since = time.duration_since(*first.get_or_insert(time)).as_millis();
         written.push((Duration::from_millis(since.rem_euclid(24 * 60 * 60 * 1000) as u64), end));
     }
     let there_after = |time: Duration| match written.partition_point(|(at, _)| *at <= time) {

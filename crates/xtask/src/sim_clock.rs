@@ -1,5 +1,5 @@
 //! A clock the program sets itself. The session, timers and effects read `Instant::now()` deep inside core, so the
-//! C library's `clock_gettime`, which std and chrono call, is replaced for this whole program.
+//! C library's `clock_gettime`, which std calls, and Jiff through it, is replaced for this whole program.
 //! Until `start` it gives the real time.
 
 #[cfg(target_os = "linux")]
@@ -71,8 +71,8 @@ pub fn start(at: GameTime) -> Result<(), String> {
     MONOTONIC_NS.fetch_add(1_000_000, Ordering::SeqCst);
     let moved = Instant::now() - before;
     MONOTONIC_NS.fetch_sub(1_000_000, Ordering::SeqCst);
-    if moved != Duration::from_millis(1) || chrono::Local::now().naive_local() != at.naive() {
-        return Err("the simulated clock does not reach std or chrono in this build".into());
+    if moved != Duration::from_millis(1) || jiff::ZonedDateTime::now().datetime() != at.naive() {
+        return Err("the simulated clock does not reach std or Jiff in this build".into());
     }
     Ok(())
 }
@@ -87,8 +87,8 @@ pub fn set(at: GameTime) {
     let Some((base, started)) = STARTED.get() else {
         return;
     };
-    let since = (at - *started).num_nanoseconds().unwrap_or(0).max(0) as u64;
+    let since = (at - *started).as_nanos().max(0) as u64;
     MONOTONIC_NS.fetch_max(base + since, Ordering::SeqCst);
-    let realtime = at.naive().and_utc().timestamp_nanos_opt().unwrap_or(0).max(0) as u64;
+    let realtime = (at - GameTime::default()).as_nanos().max(0) as u64;
     REALTIME_NS.fetch_max(realtime, Ordering::SeqCst);
 }

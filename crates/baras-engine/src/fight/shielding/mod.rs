@@ -55,10 +55,8 @@ struct ShieldInstance {
 
 impl ShieldInstance {
     fn is_live(&self, at: GameTime) -> bool {
-        let removed_ok = self
-            .removed_at
-            .is_none_or(|r| (at - r).num_milliseconds() <= REMOVED_GRACE_MS);
-        removed_ok && self.charges != Some(0) && (at - self.applied_at).num_milliseconds() <= UNREMOVED_TIMEOUT_MS
+        let removed_ok = self.removed_at.is_none_or(|r| at.millis_since(r) <= REMOVED_GRACE_MS);
+        removed_ok && self.charges != Some(0) && at.millis_since(self.applied_at) <= UNREMOVED_TIMEOUT_MS
     }
 }
 
@@ -117,7 +115,7 @@ impl ShieldTracker {
         let Some((source_id, ability_id, cast_at)) = self.pending_recast else {
             return;
         };
-        if (at - cast_at).num_milliseconds() <= RECAST_APPLY_MS {
+        if at.millis_since(cast_at) <= RECAST_APPLY_MS {
             return;
         }
         self.pending_recast = None;
@@ -205,7 +203,7 @@ impl ShieldTracker {
         for shield in shields.iter_mut() {
             let broke = shield
                 .removed_at
-                .is_some_and(|r| (at - r).num_milliseconds() <= UNLOGGED_BREAK_MS);
+                .is_some_and(|r| at.millis_since(r) <= UNLOGGED_BREAK_MS);
             if broke && shield.remaining > 0 && shield.remaining != i64::MAX {
                 self.credits.push(ShieldCredit {
                     effect_id: shield.effect_id,

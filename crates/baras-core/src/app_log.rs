@@ -5,7 +5,9 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use tracing_subscriber::fmt::time::ChronoLocal;
+use jiff::ZonedDateTime;
+use tracing_subscriber::fmt::format::Writer;
+use tracing_subscriber::fmt::time::FormatTime;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 use tracing_subscriber::{EnvFilter, fmt};
@@ -47,8 +49,8 @@ pub fn init_app() {
     };
     tracing_subscriber::registry()
         .with(levels(APP_LEVELS, APP_DEBUG_LEVELS))
-        .with(file.map(|file| fmt::layer().with_timer(clock()).with_ansi(false).with_writer(file)))
-        .with(fmt::layer().with_timer(clock()).with_writer(io::stdout))
+        .with(file.map(|file| fmt::layer().with_timer(LocalTime).with_ansi(false).with_writer(file)))
+        .with(fmt::layer().with_timer(LocalTime).with_writer(io::stdout))
         .init();
     if let Some(e) = problem {
         tracing::error!(error = %e, "Log file not opened, logging to standard output only");
@@ -64,11 +66,11 @@ pub fn init_worker() {
         .with(levels(WORKER_LEVELS, WORKER_DEBUG_LEVELS))
         .with(file.map(|file| {
             fmt::layer()
-                .with_timer(clock())
+                .with_timer(LocalTime)
                 .with_ansi(false)
                 .with_writer(Arc::new(file))
         }))
-        .with((!has_file).then(|| fmt::layer().with_timer(clock()).with_writer(io::stderr)))
+        .with((!has_file).then(|| fmt::layer().with_timer(LocalTime).with_writer(io::stderr)))
         .init();
     log_panics();
 }
@@ -78,9 +80,13 @@ fn levels(normal: &str, debug: &str) -> EnvFilter {
     EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(if is_debug { debug } else { normal }))
 }
 
-/// Local, like the times in a combat log
-fn clock() -> ChronoLocal {
-    ChronoLocal::new("%Y-%m-%dT%H:%M:%S%.3f%:z".into())
+/// Like the times in a combat log
+struct LocalTime;
+
+impl FormatTime for LocalTime {
+    fn format_time(&self, w: &mut Writer<'_>) -> std::fmt::Result {
+        write!(w, "{}", ZonedDateTime::now().strftime("%Y-%m-%dT%H:%M:%S%.3f%:z"))
+    }
 }
 
 /// Release builds abort right after the hook

@@ -23,7 +23,7 @@ fn character_name(log: &LogEntry, pulls: &PullIndex) -> Option<String> {
 }
 
 fn shown_date(at: GameTime) -> String {
-    at.naive().format("%Y-%m-%d %-H:%M").to_string()
+    at.naive().strftime("%Y-%m-%d %-H:%M").to_string()
 }
 
 impl ServiceHandle {
@@ -45,7 +45,7 @@ impl ServiceHandle {
             let meta = shared.library_meta.locked();
 
             // Numbered per character and day, oldest first
-            let mut sessions: HashMap<(String, chrono::NaiveDate), u32> = HashMap::new();
+            let mut sessions: HashMap<(String, jiff::civil::Date), u32> = HashMap::new();
             let mut files: Vec<LogFileInfo> = logs
                 .folder
                 .logs()
@@ -81,7 +81,7 @@ impl ServiceHandle {
                         display_name,
                         character_name,
                         date: shown_date(log.started_at),
-                        day_of_week: log.started_at.naive().format("%A").to_string(),
+                        day_of_week: log.started_at.naive().strftime("%A").to_string(),
                         is_empty: log.is_empty(),
                         file_size: log.size,
                         in_cloud: log.is_in_cloud(),
@@ -134,7 +134,7 @@ impl ServiceHandle {
             let pulls = cleanup::pull_index(&shared, &log_dir);
             let meta = shared.library_meta.locked();
             let patch = |at: GameTime| {
-                baras_engine::game_data::game_version_at(&at.naive().format("%Y-%m-%dT%H:%M").to_string()).to_string()
+                baras_engine::game_data::game_version_at(&at.naive().strftime("%Y-%m-%dT%H:%M").to_string()).to_string()
             };
             let mut rows_out: Vec<LibraryRow> = logs
                 .folder

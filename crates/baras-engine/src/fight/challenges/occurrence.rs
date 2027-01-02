@@ -17,7 +17,7 @@ impl ChallengeOccurrence {
     /// To `now` while open
     pub fn duration_secs(&self, now: GameTime) -> f32 {
         let end = self.end.unwrap_or(now);
-        ((end - self.start).num_milliseconds() as f32 / 1000.0).max(0.0)
+        end.secs_since(self.start).max(0.0)
     }
 }
 

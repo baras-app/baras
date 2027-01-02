@@ -1,5 +1,6 @@
 use super::*;
 use baras_types::{Condition, Discipline};
+use jiff::SignedDuration;
 
 const ME: i64 = 1;
 const ALLY: i64 = 2;
@@ -72,7 +73,7 @@ fn check(conditions: &str, steps: &[(i64, Do, bool)]) {
         tracker.handle_signals(signal.as_slice(), &idle(), Some(ME), at);
 
         // An effect still counts at the very moment it ends
-        let later = at + chrono::Duration::milliseconds(200);
+        let later = at + SignedDuration::from_millis(200);
         // Nothing is asked until a line says that I am alive, or where I zoned to
         if matches!(step, Dies(ME) | Zone(_)) {
             tracker.note_line(&line(0, ME, ME, my_hp, later));

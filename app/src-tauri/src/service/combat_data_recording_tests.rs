@@ -9,13 +9,13 @@ use std::path::{Path, PathBuf};
 
 use baras_engine::log::LogPosition;
 use baras_engine::{Encounters, Engine, GameTime, Log, Signal, Step};
-use chrono::TimeDelta;
+use jiff::SignedDuration;
 
 use super::{ChallengeEntry, CombatData, combat_data};
 use crate::service::LiveSession;
 
-const TICK: TimeDelta = TimeDelta::milliseconds(100);
-const SAMPLE: TimeDelta = TimeDelta::milliseconds(500);
+const TICK: SignedDuration = SignedDuration::from_millis(100);
+const SAMPLE: SignedDuration = SignedDuration::from_millis(500);
 
 /// Only what changed since the sample before, so that a whole evening stays readable
 struct Recording {
@@ -26,7 +26,7 @@ struct Recording {
 impl Recording {
     fn sample(&mut self, at: GameTime, moment: &str, data: Option<&CombatData>) {
         let fields = data.map(fields).unwrap_or_default();
-        let at = at.naive().format("%Y-%m-%d %H:%M:%S%.3f");
+        let at = at.naive().strftime("%Y-%m-%d %H:%M:%S%.3f");
         if !moment.is_empty() {
             writeln!(self.out, "{at} ── {moment}").unwrap();
         }

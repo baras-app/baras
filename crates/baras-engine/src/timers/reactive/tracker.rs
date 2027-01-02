@@ -2,8 +2,8 @@
 //! next. State lives only inside one combat: a new combat start drops every instance.
 
 use crate::game_time::GameTime;
-use chrono::Duration;
 use hashbrown::{HashMap, HashSet};
+use jiff::SignedDuration;
 
 use super::data::AreaModels;
 use super::npc::{Board, NpcModel};
@@ -102,7 +102,7 @@ impl ReactiveTracker {
             self.combat_start = combat_start;
         }
         let Some(start) = combat_start else { return false };
-        let secs = |ts: &GameTime| (*ts - start).num_milliseconds() as f64 / 1000.0;
+        let secs = |ts: &GameTime| ts.millis_since(start) as f64 / 1000.0;
         match signal {
             Signal::AbilityActivated {
                 ability_id,
@@ -232,7 +232,7 @@ impl ReactiveTracker {
     /// The priority board of the first live NPC with one (its times in seconds since combat start)
     pub(crate) fn board(&mut self, now: GameTime) -> Option<(GameTime, Board)> {
         let start = self.combat_start?;
-        let t = (now - start).num_milliseconds() as f64 / 1000.0;
+        let t = now.millis_since(start) as f64 / 1000.0;
         let mut entities: Vec<i64> = self.instances.keys().copied().collect();
         entities.sort_unstable();
         entities.into_iter().find_map(|entity| {
@@ -248,7 +248,7 @@ impl ReactiveTracker {
         let Some(start) = self.combat_start else {
             return Forecast::Unknown;
         };
-        let t = (now - start).num_milliseconds() as f64 / 1000.0;
+        let t = now.millis_since(start) as f64 / 1000.0;
         let (mut earliest, mut modelled, mut open) = (None::<(f64, bool, u8)>, false, false);
         for (entity, model) in &mut self.instances {
             let hp = self.hp.get(entity).copied().unwrap_or(100.0);
@@ -267,7 +267,7 @@ impl ReactiveTracker {
         }
         match earliest {
             Some((time, tied, rivals)) => {
-                let at = start + Duration::milliseconds((time * 1000.0).round() as i64);
+                let at = start + SignedDuration::from_millis((time * 1000.0).round() as i64);
                 match (tied, rivals) {
                     (true, _) => Forecast::Tied(at),
                     (false, 0) => Forecast::At(at),

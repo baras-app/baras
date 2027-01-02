@@ -1,3 +1,4 @@
+use jiff::SignedDuration;
 use std::collections::{HashMap, HashSet};
 
 use baras_engine::effects::{EffectState, EffectView};
@@ -22,7 +23,7 @@ pub struct EffectsArgs {
 }
 
 /// As often as `live` looks
-const TICK: chrono::TimeDelta = chrono::TimeDelta::milliseconds(100);
+const TICK: SignedDuration = SignedDuration::from_millis(100);
 
 /// The log up to the end of the fight through the effect tracker, as if it were being written
 pub fn run(EffectsArgs { fight: args, player }: &EffectsArgs) -> Result<(), CliError> {

@@ -25,7 +25,7 @@ tracing = { workspace = true }
 
 # Debug dumps of the crops handed to recognition.
 png = { workspace = true }
-chrono = { workspace = true }
+jiff = { workspace = true }
 
 # Lanczos-3 upscaling of the crops.
 fast_image_resize = "6"

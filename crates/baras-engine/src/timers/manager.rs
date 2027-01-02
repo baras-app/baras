@@ -398,7 +398,7 @@ impl TimerManager {
         let key = TimerKey::new(&def.id, target_id);
         if let Some(lockout) = def.retrigger_lockout_secs {
             if let Some(&last) = self.run.last_fired.get(&key)
-                && ((timestamp - last).num_milliseconds() as f32) < lockout * 1000.0
+                && (timestamp.millis_since(last) as f32) < lockout * 1000.0
             {
                 return;
             }

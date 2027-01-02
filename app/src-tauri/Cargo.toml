@@ -36,7 +36,7 @@ serde_json = { workspace = true }
 baras-overlay = { workspace = true }
 tokio = { workspace = true, features = ["sync", "net", "io-util", "process", "time", "macros", "rt-multi-thread"] }
 arboard = { version = "3", features = ["wayland-data-control"] }
-chrono = { workspace = true }
+jiff = { workspace = true }
 toml = { workspace = true }
 reqwest = { workspace = true, features = ["multipart", "gzip"] }
 flate2 = "1.1"

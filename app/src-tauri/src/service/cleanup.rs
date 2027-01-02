@@ -98,7 +98,7 @@ pub async fn plan(shared: &Arc<SharedState>, app: &AppHandle, live: Option<&Path
             catalog: &catalog,
             live,
         };
-        baras_core::library::plan(&view, &rules, chrono::Local::now().date_naive())
+        baras_core::library::plan(&view, &rules, jiff::ZonedDateTime::now().date())
     })
 }
 

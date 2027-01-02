@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use chrono::{SecondsFormat, Utc};
+use jiff::Timestamp;
 
 use crate::output::{FightReport, LiveEffect, LiveFight, LiveMessage, LiveRun, LiveState, Moment, SignalConverter};
 use baras_engine::timers::TimerBar;
@@ -140,7 +140,7 @@ impl Feed {
             Vec::new()
         };
         LiveState {
-            sent_at: Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true),
+            sent_at: format!("{:.3}", Timestamp::now()),
             moment: Moment::of(engine),
             log,
             catching_up,

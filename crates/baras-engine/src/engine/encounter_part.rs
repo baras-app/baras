@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use crate::game_time::GameTime;
-use chrono::TimeDelta;
+use jiff::SignedDuration;
 
 use super::{AreaLoader, Encounters, Settings, TimerScope};
 use crate::dsl::{AreaDefinitions, BossEncounterDefinition, LoadedBoss, Trigger, seconds};
@@ -177,7 +177,7 @@ impl EncounterPart {
         }
         lifecycle
             .enter_combat_time?
-            .checked_add(TimeDelta::try_milliseconds(ms)?)
+            .checked_add(SignedDuration::from_millis(ms))
     }
 
     pub fn update_timer_snapshot(&self, cache: &mut Session, at: GameTime) {

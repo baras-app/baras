@@ -168,9 +168,7 @@ impl ChallengeTracker {
 
     fn end_current_phase(&mut self, timestamp: GameTime) {
         if let Some((phase_id, start_time)) = self.current_phase_start.take() {
-            let duration = timestamp - start_time;
-            let duration_secs = duration.num_milliseconds() as f32 / 1000.0;
-            *self.phase_durations.entry(phase_id).or_insert(0.0) += duration_secs;
+            *self.phase_durations.entry(phase_id).or_insert(0.0) += timestamp.secs_since(start_time);
         }
     }
 
@@ -254,7 +252,7 @@ impl ChallengeTracker {
         let Some((end, phase)) = &mut self.finalized_at else {
             return;
         };
-        let delta = (timestamp - *end).num_milliseconds() as f32 / 1000.0;
+        let delta = timestamp.secs_since(*end);
         if delta <= 0.0 {
             return;
         }
@@ -298,8 +296,7 @@ impl ChallengeTracker {
             if let Some((ref current_id, start_time)) = self.current_phase_start
                 && phase_ids.iter().any(|pid| pid == current_id)
             {
-                let elapsed = current_time - start_time;
-                total += (elapsed.num_milliseconds() as f32 / 1000.0).max(0.0);
+                total += current_time.secs_since(start_time).max(0.0);
             }
 
             total
@@ -308,18 +305,13 @@ impl ChallengeTracker {
             if def.is_some_and(has_scoping_condition) {
                 let mut total = val.condition_active_secs;
                 if let Some(start) = val.condition_active_start {
-                    let elapsed = current_time - start;
-                    total += (elapsed.num_milliseconds() as f32 / 1000.0).max(0.0);
+                    total += current_time.secs_since(start).max(0.0);
                 }
                 total
             } else {
                 val.activated_time
                     .or(val.first_event_time)
-                    .map(|start| {
-                        let elapsed = current_time - start;
-                        (elapsed.num_milliseconds() as f32 / 1000.0).max(0.0)
-                    })
-                    .unwrap_or(0.0)
+                    .map_or(0.0, |start| current_time.secs_since(start).max(0.0))
             }
         }
     }
@@ -399,8 +391,7 @@ impl ChallengeTracker {
                 }
             } else if let Some(start) = val.condition_active_start.take() {
                 val.close_occurrence(timestamp);
-                let elapsed = timestamp - start;
-                val.condition_active_secs += (elapsed.num_milliseconds() as f32 / 1000.0).max(0.0);
+                val.condition_active_secs += timestamp.secs_since(start).max(0.0);
             }
         }
     }
@@ -525,7 +516,7 @@ impl ChallengeTracker {
 }
 
 fn secs_between(start: GameTime, end: GameTime) -> f32 {
-    ((end - start).num_milliseconds() as f32 / 1000.0).max(0.0)
+    end.secs_since(start).max(0.0)
 }
 
 fn has_scoping_condition(def: &ChallengeDefinition) -> bool {

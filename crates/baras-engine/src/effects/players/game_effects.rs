@@ -37,7 +37,7 @@ struct GameEffect {
 impl GameEffect {
     fn end(&mut self, at: GameTime) {
         let applied_again = self.applied_again_at.take();
-        if applied_again.is_none_or(|again| (at - again).num_milliseconds() > OLD_INSTANCE_MS) {
+        if applied_again.is_none_or(|again| at.millis_since(again) > OLD_INSTANCE_MS) {
             self.ended_at.get_or_insert(at);
         }
     }
@@ -104,7 +104,7 @@ impl GameEffects {
 
     fn applied(&mut self, key: Key, name: Name, stacks: u8, at: GameTime) {
         self.seen
-            .retain(|_, effect| (effect.ended_at).is_none_or(|ended| (at - ended).num_milliseconds() <= DEATH_MS));
+            .retain(|_, effect| (effect.ended_at).is_none_or(|ended| at.millis_since(ended) <= DEATH_MS));
         let was_on = (self.seen.get(&key)).is_some_and(|effect| effect.ended_at.is_none());
         let effect = GameEffect {
             name,
@@ -153,7 +153,7 @@ impl GameEffects {
             if key.holder_id != holder_id {
                 return true;
             }
-            if (effect.ended_at).is_none_or(|ended| (at - ended).num_milliseconds() <= DEATH_MS) {
+            if (effect.ended_at).is_none_or(|ended| at.millis_since(ended) <= DEATH_MS) {
                 died_with.push(DiedWith {
                     holder_id,
                     source_id: key.source_id,
@@ -167,7 +167,7 @@ impl GameEffects {
 
     pub(in crate::effects) fn area_changed(&mut self, at: GameTime) {
         self.seen
-            .retain(|_, effect| (at - effect.applied_at).num_milliseconds() <= ZONE_IN_MS);
+            .retain(|_, effect| at.millis_since(effect.applied_at) <= ZONE_IN_MS);
         self.health.clear();
         self.uses.clear();
     }

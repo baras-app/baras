@@ -6,7 +6,7 @@ mod tick;
 mod tick_tests;
 
 use crate::game_time::GameTime;
-use chrono::TimeDelta;
+use jiff::SignedDuration;
 
 use crate::fight::{Fight, identification, metrics, roster};
 use crate::log::CombatEvent;
@@ -26,6 +26,8 @@ const TRASH_COMBAT_EXIT_GRACE_SECS: i64 = 1;
 
 /// After the local player gets revive immunity in a boss fight, kill targets still alive after this = wipe.
 const REVIVE_IMMUNITY_WIPE_TIMEOUT_SECS: i64 = 5;
+
+const DAY_MS: i64 = 24 * 60 * 60 * 1000;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub enum FightState {
@@ -80,7 +82,7 @@ impl Lifecycle {
     /// 0 before EnterCombat
     pub fn combat_secs_at(&self, timestamp: GameTime) -> f32 {
         self.enter_combat_time
-            .map(|start| (timestamp - start).num_milliseconds().max(0) as f32 / 1000.0)
+            .map(|start| timestamp.millis_since(start).max(0) as f32 / 1000.0)
             .unwrap_or(0.0)
     }
 
@@ -92,7 +94,7 @@ impl Lifecycle {
                 .effective_end_time()
                 .map(|end| event_timestamp.min(end))
                 .unwrap_or(event_timestamp);
-            (effective_ts - start).num_milliseconds() as f32 / 1000.0
+            effective_ts.secs_since(start)
         })
     }
 
@@ -118,13 +120,8 @@ impl Lifecycle {
     /// `now` is game time, used while the fight is in progress. `None` before EnterCombat
     pub(crate) fn duration_ms(&self, now: GameTime) -> Option<i64> {
         let enter = self.enter_combat_time?;
-        let mut duration = self.effective_end_time().unwrap_or(now) - enter;
-
-        if duration.num_milliseconds().is_negative() {
-            duration = duration.checked_add(&TimeDelta::days(1))?;
-        }
-
-        Some(duration.num_milliseconds())
+        let ms = self.effective_end_time().unwrap_or(now).millis_since(enter);
+        Some(if ms < 0 { ms + DAY_MS } else { ms })
     }
 
     pub fn duration_seconds(&self, now: GameTime) -> Option<i64> {
@@ -171,7 +168,7 @@ fn grace_over_at(enc: &Fight, exit_time: GameTime) -> GameTime {
     } else {
         TRASH_COMBAT_EXIT_GRACE_SECS
     };
-    exit_time + TimeDelta::seconds(grace_secs + 1)
+    exit_time + SignedDuration::from_secs(grace_secs + 1)
 }
 
 struct Timeout {
@@ -189,7 +186,7 @@ fn timeouts(enc: &Fight) -> impl Iterator<Item = Timeout> {
         .last_damage_time
         .filter(|_| !enc.ident.holds_until_victory())
         .map(|last_activity| Timeout {
-            due: last_activity + TimeDelta::seconds(COMBAT_TIMEOUT_SECONDS),
+            due: last_activity + SignedDuration::from_secs(COMBAT_TIMEOUT_SECONDS),
             exit_time: last_activity,
             reason: EndReason::Timeout,
         });
@@ -204,7 +201,7 @@ fn timeouts(enc: &Fight) -> impl Iterator<Item = Timeout> {
                 || (enc.ident.holds_until_victory() && !enc.lifecycle.victory_triggered)
         })
         .map(|revive_time| Timeout {
-            due: revive_time + TimeDelta::seconds(REVIVE_IMMUNITY_WIPE_TIMEOUT_SECS),
+            due: revive_time + SignedDuration::from_secs(REVIVE_IMMUNITY_WIPE_TIMEOUT_SECS),
             exit_time: revive_time,
             reason: EndReason::ReviveTimeout,
         });

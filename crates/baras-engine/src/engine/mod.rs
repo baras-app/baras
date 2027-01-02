@@ -21,6 +21,7 @@ mod views;
 mod tests;
 
 use crate::game_time::GameTime;
+use jiff::SignedDuration;
 
 use crate::cue::Cue;
 use crate::effects::EffectView;
@@ -218,7 +219,7 @@ impl Engine {
             return;
         };
         if let Some(effects) = &mut self.effects {
-            let age = (opened_at - last_line).max(chrono::Duration::zero());
+            let age = (opened_at - last_line).max(SignedDuration::ZERO);
             effects.set_opened_at(last_line, age);
             effects.tick_at(now);
         }

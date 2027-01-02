@@ -7,17 +7,20 @@
 use std::sync::LazyLock;
 
 use baras_types::history::PATCHES;
-use chrono::{Local, NaiveDateTime, TimeZone};
+use jiff::civil::DateTime;
+use jiff::tz::TimeZone;
 
 const STAMP: &str = "%Y-%m-%dT%H:%M";
 
 /// Patch starts in this machine's local time, comparable as text with log timestamps
 static STARTS: LazyLock<Vec<(String, &'static str)>> = LazyLock::new(|| {
+    let here = TimeZone::system();
     PATCHES
         .iter()
         .map(|(start, v)| {
-            let local = NaiveDateTime::parse_from_str(start, STAMP)
-                .map(|utc| Local.from_utc_datetime(&utc).format(STAMP).to_string())
+            let local = DateTime::strptime(STAMP, start)
+                .and_then(|utc| TimeZone::UTC.to_timestamp(utc))
+                .map(|at| here.to_datetime(at).strftime(STAMP).to_string())
                 .unwrap_or_else(|_| start.to_string());
             (local, *v)
         })

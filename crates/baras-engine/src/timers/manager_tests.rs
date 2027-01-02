@@ -1,7 +1,7 @@
 use crate::game_time::GameTime;
 use std::sync::Arc;
 
-use chrono::Local;
+use jiff::{SignedDuration, ZonedDateTime};
 
 use super::{TimerManager, TimerTrigger};
 use crate::dsl::{
@@ -63,7 +63,7 @@ impl TimerManager {
 }
 
 fn now() -> GameTime {
-    GameTime::from_log(Local::now().naive_local())
+    GameTime::from_log(ZonedDateTime::now().datetime())
 }
 
 fn make_encounter(combat_start: GameTime, combat_time_secs: f32) -> Fight {
@@ -535,7 +535,7 @@ fn test_cancel_on_timer() {
             ability_name: Name::default(),
             source: Party::player(1),
             target: Party::player(0),
-            timestamp: start + chrono::Duration::milliseconds(1000),
+            timestamp: start + SignedDuration::from_millis(1000),
         },
         &enc2,
     );
@@ -644,7 +644,7 @@ fn test_timer_expires_triggers_chain() {
     assert_eq!(active.len(), 1);
     assert_eq!(active[0].look.name, "Timer A");
 
-    let after_expiry = start_time + chrono::Duration::seconds(3);
+    let after_expiry = start_time + SignedDuration::from_secs(3);
     let enc2 = make_encounter(start_time, 3.0);
     manager.handle_signal(
         &Signal::AbilityActivated {
@@ -683,7 +683,7 @@ fn test_timer_expires_without_chain() {
 
     assert_eq!(manager.active_timers().len(), 1);
 
-    let after_expiry = start_time + chrono::Duration::seconds(2);
+    let after_expiry = start_time + SignedDuration::from_secs(2);
     manager.handle_signal(
         &Signal::AbilityActivated {
             ability_id: 999999,
@@ -911,12 +911,12 @@ fn test_any_phase_change_cancel_trigger() {
             boss_id: "test_boss".to_string(),
             old_phase: Some("phase_2".to_string()),
             new_phase: "phase_3".to_string(),
-            timestamp: now() + chrono::Duration::milliseconds(500),
+            timestamp: now() + SignedDuration::from_millis(500),
         },
         &idle(),
     );
     assert!(manager.signal_events.canceled.is_empty(), "an X is not canceled again");
-    let later = now() + chrono::Duration::milliseconds(1600);
+    let later = now() + SignedDuration::from_millis(1600);
     manager.tick_at(later, later, &idle());
     assert!(
         manager.active_timers().is_empty(),
@@ -940,7 +940,7 @@ fn run_timer_integration(fixture_path: &Path, timer: BossTimerDefinition) -> Vec
     file.read_to_end(&mut bytes).expect("Failed to read file");
     let content = String::from_utf8_lossy(&bytes);
 
-    let parser = LogParser::new(GameTime::from_log(Local::now().naive_local()));
+    let parser = LogParser::new(GameTime::from_log(ZonedDateTime::now().datetime()));
     let mut cache = Session::default();
     let mut manager = TimerManager::new();
 
@@ -1044,7 +1044,7 @@ fn test_multi_timer_chain_a_b_c() {
     assert_eq!(manager.active_timers().len(), 1);
     assert_eq!(manager.active_timers()[0].look.name, "Timer A");
 
-    let t1 = start_time + chrono::Duration::seconds(3);
+    let t1 = start_time + SignedDuration::from_secs(3);
     manager.handle_signal(
         &Signal::AbilityActivated {
             ability_id: 0,
@@ -1060,7 +1060,7 @@ fn test_multi_timer_chain_a_b_c() {
     assert_eq!(manager.active_timers().len(), 1, "Timer B should be active");
     assert_eq!(manager.active_timers()[0].look.name, "Timer B");
 
-    let t2 = t1 + chrono::Duration::seconds(4);
+    let t2 = t1 + SignedDuration::from_secs(4);
     manager.handle_signal(
         &Signal::AbilityActivated {
             ability_id: 0,
@@ -1076,7 +1076,7 @@ fn test_multi_timer_chain_a_b_c() {
     assert_eq!(manager.active_timers().len(), 1, "Timer C should be active");
     assert_eq!(manager.active_timers()[0].look.name, "Timer C");
 
-    let t3 = t2 + chrono::Duration::seconds(6);
+    let t3 = t2 + SignedDuration::from_secs(6);
     manager.handle_signal(
         &Signal::AbilityActivated {
             ability_id: 0,
@@ -1135,7 +1135,7 @@ fn test_cancel_on_timer_with_chain() {
     let active = manager.active_timers();
     assert_eq!(active.len(), 2, "Both Timer A and Timer B should be active");
 
-    let after_expiry = start_time + chrono::Duration::seconds(3);
+    let after_expiry = start_time + SignedDuration::from_secs(3);
     manager.handle_signal(
         &Signal::AbilityActivated {
             ability_id: 0,
@@ -1192,7 +1192,7 @@ fn test_timer_refresh_resets_expiration() {
     assert_eq!(manager.active_timers().len(), 1);
     let _initial_remaining = manager.active_timers()[0].remaining_secs(start_time);
 
-    let t1 = start_time + chrono::Duration::seconds(3);
+    let t1 = start_time + SignedDuration::from_secs(3);
 
     manager.handle_signal(
         &Signal::AbilityActivated {
@@ -1249,7 +1249,7 @@ fn test_timer_no_refresh_when_disabled() {
         &idle(),
     );
 
-    let t1 = start_time + chrono::Duration::seconds(3);
+    let t1 = start_time + SignedDuration::from_secs(3);
 
     // Can't refresh and can't duplicate
     manager.handle_signal(
@@ -1494,12 +1494,12 @@ fn time_elapsed_inside_any_of_starts_the_bar_at_its_time() {
     manager.load_timers(vec![make_timer("late", "Late", trigger, 20.0)]);
     let start = now();
     let started = Signal::CombatStarted {
-        timestamp: start + chrono::Duration::seconds(31),
+        timestamp: start + SignedDuration::from_secs(31),
         fight_id: 1,
     };
     manager.handle_signal(&started, &make_encounter(start, 31.0));
     let started_at: Vec<_> = manager.active_timers().iter().map(|t| t.started_at).collect();
-    assert_eq!(started_at, [start + chrono::Duration::seconds(30)]);
+    assert_eq!(started_at, [start + SignedDuration::from_secs(30)]);
 }
 
 #[test]

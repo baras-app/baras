@@ -1,9 +1,10 @@
 use crate::game_time::GameTime;
+use jiff::SignedDuration;
 
 use super::shown::{BarChange, ShownBar};
 
 fn at(secs: f32) -> GameTime {
-    GameTime::from_iso("2026-01-01T12:00:00").unwrap() + chrono::Duration::milliseconds((secs * 1000.0).round() as i64)
+    GameTime::from_iso("2026-01-01T12:00:00").unwrap() + SignedDuration::from_millis((secs * 1000.0).round() as i64)
 }
 
 /// A bar started at 0 whose zero shows at `zero`, window 1 GCD

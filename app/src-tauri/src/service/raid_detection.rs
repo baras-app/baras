@@ -1,3 +1,4 @@
+use jiff::SignedDuration;
 use std::sync::Arc;
 
 use baras_engine::GameTime;
@@ -51,7 +52,7 @@ pub(super) async fn raid_detection_candidates(shared: &Arc<SharedState>) -> Vec<
 }
 
 fn candidate_cutoff(last_event: GameTime, area_id: i64, entered_at: Option<GameTime>) -> GameTime {
-    let rolling_cutoff = last_event - chrono::Duration::minutes(ROSTER_WINDOW_MINUTES);
+    let rolling_cutoff = last_event - SignedDuration::from_mins(ROSTER_WINDOW_MINUTES);
 
     if baras_engine::game_data::is_pvp_area(area_id) {
         entered_at.map_or(rolling_cutoff, |entered_at| rolling_cutoff.max(entered_at))
@@ -71,7 +72,7 @@ mod tests {
     const PVP_AREA_ID: i64 = 137_438_956_902;
 
     fn ts(offset_secs: i64) -> GameTime {
-        GameTime::from_iso("2026-12-24T20:00:00").unwrap() + chrono::Duration::seconds(offset_secs)
+        GameTime::from_iso("2026-12-24T20:00:00").unwrap() + SignedDuration::from_secs(offset_secs)
     }
 
     #[test]

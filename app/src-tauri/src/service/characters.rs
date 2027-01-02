@@ -79,7 +79,7 @@ impl ServiceHandle {
     }
 
     pub fn set_conquest(&self, key: &str, done: bool) -> bool {
-        let now_ms = chrono::Utc::now().timestamp_millis();
+        let now_ms = jiff::Timestamp::now().as_millisecond();
         self.edit_characters(|s| s.set_conquest(key, done, now_ms))
     }
 

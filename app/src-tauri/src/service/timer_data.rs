@@ -89,7 +89,7 @@ fn timer_entry(bar: &TimerBar, now: GameTime, key: u64, icon: Option<IconData>) 
 
 /// Seconds from `now`
 fn board_data(board: &BossBoard, now: GameTime, icons: Option<&Arc<IconCache>>) -> BossPriorityData {
-    let t = (now - board.start).num_milliseconds() as f64 / 1000.0;
+    let t = now.millis_since(board.start) as f64 / 1000.0;
     let ability = |a: &baras_types::BoardAbility| BossPriorityAbility {
         name: a.name.clone(),
         icon_ability_id: a.icon_ability_id,

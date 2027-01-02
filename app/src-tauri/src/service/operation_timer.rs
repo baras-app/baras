@@ -8,7 +8,7 @@ use tauri::{AppHandle, Emitter};
 
 /// The engine's own time only gets to now with the next line after a log was opened
 fn now(engine: &Engine) -> GameTime {
-    let wall = GameTime::from_log(chrono::Local::now().naive_local());
+    let wall = GameTime::from_log(jiff::ZonedDateTime::now().datetime());
     engine.now().map_or(wall, |now| now.max(wall))
 }
 

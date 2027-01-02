@@ -1,7 +1,7 @@
 mod conditions;
 
 use crate::game_time::GameTime;
-use chrono::Local;
+use jiff::{SignedDuration, ZonedDateTime};
 
 use super::{DefinitionSet, EffectDefinition, EffectTracker};
 use crate::cue::{Cue, CueKind};
@@ -34,7 +34,7 @@ impl EffectTracker {
 }
 
 fn now() -> GameTime {
-    GameTime::from_log(Local::now().naive_local())
+    GameTime::from_log(ZonedDateTime::now().datetime())
 }
 
 fn make_effect(id: &str, name: &str, trigger: Trigger, duration_secs: Option<f32>) -> EffectDefinition {
@@ -297,7 +297,7 @@ fn a_trigger_checks_target_mitigation_and_position() {
 #[test]
 fn any_of_starts_on_whichever_comes_first() {
     let ts = now();
-    let at = |ms| ts + chrono::Duration::milliseconds(ms);
+    let at = |ms| ts + SignedDuration::from_millis(ms);
     let started = |signals: &[Signal]| -> Vec<(GameTime, u8)> {
         let trigger = "type = 'any_of'
             conditions = [
@@ -410,17 +410,17 @@ fn test_effect_offset_without_file_speaks_the_name() {
     let ts = now();
     tracker.handle_signal(&effect_applied_signal(12345, ts), &idle());
 
-    tracker.tick_at(ts + chrono::Duration::seconds(6));
+    tracker.tick_at(ts + SignedDuration::from_secs(6));
     assert!(
         tracker.take_cues().is_empty(),
         "remaining 4s is still outside a 3s offset"
     );
 
-    tracker.tick_at(ts + chrono::Duration::milliseconds(7500));
+    tracker.tick_at(ts + SignedDuration::from_millis(7500));
     let due = tracker.take_cues();
     assert!(shown(&due).is_empty());
     assert_eq!(heard(&due), [("Kolto Residue", None)]);
-    tracker.tick_at(ts + chrono::Duration::milliseconds(7600));
+    tracker.tick_at(ts + SignedDuration::from_millis(7600));
     assert!(tracker.take_cues().is_empty(), "the offset cue plays once");
 }
 
@@ -432,12 +432,12 @@ fn test_effect_expiration_without_file_speaks_the_name() {
     tracker.handle_signal(&effect_applied_signal(12345, ts), &idle());
     assert!(tracker.take_cues().is_empty());
 
-    tracker.tick_at(ts + chrono::Duration::seconds(10));
+    tracker.tick_at(ts + SignedDuration::from_secs(10));
     let cues = tracker.take_cues();
     assert!(shown(&cues).is_empty());
     assert_eq!(heard(&cues), [("Static Barrier", None)]);
 
-    tracker.tick_at(ts + chrono::Duration::seconds(11));
+    tracker.tick_at(ts + SignedDuration::from_secs(11));
     assert!(tracker.take_cues().is_empty(), "expiration audio plays once");
 }
 
@@ -449,7 +449,7 @@ fn test_effects_from_an_old_log_are_dropped_quietly() {
         target: EntityFilter::Any,
         position: vec![],
     };
-    let last_line = now() - chrono::Duration::hours(2);
+    let last_line = now() - SignedDuration::from_hours(2);
     let open = |age_mins: i64| {
         let mut tracker = make_tracker(vec![
             voiced_effect("Static Barrier", 10.0, 0, None),
@@ -459,18 +459,18 @@ fn test_effects_from_an_old_log_are_dropped_quietly() {
             },
             make_effect("guard", "Guard", untimed(888), None),
         ]);
-        tracker.set_opened_at(last_line, chrono::Duration::minutes(age_mins));
+        tracker.set_opened_at(last_line, SignedDuration::from_mins(age_mins));
         for id in [12345, 777, 888] {
             tracker.handle_signal(&effect_applied_signal(id, last_line), &idle());
         }
-        tracker.tick_at(last_line + chrono::Duration::minutes(age_mins));
+        tracker.tick_at(last_line + SignedDuration::from_mins(age_mins));
         tracker
     };
 
     // Reopened within the session: the 10s effect is gone, Guard stays
     let mut tracker = open(4);
     assert_eq!(tracker.effects().count(), 2);
-    let now = last_line + chrono::Duration::minutes(4);
+    let now = last_line + SignedDuration::from_mins(4);
     let left = tracker.effects().find_map(|e| e.remaining_secs(now)).unwrap();
     assert!((359.0..=360.0).contains(&left), "4 of 10 minutes are gone, got {left}");
     assert!(tracker.take_cues().is_empty(), "no expiration audio for a stale effect");
@@ -487,7 +487,7 @@ fn test_effect_offset_keeps_a_configured_file() {
     let ts = now();
     tracker.handle_signal(&effect_applied_signal(12345, ts), &idle());
 
-    tracker.tick_at(ts + chrono::Duration::seconds(8));
+    tracker.tick_at(ts + SignedDuration::from_secs(8));
     let due = tracker.take_cues();
     assert!(shown(&due).is_empty());
     assert_eq!(heard(&due), [("Beep", Some("sounds/Alert.mp3"))]);
@@ -501,9 +501,9 @@ fn test_disabled_effect_audio_stays_silent() {
     let ts = now();
     tracker.handle_signal(&effect_applied_signal(12345, ts), &idle());
 
-    tracker.tick_at(ts + chrono::Duration::seconds(8));
+    tracker.tick_at(ts + SignedDuration::from_secs(8));
     assert!(tracker.take_cues().is_empty());
-    tracker.tick_at(ts + chrono::Duration::seconds(10));
+    tracker.tick_at(ts + SignedDuration::from_secs(10));
     assert!(tracker.take_cues().is_empty());
 }
 
@@ -621,7 +621,7 @@ fn test_kolto_shell_others_does_not_create_phantom_when_local_active() {
     );
 
     // Another player of the same class recasts on the same target: a refresh in game
-    let ts2 = ts + chrono::Duration::seconds(5);
+    let ts2 = ts + SignedDuration::from_secs(5);
     tracker.handle_signal(
         &effect_applied_signal_with_source(effect_id as i64, other_player_id, target_id, ts2),
         &idle(),
@@ -724,7 +724,7 @@ fn test_refresh_does_not_resurrect_removed_effect() {
     );
     assert_eq!(tracker.effects().count(), 1, "Effect should be active");
 
-    let ts_remove = ts + chrono::Duration::seconds(22);
+    let ts_remove = ts + SignedDuration::from_secs(22);
     tracker.handle_signal(
         &effect_removed_signal_with_source(effect_id as i64, local_player_id, target_id, ts_remove),
         &idle(),
@@ -733,7 +733,7 @@ fn test_refresh_does_not_resurrect_removed_effect() {
     let effect = tracker.effects().next().unwrap();
     assert!(effect.is_removed(), "Effect should be marked as removed");
 
-    let ts_recast = ts_remove + chrono::Duration::milliseconds(500);
+    let ts_recast = ts_remove + SignedDuration::from_millis(500);
     tracker.handle_signal(
         &ability_activated_signal_with_source(effect_id as i64, local_player_id, target_id, ts_recast),
         &idle(),
@@ -778,7 +778,7 @@ fn test_charges_from_other_player_do_not_update_local_effect() {
         &effect_applied_signal_with_source(effect_id as i64, local_player_id, target_id, ts),
         &idle(),
     );
-    let ts2 = ts + chrono::Duration::seconds(1);
+    let ts2 = ts + SignedDuration::from_secs(1);
     tracker.handle_signal(
         &stacks_changed_signal(effect_id as i64, local_player_id, target_id, 2, ts2),
         &idle(),
@@ -787,7 +787,7 @@ fn test_charges_from_other_player_do_not_update_local_effect() {
     let effect = tracker.effects().next().unwrap();
     assert_eq!(effect.stacks, 2, "Should have 2 stacks from local player");
 
-    let ts3 = ts + chrono::Duration::seconds(3);
+    let ts3 = ts + SignedDuration::from_secs(3);
     tracker.handle_signal(
         &stacks_changed_signal(effect_id as i64, other_player_id, target_id, 4, ts3),
         &idle(),
@@ -828,7 +828,7 @@ fn test_charges_from_local_player_do_update_local_effect() {
         &idle(),
     );
 
-    let ts2 = ts + chrono::Duration::seconds(1);
+    let ts2 = ts + SignedDuration::from_secs(1);
     tracker.handle_signal(
         &stacks_changed_signal(effect_id as i64, local_player_id, target_id, 2, ts2),
         &idle(),
@@ -892,7 +892,7 @@ fn test_kolto_shell_others_refreshes_via_ability_activated() {
     assert_eq!(tracker.only_id(), "kolto_shell_others");
     let original_expires = effect.ends_at;
 
-    let ts2 = ts + chrono::Duration::seconds(60);
+    let ts2 = ts + SignedDuration::from_secs(60);
     tracker.handle_signal(
         &ability_activated_signal_with_source(effect_id as i64, other_player_id, target_id, ts2),
         &idle(),
@@ -1014,7 +1014,7 @@ fn test_single_instance_local_apply_refreshes_others_instance() {
     );
     let original_expires = tracker.effects().next().unwrap().ends_at;
 
-    let ts2 = ts + chrono::Duration::seconds(5);
+    let ts2 = ts + SignedDuration::from_secs(5);
     tracker.handle_signal(
         &effect_applied_signal_with_source(effect_id as i64, local_player_id, target_id, ts2),
         &idle(),
@@ -1044,11 +1044,11 @@ fn test_single_instance_refreshes_the_live_instance_beside_an_ended_one() {
 
         let ts = now();
         let applied = |source, secs| {
-            let at = ts + chrono::Duration::seconds(secs);
+            let at = ts + SignedDuration::from_secs(secs);
             effect_applied_signal_with_source(effect_id as i64, source, target_id, at)
         };
         let removed =
-            effect_removed_signal_with_source(effect_id as i64, first, target_id, ts + chrono::Duration::seconds(5));
+            effect_removed_signal_with_source(effect_id as i64, first, target_id, ts + SignedDuration::from_secs(5));
         for signal in [applied(first, 0), removed, applied(second, 5), applied(third, 6)] {
             tracker.handle_signal(&signal, &idle());
         }
@@ -1175,7 +1175,7 @@ fn test_pvp_other_source_registers_only_classified_teammates() {
             effect_id as i64,
             other_healer_id,
             target_id,
-            ts + chrono::Duration::seconds(5),
+            ts + SignedDuration::from_secs(5),
         ),
         &enc,
     );
@@ -1184,7 +1184,7 @@ fn test_pvp_other_source_registers_only_classified_teammates() {
             effect_id as i64,
             other_healer_id,
             target_id,
-            ts + chrono::Duration::seconds(10),
+            ts + SignedDuration::from_secs(10),
         ),
         &enc,
     );
@@ -1202,7 +1202,7 @@ fn test_pvp_other_source_registers_only_classified_teammates() {
             effect_id as i64,
             other_healer_id,
             target_id,
-            ts + chrono::Duration::seconds(15),
+            ts + SignedDuration::from_secs(15),
         ),
         &enc,
     );
@@ -1262,7 +1262,7 @@ fn test_single_instance_charges_create_missing_instance() {
     assert_ne!(Some(effect.source_entity_id), Some(local_player_id));
     assert_eq!(effect.stacks, 6, "Stacks come from the event");
     assert!(
-        effect.ends_at > Some(ts + chrono::Duration::seconds(179)),
+        effect.ends_at > Some(ts + SignedDuration::from_secs(179)),
         "Starts a full duration (real remaining time is unknown)"
     );
 
@@ -1298,14 +1298,14 @@ fn test_single_instance_merged_charges_update() {
         &effect_applied_signal_with_source(effect_id as i64, local_player_id, target_id, ts),
         &idle(),
     );
-    let ts2 = ts + chrono::Duration::seconds(5);
+    let ts2 = ts + SignedDuration::from_secs(5);
     tracker.handle_signal(
         &effect_applied_signal_with_source(effect_id as i64, other_player_id, target_id, ts2),
         &idle(),
     );
     assert_eq!(tracker.effects().count(), 1, "Merged into one instance");
 
-    let ts3 = ts + chrono::Duration::seconds(10);
+    let ts3 = ts + SignedDuration::from_secs(10);
     tracker.handle_signal(
         &stacks_changed_signal(effect_id as i64, other_player_id, target_id, 5, ts3),
         &idle(),
@@ -1367,7 +1367,7 @@ fn test_charges_modifier_refills_duration_without_refresh_on_modify() {
     );
     let original_expires = tracker.effects().next().unwrap().ends_at;
 
-    let ts2 = ts + chrono::Duration::seconds(4);
+    let ts2 = ts + SignedDuration::from_secs(4);
     tracker.handle_signal(
         &stacks_changed_signal(effect_id as i64, local_player_id, local_player_id, 2, ts2),
         &idle(),
@@ -1380,7 +1380,7 @@ fn test_charges_modifier_refills_duration_without_refresh_on_modify() {
     );
     let refilled_expires = effect.ends_at;
 
-    let ts3 = ts + chrono::Duration::seconds(6);
+    let ts3 = ts + SignedDuration::from_secs(6);
     tracker.handle_signal(
         &stacks_changed_signal(effect_id as i64, local_player_id, local_player_id, 1, ts3),
         &idle(),
@@ -1444,7 +1444,7 @@ fn test_local_player_cast_does_not_create_phantom_others_via_refresh() {
     );
     assert_eq!(tracker.only_id(), "kolto_shell");
 
-    let ts2 = ts + chrono::Duration::seconds(30);
+    let ts2 = ts + SignedDuration::from_secs(30);
     tracker.handle_signal(
         &ability_activated_signal_with_source(effect_id as i64, local_player_id, target_id, ts2),
         &idle(),
@@ -1517,10 +1517,10 @@ fn test_resource_spent_modifier_scales_by_amount() {
     let original = tracker.effects().next().unwrap().ends_at.unwrap();
 
     // 44 spent at 1s/10 → +4.4s
-    let ts2 = ts + chrono::Duration::seconds(1);
+    let ts2 = ts + SignedDuration::from_secs(1);
     tracker.handle_batch(&[resource_spent_signal(player, 44.0, ts2)], &idle());
     let extended = tracker.effects().next().unwrap().ends_at.unwrap();
-    assert_eq!((extended - original).num_milliseconds(), 4400);
+    assert_eq!(extended.millis_since(original), 4400);
 
     tracker.handle_batch(&[resource_spent_signal(99, 100.0, ts2)], &idle());
     assert_eq!(tracker.effects().next().unwrap().ends_at.unwrap(), extended);
@@ -1551,7 +1551,7 @@ fn test_resource_spent_modifier_cancels_effect() {
     assert!(!tracker.effects().next().unwrap().is_removed());
 
     tracker.handle_batch(
-        &[resource_spent_signal(player, 5.0, ts + chrono::Duration::seconds(1))],
+        &[resource_spent_signal(player, 5.0, ts + SignedDuration::from_secs(1))],
         &idle(),
     );
     assert!(
@@ -1588,11 +1588,11 @@ fn test_killing_blow_modifier_extends_effect() {
         killer_id: Some(killer_id),
         timestamp: t,
     };
-    tracker.handle_batch(&[death(99, ts + chrono::Duration::seconds(1))], &idle());
+    tracker.handle_batch(&[death(99, ts + SignedDuration::from_secs(1))], &idle());
     assert_eq!(tracker.effects().next().unwrap().ends_at.unwrap(), original);
-    tracker.handle_batch(&[death(player, ts + chrono::Duration::seconds(2))], &idle());
+    tracker.handle_batch(&[death(player, ts + SignedDuration::from_secs(2))], &idle());
     let extended = tracker.effects().next().unwrap().ends_at.unwrap();
-    assert_eq!((extended - original).num_milliseconds(), 3000);
+    assert_eq!(extended.millis_since(original), 3000);
 }
 
 #[test]
@@ -1624,17 +1624,17 @@ fn test_any_of_modifier_shares_icd_across_trigger_kinds() {
     let original = tracker.effects().next().unwrap().ends_at.unwrap();
 
     tracker.handle_batch(
-        &[resource_spent_signal(player, 5.0, ts + chrono::Duration::seconds(1))],
+        &[resource_spent_signal(player, 5.0, ts + SignedDuration::from_secs(1))],
         &idle(),
     );
     let after_spend = tracker.effects().next().unwrap().ends_at.unwrap();
-    assert_eq!((after_spend - original).num_milliseconds(), 2000);
+    assert_eq!(after_spend.millis_since(original), 2000);
 
     // Killing blow 1s later is blocked by the ICD shared with the spend
     let death = Signal::EntityDeath {
         entity: Party::npc(500, 123).named("Add"),
         killer_id: Some(player),
-        timestamp: ts + chrono::Duration::seconds(2),
+        timestamp: ts + SignedDuration::from_secs(2),
     };
     tracker.handle_batch(&[death], &idle());
     assert_eq!(tracker.effects().next().unwrap().ends_at.unwrap(), after_spend);
@@ -1642,11 +1642,11 @@ fn test_any_of_modifier_shares_icd_across_trigger_kinds() {
     let death = Signal::EntityDeath {
         entity: Party::npc(501, 123).named("Add"),
         killer_id: Some(player),
-        timestamp: ts + chrono::Duration::seconds(7),
+        timestamp: ts + SignedDuration::from_secs(7),
     };
     tracker.handle_batch(&[death], &idle());
     let after_kill = tracker.effects().next().unwrap().ends_at.unwrap();
-    assert_eq!((after_kill - after_spend).num_milliseconds(), 2000);
+    assert_eq!(after_kill.millis_since(after_spend), 2000);
 }
 
 #[test]
@@ -1673,17 +1673,17 @@ fn test_icd_from_application_gates_first_proc() {
     let original = tracker.effects().next().unwrap().ends_at.unwrap();
 
     tracker.handle_batch(
-        &[resource_spent_signal(player, 5.0, ts + chrono::Duration::seconds(1))],
+        &[resource_spent_signal(player, 5.0, ts + SignedDuration::from_secs(1))],
         &idle(),
     );
     assert_eq!(tracker.effects().next().unwrap().ends_at.unwrap(), original);
 
     tracker.handle_batch(
-        &[resource_spent_signal(player, 5.0, ts + chrono::Duration::seconds(3))],
+        &[resource_spent_signal(player, 5.0, ts + SignedDuration::from_secs(3))],
         &idle(),
     );
     let extended = tracker.effects().next().unwrap().ends_at.unwrap();
-    assert_eq!((extended - original).num_milliseconds(), 2000);
+    assert_eq!(extended.millis_since(original), 2000);
 }
 
 #[test]
@@ -1712,7 +1712,7 @@ fn test_modifier_revives_interpolation_expired_effect() {
     tracker.active_effects_mut().next().unwrap().mark_timer_expired();
 
     tracker.handle_batch(
-        &[resource_spent_signal(player, 5.0, ts + chrono::Duration::seconds(8))],
+        &[resource_spent_signal(player, 5.0, ts + SignedDuration::from_secs(8))],
         &idle(),
     );
     let e = tracker.effects().next().unwrap();
@@ -1720,10 +1720,10 @@ fn test_modifier_revives_interpolation_expired_effect() {
         !e.is_timer_expired(),
         "modifier should revive an interpolation-expired effect"
     );
-    assert_eq!((e.ends_at.unwrap() - original).num_milliseconds(), 5000);
+    assert_eq!(e.ends_at.unwrap().millis_since(original), 5000);
 
     tracker.active_effects_mut().next().unwrap().mark_timer_expired();
-    let late = tracker.effects().next().unwrap().ends_at.unwrap() + chrono::Duration::seconds(1);
+    let late = tracker.effects().next().unwrap().ends_at.unwrap() + SignedDuration::from_secs(1);
     tracker.handle_batch(&[resource_spent_signal(player, 5.0, late)], &idle());
     assert!(tracker.effects().next().unwrap().is_timer_expired());
 }
@@ -1753,17 +1753,17 @@ fn test_icd_affected_by_alacrity_shortens_cooldown() {
     let original = tracker.effects().next().unwrap().ends_at.unwrap();
 
     tracker.handle_batch(
-        &[resource_spent_signal(player, 1.0, ts + chrono::Duration::seconds(7))],
+        &[resource_spent_signal(player, 1.0, ts + SignedDuration::from_secs(7))],
         &idle(),
     );
     assert_eq!(tracker.effects().next().unwrap().ends_at.unwrap(), original);
 
     tracker.handle_batch(
-        &[resource_spent_signal(player, 1.0, ts + chrono::Duration::seconds(8))],
+        &[resource_spent_signal(player, 1.0, ts + SignedDuration::from_secs(8))],
         &idle(),
     );
     let extended = tracker.effects().next().unwrap().ends_at.unwrap();
-    assert_eq!((extended - original).num_milliseconds(), 1000);
+    assert_eq!(extended.millis_since(original), 1000);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1801,18 +1801,12 @@ fn test_duplicate_area_entered_keeps_restated_effects() {
     tracker.handle_signal(&effect_applied_signal(999, ts), &idle());
     assert_eq!(tracker.effects().filter(|e| !e.is_removed()).count(), 1);
 
+    tracker.handle_signal(&area_entered_signal(100, ts + SignedDuration::from_millis(10)), &idle());
     tracker.handle_signal(
-        &area_entered_signal(100, ts + chrono::Duration::milliseconds(10)),
+        &effect_applied_signal(999, ts + SignedDuration::from_millis(30)),
         &idle(),
     );
-    tracker.handle_signal(
-        &effect_applied_signal(999, ts + chrono::Duration::milliseconds(30)),
-        &idle(),
-    );
-    tracker.handle_signal(
-        &area_entered_signal(100, ts + chrono::Duration::milliseconds(50)),
-        &idle(),
-    );
+    tracker.handle_signal(&area_entered_signal(100, ts + SignedDuration::from_millis(50)), &idle());
 
     assert_eq!(
         tracker.effects().filter(|e| !e.is_removed()).count(),
@@ -1820,7 +1814,7 @@ fn test_duplicate_area_entered_keeps_restated_effects() {
         "duplicate AreaEntered for the same area must not wipe restated effects"
     );
 
-    tracker.handle_signal(&area_entered_signal(200, ts + chrono::Duration::seconds(5)), &idle());
+    tracker.handle_signal(&area_entered_signal(200, ts + SignedDuration::from_secs(5)), &idle());
     assert_eq!(
         tracker.effects().filter(|e| !e.is_removed()).count(),
         0,
@@ -1875,7 +1869,7 @@ fn dot_tracker_with_two_targets(scorch: u64, local: i64, dummy_a: i64, dummy_b: 
         &idle(),
     );
     tracker.handle_signal(
-        &effect_applied_signal_with_source(scorch as i64, local, dummy_b, ts + chrono::Duration::seconds(3)),
+        &effect_applied_signal_with_source(scorch as i64, local, dummy_b, ts + SignedDuration::from_secs(3)),
         &idle(),
     );
     assert_eq!(tracker.effects().count(), 2);
@@ -1898,7 +1892,7 @@ fn test_deferred_dot_refresh_ignores_bystander_tick() {
     let mut tracker = dot_tracker_with_two_targets(scorch, local, a, b, ts);
     let b_expiry = ends_at(&tracker, b);
 
-    let s = |secs_x10: i64| ts + chrono::Duration::milliseconds(secs_x10 * 100);
+    let s = |secs_x10: i64| ts + SignedDuration::from_millis(secs_x10 * 100);
     tracker.handle_signal(&target_changed_signal(local, a, s(100)), &idle());
     tracker.handle_signal(
         &ability_activated_signal_with_source(scorch as i64, local, local, s(110)),
@@ -1913,7 +1907,7 @@ fn test_deferred_dot_refresh_ignores_bystander_tick() {
     tracker.handle_signal(&damage_taken_signal(scorch as i64, local, a, s(121)), &idle());
     assert_eq!(
         ends_at(&tracker, a),
-        s(121) + chrono::Duration::seconds(30),
+        s(121) + SignedDuration::from_secs(30),
         "A refreshed on its own hit"
     );
     assert_eq!(ends_at(&tracker, b), b_expiry);
@@ -1926,14 +1920,14 @@ fn test_deferred_dot_refresh_falls_back_when_target_is_self() {
     let ts = now();
     let mut tracker = dot_tracker_with_two_targets(scorch, local, a, b, ts);
 
-    let s = |secs_x10: i64| ts + chrono::Duration::milliseconds(secs_x10 * 100);
+    let s = |secs_x10: i64| ts + SignedDuration::from_millis(secs_x10 * 100);
     tracker.handle_signal(&target_changed_signal(local, local, s(100)), &idle());
     tracker.handle_signal(
         &ability_activated_signal_with_source(scorch as i64, local, local, s(110)),
         &idle(),
     );
     tracker.handle_signal(&damage_taken_signal(scorch as i64, local, b, s(113)), &idle());
-    assert_eq!(ends_at(&tracker, b), s(113) + chrono::Duration::seconds(30));
+    assert_eq!(ends_at(&tracker, b), s(113) + SignedDuration::from_secs(30));
 }
 
 #[test]
@@ -1943,7 +1937,7 @@ fn test_logged_apply_clears_deferred_refresh() {
     let mut tracker = dot_tracker_with_two_targets(scorch, local, a, b, ts);
     let b_expiry = ends_at(&tracker, b);
 
-    let s = |secs_x10: i64| ts + chrono::Duration::milliseconds(secs_x10 * 100);
+    let s = |secs_x10: i64| ts + SignedDuration::from_millis(secs_x10 * 100);
     tracker.handle_signal(
         &effect_removed_signal_with_source(scorch as i64, local, a, s(300)),
         &idle(),
@@ -1960,7 +1954,7 @@ fn test_logged_apply_clears_deferred_refresh() {
     tracker.handle_signal(&apply, &idle());
     tracker.handle_signal(&damage_taken_signal(scorch as i64, local, b, s(311)), &idle());
     assert_eq!(ends_at(&tracker, b), b_expiry, "B must not get a phantom refresh");
-    assert_eq!(ends_at(&tracker, a), s(305) + chrono::Duration::seconds(30));
+    assert_eq!(ends_at(&tracker, a), s(305) + SignedDuration::from_secs(30));
 }
 
 #[test]
@@ -2023,7 +2017,7 @@ fn one_per_caster_moves_to_the_new_target() {
     };
 
     let ts = now();
-    let at = |secs| ts + chrono::Duration::seconds(secs);
+    let at = |secs| ts + SignedDuration::from_secs(secs);
     tracker.handle_signal(&effect_applied_signal_with_source(7, 1, 2, ts), &idle());
     tracker.handle_signal(&effect_applied_signal_with_source(7, 1, 3, at(5)), &idle());
     assert_eq!(held_by(&tracker), [3]);
@@ -2042,7 +2036,7 @@ fn ignore_refreshes_holds_for_an_effect_started_by_a_removal() {
     let mut tracker = make_tracker(vec![def]);
 
     let ts = now();
-    let at = |secs| ts + chrono::Duration::seconds(secs);
+    let at = |secs| ts + SignedDuration::from_secs(secs);
     tracker.handle_signal(&effect_removed_signal_with_source(7, 1, 2, ts), &idle());
     tracker.handle_signal(&effect_removed_signal_with_source(7, 1, 2, at(5)), &idle());
     assert_eq!(ends_at(&tracker, 2), at(60));
@@ -2088,7 +2082,7 @@ fn lockouts_outlast_the_bar() {
     tracker.set_player_context(1, 0);
     let ts = now();
     let mut runs_after = |secs: i64, ability: i64| {
-        let at = ts + chrono::Duration::seconds(secs);
+        let at = ts + SignedDuration::from_secs(secs);
         tracker.handle_batch(&[ability_activated_signal(ability, at)], &idle());
         tracker.effects().any(|e| !e.is_removed())
     };
@@ -2205,7 +2199,7 @@ fn a_cooldown_used_again_while_ready_has_a_new_start() {
     def.cooldown_ready_secs = 5.0;
     let mut tracker = make_tracker(vec![def]);
     tracker.set_player_context(1, 0);
-    let (first, second) = (now(), now() + chrono::TimeDelta::seconds(12));
+    let (first, second) = (now(), now() + SignedDuration::from_secs(12));
     tracker.handle_batch(&[ability_activated_signal(99999, first)], &idle());
     tracker.handle_batch(&[ability_activated_signal(99999, second)], &idle());
     assert_eq!(tracker.effects().next().unwrap().applied_at, second);
@@ -2331,7 +2325,7 @@ fn stack_alerts_fire_when_the_count_crosses() {
     ];
     let mut tracker = make_tracker(vec![def]);
     let ts = now();
-    let s = |secs| ts + chrono::Duration::seconds(secs);
+    let s = |secs| ts + SignedDuration::from_secs(secs);
     let mut after = |signal: Signal, secs| {
         tracker.handle_signal(&signal, &idle());
         tracker.tick_at(s(secs));
@@ -2365,9 +2359,9 @@ fn an_alerts_lockout_outlasts_the_bar() {
     let mut tracker = make_tracker(vec![def]);
     let ts = now();
     let mut run = |secs| {
-        let at = ts + chrono::Duration::seconds(secs);
+        let at = ts + SignedDuration::from_secs(secs);
         tracker.handle_signal(&effect_applied_signal(12345, at), &idle());
-        tracker.tick_at(at + chrono::Duration::seconds(3));
+        tracker.tick_at(at + SignedDuration::from_secs(3));
         shown(&tracker.take_cues()).join(" ")
     };
     assert_eq!(run(0), "start ready");
@@ -2422,14 +2416,14 @@ fn charge_bar(modifiers: &str) -> impl FnMut(&[Signal], i64) -> (Option<(u8, i64
         }
         tracker.tick_at(at_second(secs));
         let bar = (tracker.effects().find(|e| !e.is_removed()))
-            .map(|e| (e.stacks, (e.ends_at.unwrap() - at_second(0)).num_seconds()));
+            .map(|e| (e.stacks, (e.ends_at.unwrap() - at_second(0)).as_secs()));
         (bar, shown(&tracker.take_cues()).join(" "))
     }
 }
 
 fn at_second(secs: i64) -> GameTime {
     static START: std::sync::LazyLock<GameTime> = std::sync::LazyLock::new(now);
-    *START + chrono::Duration::seconds(secs)
+    *START + SignedDuration::from_secs(secs)
 }
 
 fn use_at(secs: i64) -> [Signal; 1] {
@@ -2455,7 +2449,7 @@ fn a_cooldown_cut_short_still_shows_that_it_is_ready() {
             );
         }
         let bar = tracker.effects().find(|e| !e.is_removed()).unwrap();
-        (bar.ends_at.unwrap() - at_second(0)).num_seconds()
+        (bar.ends_at.unwrap() - at_second(0)).as_secs()
     };
     assert_eq!(end_after(&[(4, 1)]), 12);
     assert_eq!(end_after(&[(4, 15)]), 15);
@@ -2520,14 +2514,14 @@ fn per_stack_counts_every_gain_once() {
     let mut tracker = make_tracker(vec![def]);
     tracker.set_player_context(1, 0);
     let ts = now();
-    let s = |secs| ts + chrono::Duration::seconds(secs);
+    let s = |secs| ts + SignedDuration::from_secs(secs);
     // The second run starts with 3 as the last count seen
     for start in [0, 100] {
         let cast = ability_activated_signal_with_source(99999, 1, 1, s(start));
         tracker.handle_batch(&[cast], &idle());
         let mut taken_off_by = |line: Signal| {
             tracker.handle_batch(&[line], &idle());
-            (s(start + 60) - ends_at(&tracker, 1)).num_seconds()
+            (s(start + 60) - ends_at(&tracker, 1)).as_secs()
         };
         let mut applied = effect_applied_signal_with_source(IRON, 1, 1, s(start + 1));
         if let Signal::EffectApplied { stacks, .. } = &mut applied {
@@ -2562,20 +2556,20 @@ fn a_buff_used_up_at_the_start_still_makes_the_bar_longer() {
         }
         let cast = |ability, at| ability_activated_signal_with_source(ability, 1, 1, at);
         tracker.handle_batch(&[cast(99999, at)], &idle());
-        let length = (ends_at(&tracker, 1) - at).num_seconds();
-        let later = at + chrono::Duration::seconds(3);
+        let length = (ends_at(&tracker, 1) - at).as_secs();
+        let later = at + SignedDuration::from_secs(3);
         tracker.handle_batch(&[cast(REFRESH, later)], &idle());
-        assert_eq!((ends_at(&tracker, 1) - later).num_seconds(), length, "refreshed");
+        assert_eq!((ends_at(&tracker, 1) - later).as_secs(), length, "refreshed");
         length
     };
     fn applied(at: GameTime) -> Signal {
-        effect_applied_signal_with_source(BUFF, 1, 1, at - chrono::Duration::seconds(5))
+        effect_applied_signal_with_source(BUFF, 1, 1, at - SignedDuration::from_secs(5))
     }
     fn used_up(at: GameTime) -> Signal {
         effect_removed_signal_with_source(BUFF, 1, 1, at)
     }
     fn gone(at: GameTime) -> Signal {
-        effect_removed_signal_with_source(BUFF, 1, 1, at - chrono::Duration::milliseconds(200))
+        effect_removed_signal_with_source(BUFF, 1, 1, at - SignedDuration::from_millis(200))
     }
     fn died(at: GameTime) -> Signal {
         Signal::EntityDeath {
@@ -2601,7 +2595,7 @@ fn leaving_combat_shortens_only_what_the_local_player_cast_before() {
     let mut tracker = make_tracker(vec![def]);
     tracker.set_player_context(1, 0);
     let ts = now();
-    let s = |secs| ts + chrono::Duration::seconds(secs);
+    let s = |secs| ts + SignedDuration::from_secs(secs);
     let cast = |caster, secs| ability_activated_signal_with_source(99999, caster, caster, s(secs));
     // Reported once the grace period is over, with the time of the exit
     let left = |secs| Signal::CombatEnded {
@@ -2628,7 +2622,7 @@ fn modified_bar(modifiers: &str) -> (EffectTracker, impl Fn(&EffectTracker) -> O
     let cast = ability_activated_signal_with_source(99999, 1, 1, at_second(0));
     tracker.handle_batch(&[cast], &idle());
     let end = |tracker: &EffectTracker| {
-        (tracker.effects().find(|e| !e.is_removed())).map(|e| (e.ends_at.unwrap() - at_second(0)).num_seconds())
+        (tracker.effects().find(|e| !e.is_removed())).map(|e| (e.ends_at.unwrap() - at_second(0)).as_secs())
     };
     (tracker, end)
 }
@@ -2833,7 +2827,7 @@ fn target_died_counts_what_the_death_took_away_whoever_killed() {
     let (mut tracker, end) = modified_bar(
         r#"modifiers = [{ adjust_duration_secs = -1.0, trigger = { type = "target_died", effects = [7] } }]"#,
     );
-    let ms = |ms| at_second(5) + chrono::Duration::milliseconds(ms);
+    let ms = |ms| at_second(5) + SignedDuration::from_millis(ms);
     let death = |id, ms_after| Signal::EntityDeath {
         entity: Party::npc(id, 123),
         killer_id: Some(2),
@@ -2931,7 +2925,7 @@ fn damage_dealt_on_a_dot_counts_only_the_casters_hits_on_its_target() {
     tracker.set_player_context(local, 0);
     tracker.handle_signal(&effect_applied_signal_with_source(dot as i64, local, a, ts), &idle());
 
-    let s = |secs| ts + chrono::Duration::seconds(secs);
+    let s = |secs| ts + SignedDuration::from_secs(secs);
     tracker.evaluate_modifiers(&[damage_taken_signal(ability, other, a, s(5))], &idle());
     tracker.evaluate_modifiers(&[damage_taken_signal(ability, local, b, s(6))], &idle());
     assert_eq!(ends_at(&tracker, a), s(15));

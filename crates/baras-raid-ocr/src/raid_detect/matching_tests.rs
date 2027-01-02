@@ -1,12 +1,11 @@
-use chrono::NaiveDateTime;
+use jiff::SignedDuration;
+use jiff::civil::DateTime;
 
 use super::candidates::{CandidateSet, PlayerCandidate};
 use super::matching::{MatchConfig, RowObservation, assign_rows};
 
-fn ts(offset_secs: i64) -> NaiveDateTime {
-    chrono::DateTime::from_timestamp(1_700_000_000 + offset_secs, 0)
-        .expect("valid timestamp")
-        .naive_utc()
+fn ts(offset_secs: i64) -> DateTime {
+    DateTime::constant(2026, 12, 24, 20, 0, 0, 0) + SignedDuration::from_secs(offset_secs)
 }
 
 fn build(players: &[(&str, i32, i32)]) -> Vec<PlayerCandidate> {

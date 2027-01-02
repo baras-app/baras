@@ -19,10 +19,10 @@ impl TimerManager {
     pub(super) fn group_ties(&mut self) {
         let mut slots: Vec<GameTime> = self.run.active_timers.values().filter_map(|t| t.tie_slot).collect();
         slots.sort_unstable();
-        slots.dedup_by(|later, first| (*later - *first).num_milliseconds() <= TIE_SLOT_MS);
+        slots.dedup_by(|later, first| later.millis_since(*first) <= TIE_SLOT_MS);
         for timer in self.run.active_timers.values_mut() {
             timer.tie = timer.tie_slot.map_or(0, |slot| {
-                let before = slots.partition_point(|s| (slot - *s).num_milliseconds() > TIE_SLOT_MS);
+                let before = slots.partition_point(|s| slot.millis_since(*s) > TIE_SLOT_MS);
                 (before + 1).min(u8::MAX as usize) as u8
             });
         }
@@ -38,7 +38,7 @@ impl TimerManager {
         }
         let mut blocks = std::mem::take(&mut self.run.blocks);
         let far = |timer: &ActiveTimer| timer.shown_remaining_secs(now) > baras_types::SLOT_SHOW_SECS;
-        let same_turn = |a: GameTime, b: GameTime| (a - b).num_milliseconds().abs() <= BLOCK_TURN_MS;
+        let same_turn = |a: GameTime, b: GameTime| a.millis_since(b).abs() <= BLOCK_TURN_MS;
 
         // uncontested and far out again for a while: the forecast moved away for good (a stage change), not a tie on
         // the edge flipping with the next cast
@@ -47,7 +47,7 @@ impl TimerManager {
             timer.away_since = away.then(|| timer.away_since.unwrap_or(now));
             let gone = timer
                 .away_since
-                .is_some_and(|since| (now - since).num_milliseconds() >= BLOCK_RELEASE_MS);
+                .is_some_and(|since| now.millis_since(since) >= BLOCK_RELEASE_MS);
             if timer.is_dropped() || gone {
                 timer.block = 0;
                 timer.away_since = None;

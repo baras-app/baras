@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use crate::game_time::GameTime;
-use chrono::Duration;
+use jiff::SignedDuration;
 
 use super::countdown_turn::CountdownOwner;
 use super::cues::SpokenNumber;
@@ -105,7 +105,7 @@ impl TimerManager {
             };
             if cue
                 .cued_turn
-                .is_some_and(|t| audio.turn - t > Duration::milliseconds(SLIP_MS))
+                .is_some_and(|t| audio.turn - t > SignedDuration::from_millis(SLIP_MS))
             {
                 cue.rearm = true;
             }
@@ -118,7 +118,7 @@ impl TimerManager {
             } else if secs > 0.0
                 && cue
                     .cued_turn
-                    .is_some_and(|t| audio.turn - t > Duration::milliseconds(NEW_TURN_MS))
+                    .is_some_and(|t| audio.turn - t > SignedDuration::from_millis(NEW_TURN_MS))
             {
                 // the pool's next turn is too close for a full countdown: its sound still plays
                 cue.arm();

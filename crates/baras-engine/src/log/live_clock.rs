@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
 use crate::game_time::GameTime;
-use chrono::TimeDelta;
+use jiff::SignedDuration;
 
 /// The game's time between two lines: the last one known, carried on by the monotonic clock. The system's time of day
 /// can differ from the game's and never comes in.
@@ -29,7 +29,7 @@ impl LiveClock {
 }
 
 pub(super) fn later(time: GameTime, by: Duration) -> GameTime {
-    TimeDelta::from_std(by)
+    SignedDuration::try_from(by)
         .ok()
         .and_then(|by| time.checked_add(by))
         .unwrap_or(time)

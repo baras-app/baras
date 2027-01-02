@@ -1,6 +1,7 @@
 //! How a model-driven bar moves, holds at "~0" and drops: the `ShownBar` side of `ActiveTimer`
 
 use crate::game_time::GameTime;
+use jiff::SignedDuration;
 
 use super::shown::{BarChange, DROP_LINGER_MS, ShownBar};
 use super::{ActiveTimer, secs_until};
@@ -17,7 +18,7 @@ impl ActiveTimer {
     /// A bar started this instant shows the new forecast as is; any other goes through its `ShownBar`
     pub(crate) fn move_end(&mut self, end: GameTime, now: GameTime) {
         self.expires_at = end;
-        self.duration = (end - self.started_at).to_std().unwrap_or_default();
+        self.duration = (end - self.started_at).try_into().unwrap_or_default();
         if self.started_at == now
             && let Some(shown) = &mut self.shown
         {
@@ -86,7 +87,7 @@ impl ActiveTimer {
 
     pub(crate) fn drop_done(&self, now: GameTime) -> bool {
         self.dropped_at
-            .is_some_and(|at| now >= at + chrono::Duration::milliseconds(DROP_LINGER_MS))
+            .is_some_and(|at| now >= at + SignedDuration::from_millis(DROP_LINGER_MS))
     }
 
     pub(crate) fn shown_end(&self) -> GameTime {
@@ -102,7 +103,7 @@ impl ActiveTimer {
     pub fn window_secs(&self) -> f32 {
         match &self.shown {
             Some(shown) => shown.window_secs(),
-            None => (self.expires_at - self.window_start()).num_milliseconds() as f32 / 1000.0,
+            None => self.expires_at.secs_since(self.window_start()),
         }
     }
 
@@ -113,7 +114,7 @@ impl ActiveTimer {
 
     #[cfg(test)]
     pub(crate) fn shown_total_secs(&self) -> f32 {
-        (self.shown_end() - self.started_at).num_milliseconds().max(0) as f32 / 1000.0
+        self.shown_end().millis_since(self.started_at).max(0) as f32 / 1000.0
     }
 
     /// The shown zero without one

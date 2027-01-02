@@ -6,9 +6,9 @@ use std::fs::File;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use chrono::TimeDelta;
 use clap::Args;
 use encoding_rs::WINDOWS_1252;
+use jiff::SignedDuration;
 
 use baras_core::worker::ParseWorkerOutput;
 use baras_engine::log::{LogParser, without_ending};
@@ -110,7 +110,7 @@ fn play(
     opened_at: GameTime,
     random: &mut Random,
 ) -> Result<(), Error> {
-    let step = TimeDelta::milliseconds(TICK_MS);
+    let step = SignedDuration::from_millis(TICK_MS);
     let mut next_tick = opened_at + step;
     let mut next = lines.partition_point(|line| line.end <= growing.written);
     while let Some(line) = lines.get(next) {
@@ -182,7 +182,7 @@ fn lines_of(log: &Path, bytes: &[u8], lag: u64, random: &mut Random) -> Result<V
         .into_iter()
         .map(|(end, at)| {
             if let Some(at) = at {
-                now = now.max(at + TimeDelta::milliseconds(random.below(lag as usize + 1) as i64));
+                now = now.max(at + SignedDuration::from_millis(random.below(lag as usize + 1) as i64));
             }
             Line {
                 end,

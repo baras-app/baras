@@ -1,3 +1,4 @@
+use jiff::ZonedDateTime;
 use std::sync::atomic::Ordering;
 
 use baras_core::history::{now_iso, start_ms};
@@ -28,7 +29,9 @@ impl ServiceHandle {
 
         let end_datetime = if !is_live {
             let modified = session.path().metadata().ok().and_then(|m| m.modified().ok());
-            modified.map(|at| GameTime::from_log(chrono::DateTime::<chrono::Local>::from(at).naive_local()))
+            modified
+                .and_then(|at| ZonedDateTime::try_from(at).ok())
+                .map(|at| GameTime::from_log(at.datetime()))
         } else {
             None
         };
@@ -40,12 +43,12 @@ impl ServiceHandle {
                 // Last log line timestamp, so duration freezes when the session goes stale
                 session
                     .last_line_at()
-                    .unwrap_or_else(|| GameTime::from_log(chrono::Local::now().naive_local()))
+                    .unwrap_or_else(|| GameTime::from_log(ZonedDateTime::now().datetime()))
             } else {
                 end_datetime?
             };
             let duration = end - start;
-            let total_mins = duration.num_minutes();
+            let total_mins = duration.as_mins();
             if total_mins < 60 {
                 Some(format!("{}m", total_mins.max(1)))
             } else {

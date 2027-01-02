@@ -4,6 +4,7 @@
 //! asked for again, at most once per `RECHECK_INTERVAL`. Nothing here may fail
 //! loudly: a missing table only means no percentiles.
 
+use jiff::Timestamp;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex};
@@ -122,8 +123,8 @@ fn lenient<'de, D: Deserializer<'de>>(d: D) -> Result<Thresholds, D::Error> {
 impl RatingTable {
     /// The next rebuild isn't due, or we asked recently and it hadn't happened yet
     fn is_current(&self) -> bool {
-        let now = chrono::Utc::now().timestamp();
-        let built = chrono::DateTime::parse_from_rfc3339(&self.meta.updated_at).map_or(0, |t| t.timestamp());
+        let now = Timestamp::now().as_second();
+        let built = self.meta.updated_at.parse().map_or(0, Timestamp::as_second);
         now - built < REBUILD_PERIOD_SECS || now - self.checked < RECHECK_INTERVAL_SECS
     }
 
@@ -280,7 +281,7 @@ pub struct RatingsCache {
 }
 
 fn today() -> String {
-    chrono::Utc::now().date_naive().to_string()
+    Timestamp::now().strftime("%Y-%m-%d").to_string()
 }
 
 impl RatingsCache {
@@ -325,7 +326,7 @@ impl RatingsCache {
         let table = match fetched {
             Ok(mut t) => {
                 t.fetched = today();
-                t.checked = chrono::Utc::now().timestamp();
+                t.checked = Timestamp::now().as_second();
                 state.unreachable_until = None;
                 write_cache_file(path, &t);
                 t

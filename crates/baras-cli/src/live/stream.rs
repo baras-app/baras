@@ -1,7 +1,7 @@
 use std::io::{self, BufWriter, StdoutLock, Write};
 use std::time::{Duration, Instant};
 
-use chrono::{SecondsFormat, Utc};
+use jiff::Timestamp;
 use serde::Serialize;
 
 use crate::error::CliError;
@@ -46,7 +46,7 @@ impl Stream {
     }
 
     fn write(&mut self, messages: &mut Vec<LiveMessage>) -> io::Result<()> {
-        let sent_at = Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true);
+        let sent_at = format!("{:.3}", Timestamp::now());
         for message in messages.drain(..) {
             let sent_at = sent_at.clone();
             serde_json::to_writer(&mut self.out, &Line { message, sent_at })?;

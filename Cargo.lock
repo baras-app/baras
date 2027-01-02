@@ -169,10 +169,10 @@ dependencies = [
  "baras-types",
  "base64 0.23.1",
  "block2",
- "chrono",
  "ebur128",
  "flate2",
  "futures-util",
+ "jiff",
  "libc",
  "objc2",
  "objc2-app-kit",
@@ -834,9 +834,9 @@ dependencies = [
  "baras-analysis",
  "baras-engine",
  "baras-types",
- "chrono",
  "clap",
  "hashbrown 0.17.2",
+ "jiff",
  "memchr",
  "rayon",
  "serde",
@@ -853,10 +853,10 @@ version = "2026.12.30"
 dependencies = [
  "baras-engine",
  "baras-types",
- "chrono",
  "confy",
  "dirs",
  "hashbrown 0.17.2",
+ "jiff",
  "notify",
  "serde",
  "serde_json",
@@ -874,10 +874,10 @@ name = "baras-engine"
 version = "2026.12.30"
 dependencies = [
  "baras-types",
- "chrono",
  "dirs",
  "encoding_rs",
  "hashbrown 0.17.2",
+ "jiff",
  "lasso",
  "memchr",
  "memmap2",
@@ -948,8 +948,8 @@ name = "baras-raid-ocr"
 version = "2026.12.30"
 dependencies = [
  "baras-overlay",
- "chrono",
  "fast_image_resize",
+ "jiff",
  "libc",
  "num_cpus",
  "ocrs",
@@ -1037,7 +1037,7 @@ dependencies = [
  "regex",
  "rustc-hash 2.1.4",
  "shlex 2.0.1",
- "syn 3.0.10",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -1350,10 +1350,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5431821880927e54cba8ee9780c01a498b96e7ae3e8fc9916bdd85c073c1e8cb"
 dependencies = [
  "iana-time-zone",
- "js-sys",
  "num-traits",
- "serde",
- "wasm-bindgen",
  "windows-link 0.2.1",
 ]
 
@@ -1957,7 +1954,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 3.0.10",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -4842,6 +4839,58 @@ dependencies = [
 ]
 
 [[package]]
+name = "jiff"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9d5393684dfd5427b4d4082e58d89fcbf1d7ed781ccb099fa4abd2274a77c2ec"
+dependencies = [
+ "jiff-core",
+ "jiff-static",
+ "jiff-tzdb-platform",
+ "log",
+ "portable-atomic",
+ "portable-atomic-util",
+ "serde_core",
+ "windows-link 0.2.1",
+]
+
+[[package]]
+name = "jiff-core"
+version = "1.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5696afae4d60b0c721d361e00360451209d2319fcf23867ad0563e6931f04726"
+dependencies = [
+ "log",
+]
+
+[[package]]
+name = "jiff-static"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b59343d353d716f83000dd6cb7aad197cdb44001e4ada78d71f93d4e57bb851b"
+dependencies = [
+ "jiff-core",
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
+name = "jiff-tzdb"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "888d6a9739e031c3a0e4ee8626f186744a8dde82dd0d4904fe8a7cf748ddf40f"
+
+[[package]]
+name = "jiff-tzdb-platform"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc65b284afcfa8f6cf189c7274c805505314a7ab975c60e1f548bff56525420e"
+dependencies = [
+ "jiff-tzdb",
+]
+
+[[package]]
 name = "jni"
 version = "0.21.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6447,6 +6496,21 @@ dependencies = [
  "pin-project-lite",
  "rustix",
  "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "portable-atomic"
+version = "1.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
+
+[[package]]
+name = "portable-atomic-util"
+version = "0.2.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "10ab3eb7f3becc3a1cbc4f2c6f20267996cfc1a6467a873763411b136a122715"
+dependencies = [
+ "portable-atomic",
 ]
 
 [[package]]
@@ -8973,7 +9037,6 @@ version = "0.3.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9e98ad6ef3fc67ef03a0d0907ced80cb96de58862a9bcca4cb7b97405178c213"
 dependencies = [
- "chrono",
  "matchers",
  "nu-ansi-term",
  "once_cell",
@@ -10245,10 +10308,10 @@ dependencies = [
  "baras-core",
  "baras-engine",
  "baras-types",
- "chrono",
  "clap",
  "encoding_rs",
  "image-webp",
+ "jiff",
  "libc",
  "parquet",
  "serde",

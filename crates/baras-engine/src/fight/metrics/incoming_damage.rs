@@ -1,3 +1,4 @@
+use jiff::SignedDuration;
 use std::cmp::Reverse;
 use std::collections::VecDeque;
 
@@ -33,7 +34,7 @@ impl IncomingDamageTracker {
     }
 
     fn trim(&mut self, now: GameTime) {
-        let cutoff = now - chrono::Duration::seconds(INCOMING_DAMAGE_WINDOW_SECS);
+        let cutoff = now - SignedDuration::from_secs(INCOMING_DAMAGE_WINDOW_SECS);
         while self.window.front().is_some_and(|(ts, _, _)| *ts < cutoff) {
             self.window.pop_front();
         }
@@ -41,7 +42,7 @@ impl IncomingDamageTracker {
 
     /// Sorted by rate then total, descending. `now` is game time, not wall clock.
     pub(crate) fn snapshot(&self, now: GameTime) -> Vec<(i64, i64, i64)> {
-        let cutoff = now - chrono::Duration::seconds(INCOMING_DAMAGE_WINDOW_SECS);
+        let cutoff = now - SignedDuration::from_secs(INCOMING_DAMAGE_WINDOW_SECS);
         let mut window_sums: hashbrown::HashMap<i64, i64> = hashbrown::HashMap::new();
         for (ts, source_id, effective) in &self.window {
             if *ts >= cutoff {

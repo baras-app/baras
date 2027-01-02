@@ -33,14 +33,14 @@ impl CueLog {
                     format!("text {:?}", alert.text)
                 }
             };
-            let time = cue.time.naive().format("%H:%M:%S%.3f");
+            let time = cue.time.naive().strftime("%H:%M:%S%.3f");
             heard.push(format!("{:?} {} due {time} {what}", cue.source, cue.id));
         }
         self.counting = counting;
 
         // Within one tick the order is that of a hash map
         heard.sort();
-        let at = at.naive().format("%H:%M:%S%.3f");
+        let at = at.naive().strftime("%H:%M:%S%.3f");
         self.lines.extend(heard.into_iter().map(|line| format!("{at} {line}")));
     }
 }

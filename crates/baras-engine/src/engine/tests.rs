@@ -1,5 +1,5 @@
 use crate::game_time::GameTime;
-use chrono::TimeDelta;
+use jiff::SignedDuration;
 
 use super::{Checkpoint, Encounters, Engine, Opening, Status};
 use crate::log::{CombatEvent, LogParser, LogPosition};
@@ -50,7 +50,7 @@ fn a_resumed_engine_finds_the_same_fights_as_one_that_read_the_whole_log() {
     let lines: Vec<CombatEvent> = (0..3)
         .flat_map(|fight| {
             events().into_iter().map(move |mut event| {
-                event.timestamp += TimeDelta::minutes(fight);
+                event.timestamp += SignedDuration::from_mins(fight);
                 event.line_number += 3 * fight as u64;
                 event
             })
@@ -146,9 +146,9 @@ fn boss_fight() -> [CombatEvent; 5] {
                 [AreaEntered {836045448953664}: Dxun {833571547775792}] (he3000) <v7.0.0b>";
     let [enter, hit, _] = <[CombatEvent; 3]>::try_from(events()).unwrap();
     let mut entered = LogParser::new(enter.timestamp).parse_line(0, area).expect(area);
-    entered.timestamp = enter.timestamp - TimeDelta::seconds(5);
+    entered.timestamp = enter.timestamp - SignedDuration::from_secs(5);
     let mut late_hit = hit.clone();
-    late_hit.timestamp += TimeDelta::seconds(9);
+    late_hit.timestamp += SignedDuration::from_secs(9);
     [entered, enter, hit.clone(), hit, late_hit]
 }
 
@@ -162,7 +162,7 @@ fn timers_that_run_out_between_two_lines_give_the_same_fight_with_and_without_ti
         for line in &lines {
             while ticks && clock < line.timestamp {
                 engine.tick(clock);
-                clock += TimeDelta::milliseconds(70);
+                clock += SignedDuration::from_millis(70);
             }
             engine.push(line.clone());
         }
@@ -212,7 +212,7 @@ duration_secs = 2.5
 "#;
     let mut engine = Engine::new().with_encounters(Encounters::from_toml(definition).unwrap());
     let lines = boss_fight();
-    let ended = lines[1].timestamp + TimeDelta::milliseconds(2500);
+    let ended = lines[1].timestamp + SignedDuration::from_millis(2500);
     for line in lines {
         engine.push(line);
     }

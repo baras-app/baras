@@ -39,7 +39,7 @@ impl PvpScore {
             self.killing_blows += 1;
         }
         if let Some(hit) = self.last_hit.remove(&target_id)
-            && (at - hit).num_milliseconds() <= PARTICIPATION_WINDOW_MS
+            && at.millis_since(hit) <= PARTICIPATION_WINDOW_MS
         {
             self.participation_kills += 1;
         }

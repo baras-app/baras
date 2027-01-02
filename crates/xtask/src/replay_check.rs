@@ -4,8 +4,8 @@
 use baras_engine::GameTime;
 use std::path::PathBuf;
 
-use chrono::{NaiveDate, NaiveTime};
 use clap::Args;
+use jiff::civil::{Date, Time};
 
 use baras_engine::dsl::{LoadedBoss, load_bosses_from_file};
 use baras_engine::timer_replay::{ReplayLines, replay_timers};
@@ -30,7 +30,7 @@ pub struct ReplayCheckArgs {
     end_line: u64,
 
     /// Day the log was started, as YYYY-MM-DD
-    date: NaiveDate,
+    date: Date,
 
     /// Do not smooth the bars a boss model drives
     #[arg(long)]
@@ -54,7 +54,7 @@ pub fn run(args: ReplayCheckArgs) -> Result<(), Error> {
     }
     let lines = ReplayLines {
         path: &args.log,
-        session_date: GameTime::from_log(args.date.and_time(NaiveTime::MIN)),
+        session_date: GameTime::from_log(args.date.to_datetime(Time::MIN)),
         area_entered: Some(args.area_entered_line),
         start: args.start_line,
         end: args.end_line,

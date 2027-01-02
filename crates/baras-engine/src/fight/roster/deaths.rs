@@ -56,7 +56,7 @@ pub(crate) fn set_entity_death(
                 let same_death = player.is_dead
                     && player
                         .death_time
-                        .is_none_or(|t| (timestamp - t).num_seconds() <= DEATH_LINE_DELAY_SECS);
+                        .is_none_or(|t| (timestamp - t).as_secs() <= DEATH_LINE_DELAY_SECS);
                 if same_death {
                     // Not an earlier death of the same player: this one may have been left out as downtime
                     let recorded = player.death_time.map(|t| enc.lifecycle.combat_secs_at(t));

@@ -1,7 +1,7 @@
 //! One spoken countdown at a time: two counting over each other is noise
 
 use crate::game_time::GameTime;
-use chrono::Duration;
+use jiff::SignedDuration;
 
 use crate::timers::TimerKey;
 
@@ -21,7 +21,7 @@ impl CountdownTurn {
     /// A countdown that is turned away stays silent for the rest of its run.
     pub(in crate::timers) fn admit(&mut self, owner: &CountdownOwner, secs: u8, now: GameTime) -> bool {
         if let Some((holder, last, said_at)) = &self.running {
-            let hold = Duration::milliseconds(if *last > 1 { 2000 } else { 700 });
+            let hold = SignedDuration::from_millis(if *last > 1 { 2000 } else { 700 });
             if holder != owner && now - *said_at < hold {
                 return false;
             }
@@ -36,7 +36,7 @@ mod tests {
     use super::*;
 
     fn at(ms: i64) -> GameTime {
-        GameTime::default() + Duration::milliseconds(ms)
+        GameTime::default() + SignedDuration::from_millis(ms)
     }
 
     #[test]

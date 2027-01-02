@@ -1,3 +1,4 @@
+use jiff::SignedDuration;
 use std::collections::HashMap;
 
 use crate::game_time::GameTime;
@@ -8,7 +9,7 @@ use crate::dsl::{ChallengeCondition, ChallengeDefinition, ChallengeMetric, Compa
 use crate::fight::matching::{ChallengeContext, EntityInfo};
 
 fn at(secs: i64) -> GameTime {
-    GameTime::from_iso("2026-12-02T20:00:00").unwrap() + chrono::Duration::seconds(secs)
+    GameTime::from_iso("2026-12-02T20:00:00").unwrap() + SignedDuration::from_secs(secs)
 }
 
 fn def(conditions: Vec<ChallengeCondition>, per_occurrence: bool) -> ChallengeDefinition {

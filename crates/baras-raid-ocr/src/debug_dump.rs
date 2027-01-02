@@ -7,10 +7,11 @@ use std::path::{Path, PathBuf};
 
 use crate::analysis::{Band, BandKind, PreparedCrop};
 use baras_overlay::capture::CapturedImage;
+use jiff::ZonedDateTime;
 
 /// `<root>/<timestamp>/`
 fn session_dir(root: &Path) -> Option<PathBuf> {
-    let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S%.3f").to_string();
+    let stamp = ZonedDateTime::now().strftime("%Y%m%d-%H%M%S%.3f").to_string();
     let dir = root.join(stamp);
     std::fs::create_dir_all(&dir)
         .inspect_err(|e| tracing::warn!(error = %e, "No folder for an OCR debug dump"))
@@ -57,7 +58,7 @@ impl DebugDump {
         let _ = writeln!(
             notes,
             "captured {}",
-            chrono::Local::now().format("%Y-%m-%d %H:%M:%S%.3f")
+            ZonedDateTime::now().strftime("%Y-%m-%d %H:%M:%S%.3f")
         );
         let _ = writeln!(notes, "slots {slot_count}");
         Some(Self { dir, notes })

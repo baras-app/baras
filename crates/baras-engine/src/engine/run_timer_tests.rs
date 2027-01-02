@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use baras_types::InstanceKind;
-use chrono::TimeDelta;
+use jiff::SignedDuration;
 
 use super::RunTimer;
 use crate::engine::{Encounters, Engine, TimerScope};
@@ -11,7 +11,7 @@ use crate::log::Log;
 #[test]
 fn a_run_goes_on_in_the_next_log_and_ends_at_the_exit_when_nobody_returns() {
     let start = GameTime::from_iso("2026-12-18T20:00:00").unwrap();
-    let at = |minutes| start + TimeDelta::minutes(minutes);
+    let at = |minutes| start + SignedDuration::from_mins(minutes);
     let mut before = RunTimer {
         kind: InstanceKind::Operation,
         instance: Some((1, 2)),
@@ -35,7 +35,7 @@ fn a_run_goes_on_in_the_next_log_and_ends_at_the_exit_when_nobody_returns() {
 fn every_run_is_kept_until_the_group_left_it() {
     use InstanceKind::{OpenWorld, Operation};
     let start = GameTime::from_iso("2026-12-18T20:00:00").unwrap();
-    let at = |minutes| start + TimeDelta::minutes(minutes);
+    let at = |minutes| start + SignedDuration::from_mins(minutes);
     let area = crate::game_data::difficulty_id::VETERAN_8;
     let go = |timer: &mut RunTimer, to, minute| {
         let prev = std::mem::replace(&mut timer.kind, to);
@@ -62,7 +62,7 @@ fn every_run_is_kept_until_the_group_left_it() {
 #[test]
 fn a_pull_leaves_a_clock_started_or_stopped_by_hand_alone() {
     let start = GameTime::from_iso("2026-12-18T20:00:00").unwrap();
-    let at = |minutes| start + TimeDelta::minutes(minutes);
+    let at = |minutes| start + SignedDuration::from_mins(minutes);
     let mut timer = RunTimer::default();
     timer.start(at(0));
     timer.restart_from(at(5));

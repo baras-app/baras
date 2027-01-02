@@ -26,7 +26,7 @@ fn deleted(logs: &KnownLogs, catalog: &AreaCatalog, retain: ContentTag) -> Vec<S
         delete_after_days: Some(7),
         ..Default::default()
     };
-    let today = NaiveDate::from_ymd_opt(2026, 12, 24).unwrap();
+    let today = Date::constant(2026, 12, 24);
     let plan = plan(&view, &rules, today);
     plan.delete.into_iter().map(|log| log.filename).collect()
 }

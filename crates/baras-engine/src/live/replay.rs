@@ -1,7 +1,7 @@
 use std::time::Instant;
 
 use crate::game_time::GameTime;
-use chrono::TimeDelta;
+use jiff::SignedDuration;
 
 use super::runner::{OnStep, Runner};
 use crate::log::{CombatEvent, Events, LogError};
@@ -37,8 +37,8 @@ impl Replay {
             if let Ok(next) = &line {
                 let (first_line, played) = *self.began.get_or_insert((next.timestamp, at));
                 let passed = at.saturating_duration_since(played).as_secs_f64() * self.speed;
-                let now = TimeDelta::try_milliseconds((passed * 1000.0) as i64)
-                    .and_then(|passed| first_line.checked_add(passed))
+                let now = first_line
+                    .checked_add(SignedDuration::from_millis((passed * 1000.0) as i64))
                     .unwrap_or(GameTime::MAX);
                 if next.timestamp > now {
                     self.next = Some(line);

@@ -40,13 +40,12 @@ impl Health {
             self.forget(entity.id);
             return;
         }
-        let is_better = |known: &Reading| known.is_target && (at - known.at).num_milliseconds() < BELIEVE_TARGET_MS;
+        let is_better = |known: &Reading| known.is_target && at.millis_since(known.at) < BELIEVE_TARGET_MS;
         if !is_target && self.known.get(&entity.id).is_some_and(is_better) {
             return;
         }
         if self.known.len() >= PRUNE_FROM && !self.known.contains_key(&entity.id) {
-            self.known
-                .retain(|_, known| (at - known.at).num_milliseconds() < KNOWN_MS);
+            self.known.retain(|_, known| at.millis_since(known.at) < KNOWN_MS);
         }
         let reading = Reading {
             who: entity.into(),
@@ -59,7 +58,7 @@ impl Health {
 
     pub(in crate::effects) fn percent(&self, entity_id: i64, now: GameTime) -> Option<f32> {
         (self.known.get(&entity_id))
-            .filter(|known| (now - known.at).num_milliseconds() < KNOWN_MS)
+            .filter(|known| now.millis_since(known.at) < KNOWN_MS)
             .map(|known| known.percent)
     }
 

@@ -11,7 +11,7 @@ baras-core = { workspace = true }
 baras-engine = { workspace = true, features = ["internals"] }
 baras-types = { workspace = true }
 clap = { workspace = true }
-chrono = { workspace = true }
+jiff = { workspace = true }
 arrow = { workspace = true }
 parquet = { workspace = true }
 toml = { workspace = true }

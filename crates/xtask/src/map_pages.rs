@@ -73,7 +73,7 @@ pub fn run(args: MapPagesArgs) -> Result<(), Error> {
         .and_then(|f| f.to_str())
         .and_then(parse_log_filename)
         .map(|(_, dt)| dt)
-        .unwrap_or_else(|| GameTime::from_log(chrono::Local::now().naive_local()));
+        .unwrap_or_else(|| GameTime::from_log(jiff::ZonedDateTime::now().datetime()));
     let parser = LogParser::new(session_date);
 
     let encounters = Encounters::from_folder(root.join("encounters"))?.with_scope(TimerScope::ForPhases);

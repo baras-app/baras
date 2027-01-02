@@ -1,5 +1,5 @@
 use baras_types::InstanceKind;
-use chrono::TimeDelta;
+use jiff::SignedDuration;
 use serde::{Deserialize, Serialize};
 
 use crate::dsl::LoadedBoss;
@@ -9,10 +9,10 @@ use crate::session::Session;
 use crate::signal::Signal;
 
 /// Leaving an operation for longer ends its run, at the exit
-const EXIT_TIMEOUT: TimeDelta = TimeDelta::minutes(10);
+const EXIT_TIMEOUT: SignedDuration = SignedDuration::from_mins(10);
 
 /// A log silent for longer when it is opened is from another session: its run ended with it
-const STALE_AFTER: TimeDelta = TimeDelta::hours(4);
+const STALE_AFTER: SignedDuration = SignedDuration::from_hours(4);
 
 /// The clock of an operation, flashpoint or PvP match. An operation runs from its start region, else its first boss pull,
 /// to the final kill; the others from their entry, a flashpoint to its final kill and PvP to the exit.
@@ -76,7 +76,7 @@ impl Default for RunTimer {
 
 impl RunTimer {
     pub fn elapsed_ms(&self, now: GameTime) -> i64 {
-        let running = self.started_at.map_or(0, |at| (now - at).num_milliseconds().max(0));
+        let running = self.started_at.map_or(0, |at| now.millis_since(at).max(0));
         self.kept_ms + running
     }
 

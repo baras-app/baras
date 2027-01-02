@@ -1,6 +1,6 @@
 use baras_engine::GameTime;
-use chrono::NaiveTime;
 use hashbrown::{HashMap, HashSet};
+use jiff::civil::Time;
 use memchr::memmem;
 
 use baras_engine::fight::summary::FinishedFight;
@@ -87,10 +87,10 @@ pub fn cut_fight<'a>(log: &'a [u8], fight: &FightLines) -> Vec<&'a [u8]> {
 
 /// The name the game gives a log it starts at this moment
 pub fn log_file_name(start: GameTime) -> String {
-    start.naive().format("combat_%Y-%m-%d_%H_%M_%S_%6f.txt").to_string()
+    start.naive().strftime("combat_%Y-%m-%d_%H_%M_%S_%6f.txt").to_string()
 }
 
 /// Across midnight too
-fn ms_between(end: NaiveTime, now: NaiveTime) -> i64 {
-    (now - end).num_milliseconds().rem_euclid(DAY_MS)
+fn ms_between(end: Time, now: Time) -> i64 {
+    (now.duration_since(end).as_millis() as i64).rem_euclid(DAY_MS)
 }

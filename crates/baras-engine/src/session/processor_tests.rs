@@ -1,4 +1,5 @@
 use crate::game_time::GameTime;
+use jiff::{SignedDuration, ZonedDateTime, civil::Time};
 use std::collections::HashSet;
 use std::fs::File;
 use std::io::Read;
@@ -40,7 +41,7 @@ fn collect_signals_from_fixture_ext(
 }
 
 fn collect_signals_from_content(content: &str, bosses: Vec<BossEncounterDefinition>, debug: bool) -> Vec<Signal> {
-    let parser = LogParser::new(GameTime::from_log(chrono::Local::now().naive_local()));
+    let parser = LogParser::new(GameTime::from_log(ZonedDateTime::now().datetime()));
     let mut cache = Session::default();
 
     if !bosses.is_empty() {
@@ -109,7 +110,7 @@ fn discipline_batch_does_not_choose_the_local_player_by_order() {
     const LOCAL_ID: i64 = 1002;
     const REMOTE_ID: i64 = 1001;
 
-    let parser = LogParser::new(GameTime::from_log(chrono::Local::now().naive_local()));
+    let parser = LogParser::new(GameTime::from_log(ZonedDateTime::now().datetime()));
     let mut cache = Session::default();
 
     let enter = "[19:54:00.824] [@Test Alpha#1002|(1.00,2.00,3.00,4.00)|(440917/440917)] [] [] [Event {836045448945472}: EnterCombat {836045448945489}]";
@@ -524,7 +525,7 @@ fn test_counter_phase_entered_trigger() {
 
     let death_event = CombatEvent {
         line_number: 2,
-        timestamp: ts + chrono::Duration::seconds(10),
+        timestamp: ts + SignedDuration::from_secs(10),
         source: Entity::default(),
         target: Entity {
             name: Name::new("Add"),
@@ -757,7 +758,7 @@ fn test_phase_cascade_in_single_event() {
 
     let death_event = CombatEvent {
         line_number: 2,
-        timestamp: ts + chrono::Duration::seconds(10),
+        timestamp: ts + SignedDuration::from_secs(10),
         source: Entity::default(),
         target: Entity {
             name: Name::new("Add"),
@@ -942,7 +943,7 @@ fn test_counter_reaches_enables_phase() {
     // Different log_ids so each registers as a fresh death
     for i in 0..3u32 {
         let log_id = 888000 + i as i64;
-        let event_ts = ts + chrono::Duration::seconds(i as i64 + 1);
+        let event_ts = ts + SignedDuration::from_secs(i as i64 + 1);
 
         let enc = cache.current_fight_mut();
         enc.roster.npcs.insert(
@@ -1166,7 +1167,7 @@ fn test_phase_ended_counter_no_double_increment() {
 
     let shield_removed = CombatEvent {
         line_number: 2,
-        timestamp: ts + chrono::Duration::seconds(25),
+        timestamp: ts + SignedDuration::from_secs(25),
         source: Entity::default(),
         target: Entity {
             name: Name::new("Boss"),
@@ -1254,7 +1255,7 @@ fn test_phase_ended_counter_no_double_increment() {
 #[test]
 fn test_damage_signal_emitted_for_empty_source() {
     let line = "[13:10:31.746] [] [@Arkane Phantom#689993162029843|(-584.45,-32.36,-30.31,153.11)|(241723/442713)] [Venomous Bile {4311124962967854}] [ApplyEffect {836045448945477}: Damage {836045448945501}] (0 -)";
-    let parser = LogParser::new(GameTime::from_log(chrono::Local::now().naive_local()));
+    let parser = LogParser::new(GameTime::from_log(ZonedDateTime::now().datetime()));
     let mut cache = Session::default();
 
     let event = parser.parse_line(1, line).expect("line should parse");
@@ -1316,7 +1317,7 @@ start_trigger = { type = "effect_removed", effects = [4126462844076032] }
 
     let signals = collect_signals_from_content(&log, config.bosses, false);
 
-    let transitions: Vec<(String, chrono::NaiveTime)> = signals
+    let transitions: Vec<(String, Time)> = signals
         .iter()
         .filter_map(|s| match s {
             Signal::PhaseChanged {
@@ -1325,7 +1326,7 @@ start_trigger = { type = "effect_removed", effects = [4126462844076032] }
             _ => None,
         })
         .collect();
-    let t = |h, m, s| chrono::NaiveTime::from_hms_opt(h, m, s).unwrap();
+    let t = |h, m, s| Time::constant(h, m, s, 0);
     assert_eq!(
         transitions,
         vec![
@@ -1374,8 +1375,7 @@ fn rez_log(other_dies_first: bool) -> String {
     )
 }
 
-fn combat_ended_seconds(signals: &[Signal]) -> Vec<u32> {
-    use chrono::Timelike;
+fn combat_ended_seconds(signals: &[Signal]) -> Vec<i8> {
     signals
         .iter()
         .filter_map(|s| match s {
@@ -1411,7 +1411,7 @@ fn test_battle_rez_with_stale_target_and_two_dead_players_is_unattributed() {
 fn item_rating_stays_with_its_pull() {
     const ALPHA: i64 = 1002;
     const BRAVO: i64 = 1001;
-    let parser = LogParser::new(GameTime::from_log(chrono::Local::now().naive_local()));
+    let parser = LogParser::new(GameTime::from_log(ZonedDateTime::now().datetime()));
     let mut cache = Session::default();
 
     let alpha = "[@Test Alpha#1002|(1.00,2.00,3.00,4.00)|(440917/440917)]";

@@ -24,7 +24,7 @@ impl Uses {
         let key = (player_id, ability_id);
         let (name, used_at) = *self.0.get(&key)?;
         let cast_ms = cast_secs(ability_id).filter(|_| is_cast(ability_id))? * 1000.0;
-        if (at - used_at).num_milliseconds() as f32 > cast_ms + LATE_MS {
+        if at.millis_since(used_at) as f32 > cast_ms + LATE_MS {
             return None;
         }
         self.0.remove(&key);
@@ -34,7 +34,7 @@ impl Uses {
     pub(super) fn has_used(&self, player: i64, abilities: &[AbilitySelector], within_secs: f32, now: GameTime) -> bool {
         self.0.iter().any(|((player_id, ability_id), (name, at))| {
             *player_id == player
-                && (now - *at).num_milliseconds() as f32 <= within_secs * 1000.0
+                && now.millis_since(*at) as f32 <= within_secs * 1000.0
                 && (abilities.iter()).any(|s| s.matches(*ability_id as u64, Some(name.as_str())))
         })
     }

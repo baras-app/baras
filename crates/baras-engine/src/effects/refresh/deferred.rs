@@ -42,7 +42,7 @@ impl EffectTracker {
         if let Some(ref mut collecting) = self.pending.collecting
             && collecting.ability_id == ability_id
         {
-            let diff_ms = (timestamp - collecting.anchor_timestamp).num_milliseconds().abs();
+            let diff_ms = timestamp.millis_since(collecting.anchor_timestamp).abs();
             if diff_ms <= COLLECT_WINDOW_MS {
                 if !collecting.targets.contains(&target_id) {
                     collecting.targets.push(target_id);
@@ -61,7 +61,7 @@ impl EffectTracker {
             return;
         }
 
-        let elapsed_ms = (timestamp - pending.timestamp).num_milliseconds();
+        let elapsed_ms = timestamp.millis_since(pending.timestamp);
         if elapsed_ms > PENDING_TIMEOUT_MS {
             self.pending.aoe = None;
             return;
@@ -152,7 +152,7 @@ impl EffectTracker {
             return;
         }
 
-        let elapsed_ms = (timestamp - pending.timestamp).num_milliseconds();
+        let elapsed_ms = timestamp.millis_since(pending.timestamp);
         if elapsed_ms > PENDING_TIMEOUT_MS {
             self.pending.dot = None;
             return;

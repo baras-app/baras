@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use chrono::NaiveDateTime;
+use jiff::civil::DateTime;
 
 use super::normalize::normalize;
 
@@ -17,7 +17,7 @@ pub struct PlayerCandidate {
     pub normalized: String,
     pub current_hp: i32,
     pub max_hp: i32,
-    pub last_seen: NaiveDateTime,
+    pub last_seen: DateTime,
 }
 
 #[derive(Debug, Default)]
@@ -30,7 +30,7 @@ impl CandidateSet {
         Self::default()
     }
 
-    pub fn observe_raw(&mut self, entity_id: i64, name: &str, health: (i32, i32), at: NaiveDateTime) {
+    pub fn observe_raw(&mut self, entity_id: i64, name: &str, health: (i32, i32), at: DateTime) {
         let (current_hp, max_hp) = health;
 
         match self.by_entity.get_mut(&entity_id) {
@@ -65,7 +65,7 @@ impl CandidateSet {
         }
     }
 
-    pub fn expire_before(&mut self, cutoff: NaiveDateTime) {
+    pub fn expire_before(&mut self, cutoff: DateTime) {
         self.by_entity.retain(|_, c| c.last_seen >= cutoff);
     }
 

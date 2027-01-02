@@ -1,4 +1,4 @@
-use chrono::TimeDelta;
+use jiff::SignedDuration;
 
 use crate::fight::PvpOutcome;
 use crate::fight::summary::FinishedFight;
@@ -7,7 +7,7 @@ use crate::game_time::GameTime;
 
 /// Rounds of one match are never this far apart (queue pop to next round is
 /// well under two minutes); a longer gap is a new match on the same map.
-const ROUND_GAP: TimeDelta = TimeDelta::minutes(10);
+const ROUND_GAP: SignedDuration = SignedDuration::from_mins(10);
 
 /// One PvP fight: a round of an arena, or a whole warzone
 #[derive(Debug, Clone, Copy)]

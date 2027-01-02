@@ -1,6 +1,7 @@
 //! EV Pylons is won only when the loot vault spawns (`npc_appears` victory trigger).
 
 use crate::game_time::GameTime;
+use jiff::ZonedDateTime;
 use std::path::Path;
 
 use crate::dsl::{LoadedBoss, load_bosses_from_file};
@@ -17,7 +18,7 @@ fn pylons_outcomes(fixture: &str) -> Vec<(String, bool)> {
     let bytes = std::fs::read(root.join("../../test-log-files/fixtures").join(fixture)).unwrap();
     let content = String::from_utf8_lossy(&bytes);
 
-    let parser = LogParser::new(GameTime::from_log(chrono::Local::now().naive_local()));
+    let parser = LogParser::new(GameTime::from_log(ZonedDateTime::now().datetime()));
     let mut cache = Session::default();
     cache.load_boss_definitions(defs.into_iter().map(LoadedBoss::new).collect(), false);
 
@@ -33,8 +34,8 @@ fn pylons_outcomes(fixture: &str) -> Vec<(String, bool)> {
             };
             let enc = cache.fights().find(|e| e.id == *fight_id).unwrap();
             if enc.active_boss_definition().is_some_and(|b| b.id == "pylons") {
-                let start = enc.lifecycle.enter_combat_time.unwrap().naive().time().to_string();
-                outcomes.push((start, *success));
+                let start = enc.lifecycle.enter_combat_time.unwrap().naive();
+                outcomes.push((start.strftime("%H:%M:%S%.3f").to_string(), *success));
             }
         }
     }

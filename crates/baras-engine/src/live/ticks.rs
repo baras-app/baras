@@ -1,10 +1,10 @@
 use crate::game_time::GameTime;
-use chrono::TimeDelta;
+use jiff::SignedDuration;
 
 use crate::engine::{Engine, Step};
 use crate::log::CombatEvent;
 
-const TICK: TimeDelta = TimeDelta::milliseconds(100);
+const TICK: SignedDuration = SignedDuration::from_millis(100);
 
 /// Lets time pass for an `Engine` that reads a log being written. `on_step` sees the engine as each step left it.
 #[derive(Debug, Default)]

@@ -75,7 +75,7 @@ impl AlacrityBuffTracker {
     }
 
     fn is_expired(entry: &ActiveAlacrityBuff, now: GameTime) -> bool {
-        let elapsed_secs = (now - entry.last_update).num_milliseconds() as f32 / 1000.0;
+        let elapsed_secs = now.secs_since(entry.last_update);
         elapsed_secs > entry.buff.duration_secs
     }
 }
@@ -83,7 +83,7 @@ impl AlacrityBuffTracker {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::TimeDelta;
+    use jiff::SignedDuration;
 
     const POLARITY_SHIFT: i64 = 961325349994496; // 0.2, non-stack, 15s
     const FOCAL_POINT: i64 = 3428431874228224; // 0.01/stack, 15s
@@ -129,15 +129,15 @@ mod tests {
         t.on_applied(POLARITY_SHIFT, None, ts());
         t.on_applied(FOCAL_POINT, None, ts());
         // Charges refresh pushes the stack buff's timeout forward
-        t.on_stacks_changed(FOCAL_POINT, 2, ts() + TimeDelta::seconds(10));
+        t.on_stacks_changed(FOCAL_POINT, 2, ts() + SignedDuration::from_secs(10));
 
         // 21s in: Polarity Shift (15s) timed out; Focal Point alive (10s + 15s window)
-        let now = ts() + TimeDelta::seconds(21);
+        let now = ts() + SignedDuration::from_secs(21);
         assert_close(t.bonus_percent(now), 2.0);
         t.prune_expired(now);
         assert_eq!(t.active.len(), 1);
 
         // 26s in: Focal Point timed out too
-        assert_eq!(t.bonus_percent(ts() + TimeDelta::seconds(26)), 0.0);
+        assert_eq!(t.bonus_percent(ts() + SignedDuration::from_secs(26)), 0.0);
     }
 }

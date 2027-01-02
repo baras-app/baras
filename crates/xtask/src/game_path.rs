@@ -74,7 +74,7 @@ impl GamePath {
 
     /// Reads all complete lines, then ticks
     pub fn advance(&mut self, at: GameTime) -> Result<(), Error> {
-        let passed = (at - self.opened_at).to_std().unwrap_or_default();
+        let passed = (at - self.opened_at).try_into().unwrap_or_default();
         self.live
             .update_with(self.instant + passed, |engine, step| self.rows.add(engine, &step))?;
         self.cues.add(at, self.live.take_cues(), self.live.take_new_targets());

@@ -66,7 +66,7 @@ rayon = "1.11"
 phf = "0.14"
 schemars = "1"
 tempfile = "3"
-chrono = "0.4.42"
+jiff = { version = "1.1", features = ["serde"] }
 tokio = "1.48"
 hashbrown = "0.17"
 dirs = "7"

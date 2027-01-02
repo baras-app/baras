@@ -53,7 +53,7 @@ impl MechanicsState {
 
     pub fn phase_duration_secs(&self, current_time: GameTime) -> f32 {
         self.phase_started_at
-            .map(|start| (current_time - start).num_milliseconds() as f32 / 1000.0)
+            .map(|start| current_time.secs_since(start))
             .unwrap_or(0.0)
     }
 

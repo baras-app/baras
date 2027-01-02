@@ -3,8 +3,10 @@
 //! daily for Story, both at the configured UTC hour. Log timestamps are local
 //! time, so kills are shifted by the machine's UTC offset before comparing.
 
-use chrono::{DateTime, Datelike, Duration, Utc, Weekday};
 use hashbrown::HashMap;
+use jiff::civil::Weekday;
+use jiff::tz::TimeZone;
+use jiff::{Timestamp, ZonedDateTime};
 
 use baras_types::characters::{Lockout, ManualLock, operation_key};
 use baras_types::history::PullRow;
@@ -12,38 +14,37 @@ use baras_types::{Tier, difficulty_parts};
 
 use baras_engine::facts::AreaCatalog;
 
+const HOUR_MS: i64 = 3_600_000;
+const DAY_MS: i64 = 24 * HOUR_MS;
+
 pub(crate) fn now_utc_ms() -> i64 {
-    Utc::now().timestamp_millis()
+    Timestamp::now().as_millisecond()
 }
 
 pub(crate) fn to_utc_ms(local_ms: i64) -> i64 {
-    local_ms - i64::from(chrono::Local::now().offset().local_minus_utc()) * 1000
+    local_ms - i64::from(ZonedDateTime::now().offset().seconds()) * 1000
 }
 
 /// First reset strictly after `after_ms` (true UTC): Tuesday at `hour` UTC for weekly, daily otherwise.
 pub(crate) fn next_reset(after_ms: i64, weekly: bool, hour: u8) -> i64 {
-    let after = DateTime::<Utc>::from_timestamp_millis(after_ms).unwrap_or_default();
-    let mut at = after
-        .date_naive()
-        .and_hms_opt(u32::from(hour.min(23)), 0, 0)
-        .unwrap_or_default()
-        .and_utc();
-    let period = if weekly {
-        let ahead = (i64::from(Weekday::Tue.num_days_from_monday()) - i64::from(at.weekday().num_days_from_monday()))
-            .rem_euclid(7);
-        at += Duration::days(ahead);
-        7
+    let midnight = after_ms.div_euclid(DAY_MS) * DAY_MS;
+    let at = midnight + i64::from(hour.min(23)) * HOUR_MS;
+    let (ahead, period) = if weekly {
+        let today = TimeZone::UTC.to_datetime(Timestamp::from_millisecond(after_ms).unwrap_or_default());
+        (i64::from(today.weekday().until(Weekday::Tuesday)), 7)
     } else {
-        1
+        (0, 1)
     };
-    if at <= after {
-        at += Duration::days(period);
+    let reset = at + ahead * DAY_MS;
+    if reset <= after_ms {
+        reset + period * DAY_MS
+    } else {
+        reset
     }
-    at.timestamp_millis()
 }
 
 pub(crate) fn last_weekly_reset(now_ms: i64, hour: u8) -> i64 {
-    next_reset(now_ms, true, hour) - Duration::days(7).num_milliseconds()
+    next_reset(now_ms, true, hour) - 7 * DAY_MS
 }
 
 struct Group {

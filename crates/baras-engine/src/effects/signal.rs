@@ -26,7 +26,7 @@ impl EffectTracker {
         self.evaluate_modifiers(signals, encounter);
         // Past the 10ms window only, so secondary targets arriving across batches are still collected.
         if let Some(ref collecting) = self.pending.collecting
-            && (now - collecting.anchor_timestamp).num_milliseconds() > 10
+            && now.millis_since(collecting.anchor_timestamp) > 10
         {
             self.finalize_aoe_refresh();
         }

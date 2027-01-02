@@ -40,7 +40,7 @@ impl TimerManager {
                 .board(signal.timestamp())
                 .map(|(start, board)| super::reactive::label_board(start, board, &self.definitions));
             if let Some(board) = board.as_mut() {
-                let now = (signal.timestamp() - board.start).num_milliseconds() as f64 / 1000.0;
+                let now = signal.timestamp().millis_since(board.start) as f64 / 1000.0;
                 board.keep_next(self.board.as_ref(), now);
             }
             self.board = board;
