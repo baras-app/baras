@@ -27,7 +27,7 @@ pub use follower::{Follower, LogLine, LogPosition, Progress};
 pub use index::{LogEntry, LogIndex};
 pub use live_clock::LiveClock;
 pub use newest::{comes_right_after, game_log_started};
-pub use parser::{HiddenNames, HideNames, LogParser, line_time, player_ids};
+pub use parser::{HiddenNames, HideNames, LogParser, line_time, named_players, player_ids};
 pub use source::{Lines, lines, without_ending};
 pub use unread::UnreadLines;
 
