@@ -3,6 +3,7 @@ use baras_overlay::{OverlayConfigUpdate, OverlayData, RaidGridLayout, platform};
 use std::borrow::Cow;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
+use tauri::Emitter;
 
 use super::spawn::{PendingOverlay, spawn_overlay};
 use super::state::{OverlayCommand, OverlayHandle, PositionEvent};
@@ -59,7 +60,7 @@ impl OverlayManager {
                     started.push((kind, handle.tx.clone()));
                     s.insert(handle);
                 }
-                Err(error) => tracing::error!(overlay = kind.config_key(), %error, "overlay failed to open"),
+                Err(error) => tracing::error!(overlay = kind.config_key(), %error, "Overlay not opened"),
             }
         }
         service.sync_overlay_active(|kind| s.is_running(kind));
@@ -439,6 +440,22 @@ impl OverlayManager {
 
         let shown_metric_types = state.lock().map_err(|e| e.to_string())?.running_metric_types();
         Ok(shown_metric_types)
+    }
+
+    /// For the tray and the hotkey, which have no page that reports a failure. With auto-hide active,
+    /// `show_all` records intent but holds overlays back; a toast tells the user.
+    pub async fn show_or_hide_all(show: bool, state: &SharedOverlayState, service: &ServiceHandle) {
+        let result = if show {
+            Self::show_all(state, service).await.map(drop)
+        } else {
+            Self::hide_all(state, service).await.map(drop)
+        };
+        if let Err(e) = result {
+            tracing::error!(error = e, show, "Overlays not shown or hidden");
+        }
+        if show && service.shared.auto_hide.is_auto_hidden() {
+            let _ = service.app_handle.emit("overlays-auto-hidden-toast", ());
+        }
     }
 
     pub async fn hide_all(state: &SharedOverlayState, service: &ServiceHandle) -> Result<bool, String> {

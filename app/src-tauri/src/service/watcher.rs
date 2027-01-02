@@ -6,6 +6,7 @@ use crate::state::{MutexExt, SharedState};
 use baras_core::log_folder::KnownLogs;
 use baras_core::log_folder::watcher::{DirectoryWatcher, diff_listing};
 use baras_engine::log::{LogIndex, newer_folder};
+use baras_engine::shown;
 use baras_types::FolderProblem;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -59,7 +60,7 @@ async fn open_folder(service: ServiceHandle, dir: PathBuf, may_switch: bool) {
         });
         let Ok((newer, listed)) = listing.await else { return };
         if let Some(newer) = newer {
-            info!(from = %dir.display(), to = %newer.display(), "The newest log is in another of the game's folders, switching");
+            info!(from = %shown(&dir), to = %shown(&newer), "The newest log is in another of the game's folders, switching");
             let newer = newer.to_string_lossy().into_owned();
             // This also starts the watcher again
             if let Err(e) = service.set_config(|config| config.log_directory = newer).await {
@@ -77,7 +78,7 @@ async fn open_folder(service: ServiceHandle, dir: PathBuf, may_switch: bool) {
         let problem = problem_of(&error);
         may_switch = is_live && problem == FolderProblem::Missing;
         if set_folder_problem(&service.shared, &service.app_handle, Some(problem)) {
-            warn!(directory = %dir.display(), %error, "The log folder can't be read, trying again until it can");
+            warn!(directory = %shown(&dir), %error, "The log folder can't be read, trying again until it can");
             // Those of the folder before this one
             service.shared.logs.write().await.folder = LogIndex::default();
             let _ = service.app_handle.emit("log-files-changed", ());
@@ -102,7 +103,7 @@ impl CombatService {
         let listing = match listing {
             Ok(Ok(listing)) => listing,
             Ok(Err(e)) => {
-                debug!(error = %e, "Log folder rescan skipped: listing failed");
+                debug!(error = %e, "Log folder rescan skipped");
                 set_folder_problem(&self.shared, &self.app_handle, Some(problem_of(&e)));
                 return;
             }
@@ -113,13 +114,13 @@ impl CombatService {
         // New first, so a log seen under another path form is switched to
         // before anything is dropped
         for path in new {
-            info!(path = %path.display(), "Rescan: found log the watcher missed");
+            info!(path = %shown(&path), "Rescan: found log the watcher missed");
             self.file_detected(path).await;
         }
         // Only what is really gone: a path that still exists is the same
         // file under another form, never a deletion
         for path in gone.into_iter().filter(|p| !p.exists()) {
-            info!(path = %path.display(), "Rescan: log no longer in folder");
+            info!(path = %shown(&path), "Rescan: log no longer in folder");
             self.file_removed(path).await;
         }
     }
@@ -192,8 +193,8 @@ impl CombatService {
         // Preserves the current session for viewing/uploading until new data arrives
         if is_empty && has_player {
             info!(
-                new_file = %path.display(),
-                "Empty log file detected, deferring switch until content arrives"
+                path = %shown(&path),
+                "New log is empty, waiting for its first lines"
             );
             self.pending_file = Some(path);
             // Windows coalesces Create+Modify, so the OS may not deliver a separate Modify
@@ -210,8 +211,8 @@ impl CombatService {
         }
 
         info!(
-            new_file = %path.display(),
-            "Log file rotation detected, switching to new file"
+            path = %shown(&path),
+            "The game started a new log, switching"
         );
         self.pending_file = None;
         self.pending_file_interval = None;
@@ -224,7 +225,7 @@ impl CombatService {
             logs.folder.get(&path).is_some_and(|log| !log_reader::is_named(log))
         };
         if is_unnamed && log_reader::read_one(&self.shared, &path).await {
-            debug!(path = %path.display(), "Read character name from modified file");
+            debug!(path = %shown(&path), "Read character name from modified file");
             let _ = self.app_handle.emit("log-files-changed", ());
         }
 
@@ -253,8 +254,8 @@ impl CombatService {
 
         if has_content {
             info!(
-                file = %path.display(),
-                "Pending file now has content, switching"
+                path = %shown(&path),
+                "The new log has lines now, switching"
             );
             self.pending_file = None;
             self.pending_file_interval = None;
@@ -363,7 +364,6 @@ impl CombatService {
                     shared.index_ready.store(true, Ordering::SeqCst);
                     log_reader::spawn(shared.clone(), app_handle.clone());
                     let _ = app_handle.emit("log-files-changed", ());
-                    info!("Background index backfill complete");
                     baras_core::library::sweep_partial(&backfill_dir);
                     // A move cut short by a quit or crash finishes after the
                     // sweep (which would delete its temp copies) and before cleanup
@@ -371,13 +371,13 @@ impl CombatService {
                     rt.block_on(cleanup::run(&shared, &app_handle));
                 }
                 Err(e) => {
-                    error!(error = %e, "Background index backfill failed");
+                    error!(directory = %shown(&backfill_dir), error = %e, "Log folder not listed");
                 }
             }
         });
 
         let watcher = DirectoryWatcher::new(&dir)
-            .inspect_err(|e| error!(directory = %dir.display(), error = %e, "Failed to create directory watcher"));
+            .inspect_err(|e| error!(directory = %shown(&dir), error = %e, "Log folder not watched, new logs are found only by a rescan"));
         self.directory_handle = watcher.ok().map(|mut watcher| {
             let cmd_tx = self.cmd_tx.clone();
             let shared = self.shared.clone();

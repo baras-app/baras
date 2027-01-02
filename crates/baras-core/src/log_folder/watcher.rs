@@ -3,7 +3,7 @@ use notify::event::{ModifyKind, RenameMode};
 use notify::{Config, Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use tokio::sync::mpsc::{self, Receiver};
+use tokio::sync::mpsc::{self, Receiver, error::TrySendError};
 
 #[derive(Debug, PartialEq)]
 pub enum DirectoryEvent {
@@ -24,11 +24,15 @@ pub struct DirectoryWatcher {
 impl DirectoryWatcher {
     pub fn new(path: &Path) -> notify::Result<Self> {
         let (tx, rx) = mpsc::channel(100);
+        let mut is_behind = false;
 
         let mut watcher = RecommendedWatcher::new(
             move |res| {
-                if tx.try_send(res).is_err() {
-                    tracing::error!("Too many changes in the log folder at once, one was missed");
+                // One line until the queue has been worked off
+                is_behind &= tx.capacity() < tx.max_capacity();
+                if matches!(tx.try_send(res), Err(TrySendError::Full(_))) && !is_behind {
+                    is_behind = true;
+                    tracing::warn!("Too many changes in the log folder at once, some were missed");
                 }
             },
             Config::default(),

@@ -1,3 +1,4 @@
+use crate::state::MutexExt;
 use serde::Serialize;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -21,33 +22,33 @@ static LAST_CHECK: Mutex<Option<Instant>> = Mutex::new(None);
 
 /// No timer runs: this is called when the window gains focus.
 pub fn recheck_if_stale(app: &AppHandle) {
-    let mut last = LAST_CHECK.lock().unwrap_or_else(|p| p.into_inner());
+    let mut last = LAST_CHECK.locked();
     if last.is_some_and(|t| t.elapsed() >= RECHECK_AFTER) {
         *last = Some(Instant::now());
         let app = app.clone();
-        tauri::async_runtime::spawn(async move {
-            if let Err(e) = check_for_update(&app).await {
-                tracing::error!(error = %e, "Update check failed");
-            }
-        });
+        tauri::async_runtime::spawn(async move { check_for_update(&app).await });
     }
 }
 
 pub fn spawn_update_check(app: AppHandle) {
-    *LAST_CHECK.lock().unwrap_or_else(|p| p.into_inner()) = Some(Instant::now());
+    *LAST_CHECK.locked() = Some(Instant::now());
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(std::time::Duration::from_secs(3)).await;
-
-        if let Err(e) = check_for_update(&app).await {
-            tracing::error!(error = %e, "Update check failed");
-        }
+        check_for_update(&app).await;
     });
 }
 
-async fn check_for_update(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+async fn check_for_update(app: &AppHandle) {
+    if let Err(e) = look_for_update(app).await {
+        tracing::warn!(error = %e, "Update check failed");
+    }
+}
+
+async fn look_for_update(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let updater = app.updater()?;
 
     if let Some(update) = updater.check().await? {
+        tracing::info!(version = update.version, "Update available");
         let info = UpdateAvailable {
             version: update.version.clone(),
             notes: update.body.clone(),
@@ -55,10 +56,7 @@ async fn check_for_update(app: &AppHandle) -> Result<(), Box<dyn std::error::Err
         };
 
         if let Some(state) = app.try_state::<PendingUpdate>() {
-            *state.0.lock().unwrap_or_else(|poisoned| {
-                tracing::warn!("PendingUpdate mutex poisoned, recovering");
-                poisoned.into_inner()
-            }) = Some(update);
+            *state.0.locked() = Some(update);
         }
 
         app.emit("update-available", info)?;
@@ -91,17 +89,9 @@ fn runs_off_read_only_disk() -> bool {
 pub async fn install_update(app: AppHandle) -> Result<(), String> {
     let update = app
         .try_state::<PendingUpdate>()
-        .and_then(|state| {
-            state
-                .0
-                .lock()
-                .unwrap_or_else(|poisoned| {
-                    tracing::warn!("PendingUpdate mutex poisoned, recovering");
-                    poisoned.into_inner()
-                })
-                .clone()
-        })
+        .and_then(|state| state.0.locked().clone())
         .ok_or("No pending update available")?;
+    tracing::info!(version = update.version, "Installing the update");
 
     let mut downloaded: usize = 0;
     let app_handle = app.clone();

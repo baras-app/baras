@@ -94,8 +94,10 @@ fn spawn_auto_show_overlays(overlay_state: SharedOverlayState, service_handle: S
         // The initial parse may have finished during the delay: an auto-hide it calls for
         // is applied first, and show_all then records the intent without spawning
         OverlayManager::reconcile_auto_hide(&overlay_state, &service_handle).await;
-        if service_handle.config().await.overlay_behavior.overlays_visible {
-            let _ = OverlayManager::show_all(&overlay_state, &service_handle).await;
+        if service_handle.config().await.overlay_behavior.overlays_visible
+            && let Err(e) = OverlayManager::show_all(&overlay_state, &service_handle).await
+        {
+            tracing::error!(error = e, "Overlays not shown at startup");
         }
     });
 }
