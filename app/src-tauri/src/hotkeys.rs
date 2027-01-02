@@ -1,10 +1,9 @@
 use crate::overlay::{OverlayCommand, OverlayManager, OverlayType, SharedOverlayState};
 use crate::service::ServiceHandle;
+#[cfg(target_os = "linux")]
 use tauri::Emitter;
 use tokio::sync::SetOnce;
-#[cfg(target_os = "linux")]
-use tracing::warn;
-use tracing::{error, info};
+use tracing::{error, info, warn};
 
 #[cfg(target_os = "linux")]
 use futures_util::StreamExt;
@@ -115,7 +114,6 @@ async fn try_portal_shortcuts(
     }
 
     if shortcuts.is_empty() {
-        info!("No hotkeys configured, skipping portal registration");
         return Ok(());
     }
 
@@ -124,7 +122,7 @@ async fn try_portal_shortcuts(
     // Best-effort: requires a matching .desktop entry, and older portals lack
     // the Registry interface entirely — session creation below still decides.
     if let Err(e) = ashpd::register_host_app("com.pdubs.io".parse().unwrap()).await {
-        warn!("Could not register host app id with portal: {e}");
+        warn!(error = %e, "App id not registered with the desktop portal");
     }
 
     let portal = GlobalShortcuts::new().await?;
@@ -136,7 +134,10 @@ async fn try_portal_shortcuts(
         .await?
         .response()?;
 
-    info!("Registered {} global shortcuts via portal", shortcuts.len());
+    info!(
+        count = shortcuts.len(),
+        "Registered global hotkeys with the desktop portal"
+    );
 
     // The stream must be polled in a separate task
     tauri::async_runtime::spawn(async move {
@@ -181,15 +182,15 @@ async fn try_portal_shortcuts(
                             });
                         }
                         _ => {
-                            warn!("Unknown shortcut ID: {}", shortcut_id);
+                            warn!(shortcut_id, "Unknown hotkey");
                         }
                     }
                 }
 
-                warn!("Global shortcuts activation stream ended");
+                warn!("The desktop portal stopped sending hotkeys");
             }
             Err(e) => {
-                error!("Failed to create global shortcuts activation stream: {}", e);
+                error!(error = %e, "Hotkeys not received from the desktop portal");
             }
         }
     });
@@ -204,7 +205,6 @@ pub fn spawn_register_hotkeys(
 ) {
     #[cfg(target_os = "linux")]
     if is_wayland() {
-        info!("Detected Wayland, attempting to register shortcuts via XDG portal");
         // The portal reports its own failures
         let _ = FAILED.set(Vec::new());
 
@@ -216,14 +216,8 @@ pub fn spawn_register_hotkeys(
             tokio::time::sleep(std::time::Duration::from_millis(300)).await;
 
             if let Err(e) = try_portal_shortcuts(app.clone(), state, handle).await {
-                let error_msg = format!("{}", e);
-                warn!(
-                    "GlobalShortcuts portal not available: {}. \
-                     Hotkeys will not work. Configure shortcuts in your compositor settings instead.",
-                    error_msg
-                );
-
-                let _ = app.emit("hotkeys-unavailable", error_msg);
+                error!(error = %e, "Hotkeys not registered: the desktop portal refused them");
+                let _ = app.emit("hotkeys-unavailable", e.to_string());
             }
         });
         return;
@@ -251,7 +245,7 @@ pub fn spawn_register_hotkeys(
             match registered {
                 Ok(()) => info!(hotkey = %key, action, "Registered global hotkey"),
                 Err(e) => {
-                    error!(error = %e, hotkey = %key, action, "Failed to register global hotkey");
+                    error!(error = %e, hotkey = %key, action, "Global hotkey not registered");
                     failed.push((action, key.clone()));
                 }
             }
@@ -291,23 +285,16 @@ pub fn spawn_register_hotkeys(
     });
 }
 
-/// With auto-hide active, show_all() records intent but holds overlays back; a toast tells the user.
 async fn toggle_visibility_hotkey(overlay_state: SharedOverlayState, service_handle: ServiceHandle) {
     let any_running = overlay_state.lock().map(|s| s.any_running()).unwrap_or(false);
-
-    if any_running {
-        let _ = OverlayManager::hide_all(&overlay_state, &service_handle).await;
-    } else {
-        let _ = OverlayManager::show_all(&overlay_state, &service_handle).await;
-        if service_handle.shared.auto_hide.is_auto_hidden() {
-            let _ = service_handle.app_handle.emit("overlays-auto-hidden-toast", ());
-        }
-    }
+    OverlayManager::show_or_hide_all(!any_running, &overlay_state, &service_handle).await;
 }
 
 async fn toggle_move_mode_hotkey(overlay_state: SharedOverlayState, service: ServiceHandle) {
     // Same path as the button, so a lock saves the overlays dragged
-    let _ = OverlayManager::toggle_move_mode(&overlay_state, &service).await;
+    if let Err(e) = OverlayManager::toggle_move_mode(&overlay_state, &service).await {
+        warn!(error = e, "Overlays not locked or unlocked via hotkey");
+    }
 }
 
 /// No-op in historical mode: only live gameplay drives the timer
@@ -360,5 +347,7 @@ pub async fn request_raid_name_detection(overlay_state: &SharedOverlayState) {
 }
 
 async fn toggle_rearrange_mode_hotkey(overlay_state: SharedOverlayState, service: ServiceHandle) {
-    let _ = OverlayManager::toggle_rearrange(&overlay_state, &service).await;
+    if let Err(e) = OverlayManager::toggle_rearrange(&overlay_state, &service).await {
+        warn!(error = e, "Raid frame interaction not switched via hotkey");
+    }
 }

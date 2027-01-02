@@ -240,7 +240,9 @@ where
 
     let (confirm_tx, confirm_rx) = std::sync::mpsc::channel::<Result<(), String>>();
 
-    let handle = thread::spawn(move || {
+    // A panic names its thread in the log
+    let thread = thread::Builder::new().name(kind.config_key().to_string());
+    let run = move || {
         let mut overlay = match create_overlay() {
             Ok(o) => {
                 let _ = confirm_tx.send(Ok(()));
@@ -256,7 +258,8 @@ where
         while let Some(sleep) = state.tick(&mut overlay) {
             thread::sleep(sleep);
         }
-    });
+    };
+    let handle = thread.spawn(run).expect("the system starts a thread");
 
     PendingOverlay {
         handle: OverlayHandle {
