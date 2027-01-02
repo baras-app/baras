@@ -15,6 +15,7 @@ mod boss_health;
 mod challenge_summary;
 mod commands;
 mod config;
+mod config_edit;
 mod difficulty;
 mod discipline;
 mod display;
@@ -33,6 +34,7 @@ pub use boss_health::{ActiveShield, NpcHealth};
 pub use challenge_summary::{ChallengeOccurrenceSummary, ChallengePlayerSummary, ChallengeSummary};
 pub use commands::*;
 pub use config::*;
+pub use config_edit::ConfigEdit;
 pub use difficulty::{
     Difficulty, TIERS, Tier, difficulty_id, difficulty_key_matches, difficulty_parts, short_difficulty,
 };

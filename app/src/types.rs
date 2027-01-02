@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 pub use baras_types::{
     AbilityNaming, AbilitySelector, AppConfig, BossHealthConfig, ChallengeColumns, ChallengeLayout, ClassColorConfig,
-    ClassIconMode, Color, CooldownTrackerConfig, DataTab, DisplayTarget, DotTrackerConfig, EffectModifier,
+    ClassIconMode, Color, ConfigEdit, CooldownTrackerConfig, DataTab, DisplayTarget, DotTrackerConfig, EffectModifier,
     EffectSelector, EffectStackConfig, EffectsConfig, EffectsLayout, EntityFilter, EntitySelector, IconPosition,
     LeadIn, MAX_PROFILES, MetricType, MirrorAbility, MitigationType, OverlayAppearanceConfig, OverlaySettings,
     OverlayStepPatch, OverlayType, PersonalStat, PositionAxis, PositionConstraint, PositionEntity, PositionOp,

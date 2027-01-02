@@ -1,6 +1,6 @@
 use baras_core::config::AppConfigExt;
 use baras_types::events;
-use baras_types::{AppConfig, OverlayBehavior};
+use baras_types::{AppConfig, ConfigEdit, OverlayBehavior};
 use tauri::{Emitter, Manager};
 
 use crate::service::ServiceCommand;
@@ -17,11 +17,11 @@ impl ServiceHandle {
         self.shared.config.read().await.clone()
     }
 
-    /// The whole config, minus the fields the backend owns
-    pub async fn update_config(&self, mut config: AppConfig) -> Result<(), String> {
-        self.set_config(|current| {
-            config.keep_backend_owned(current);
-            *current = config;
+    /// What the page changed, minus the fields the backend owns
+    pub async fn update_config(&self, edit: ConfigEdit) -> Result<(), String> {
+        self.edit_config(|config| {
+            *config = edit.apply(config)?;
+            Ok(())
         })
         .await
     }

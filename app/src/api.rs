@@ -5,7 +5,7 @@ use wasm_bindgen::prelude::*;
 use baras_types::history::OpenOutcome;
 use baras_types::{BuildPicks, ContentBuilds, Discipline, FolderProblem, InstanceKind, TalentTree};
 
-use crate::types::{AppConfig, MirrorAbility, OverlayStatus, OverlayType, SessionInfo};
+use crate::types::{AppConfig, ConfigEdit, MirrorAbility, OverlayStatus, OverlayType, SessionInfo};
 use crate::utils::js_set;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -232,15 +232,20 @@ pub async fn get_config() -> Option<AppConfig> {
     from_js(result)
 }
 
-async fn update_config(config: &AppConfig) -> Result<(), String> {
-    try_invoke("update_config", build_args("config", config)).await?;
-    Ok(())
-}
-
+/// Sends only what `change` changed: another save may land between the read and this one
 pub async fn patch_config(change: impl FnOnce(&mut AppConfig)) -> Result<(), String> {
-    let mut config = get_config().await.ok_or("could not load the current settings")?;
-    change(&mut config);
-    update_config(&config).await
+    let before = get_config().await.ok_or("could not load the current settings")?;
+    let mut after = before.clone();
+    change(&mut after);
+    let edit = ConfigEdit::between(&before, &after)?;
+    let args = js_sys::Object::new();
+    // `to_js` makes Maps of its JSON objects
+    let edit = edit
+        .serialize(&serde_wasm_bindgen::Serializer::json_compatible())
+        .map_err(|e| e.to_string())?;
+    js_set(&args, "edit", &edit);
+    try_invoke("update_config", args.into()).await?;
+    Ok(())
 }
 
 pub async fn set_web_overlay_enabled(enabled: bool) -> Result<(), String> {

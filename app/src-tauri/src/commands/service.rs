@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use tauri::{AppHandle, State};
 
 use baras_core::config::AppConfigExt;
-use baras_types::{AppConfig, ChangelogResponse, FolderProblem, SoundCategory};
+use baras_types::{AppConfig, ChangelogResponse, ConfigEdit, FolderProblem, SoundCategory};
 
 use crate::audio::{AudioEvent, AudioSender, resolve_bundled_sounds_dir, resolve_sound_path};
 use crate::overlay::{OverlayManager, OverlayType, SharedOverlayState};
@@ -205,8 +205,8 @@ pub async fn get_config(handle: State<'_, ServiceHandle>) -> Result<AppConfig, S
 }
 
 #[tauri::command]
-pub async fn update_config(config: AppConfig, handle: State<'_, ServiceHandle>) -> Result<(), String> {
-    handle.update_config(config).await
+pub async fn update_config(edit: ConfigEdit, handle: State<'_, ServiceHandle>) -> Result<(), String> {
+    handle.update_config(edit).await
 }
 
 /// Always false off Linux
