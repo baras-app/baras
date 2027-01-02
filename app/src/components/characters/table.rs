@@ -4,7 +4,7 @@ use baras_types::ClassColorConfig;
 use baras_types::characters::{CharacterRow, Faction, IconLabel};
 use baras_types::history::iso_to_ms;
 
-use crate::components::class_icons::{get_class_icon, get_role_icon};
+use crate::components::class_icons::{get_class_icon, get_crew_skill_icon, get_role_icon};
 use crate::components::sort::{SortState, SortTh};
 
 use super::lockouts::ago;
@@ -106,8 +106,7 @@ pub fn CharacterTable(
                     tr {
                         SortTh { sort, col: SortKey::Name, asc_first: true, "Character" }
                         SortTh { sort, col: SortKey::Server, asc_first: true, "Server" }
-                        th { "Classes" }
-                        th { title: "Click to highlight", "Disciplines Geared" }
+                        th { title: "Click the disciplines this character is geared for", "Classes & Disciplines" }
                         th { title: "From the highlighted disciplines", "Roles Geared" }
                         th { title: "Highest logged", "Item Rating" }
                         th { title: "Lowest level the highest logged item rating allows", "Level" }
@@ -120,7 +119,7 @@ pub fn CharacterTable(
                 }
                 tbody {
                     if rows.is_empty() {
-                        tr { td { colspan: "12", class: "library-empty", "No characters match. Characters appear here once a log names them, or add one by hand." } }
+                        tr { td { colspan: "11", class: "library-empty", "No characters match. Characters appear here once a log names them, or add one by hand." } }
                     }
                     for row in rows.iter() {
                         {
@@ -135,28 +134,20 @@ pub fn CharacterTable(
                                     }
                                     td { if row.server.is_empty() { span { class: "text-muted", "Unknown" } } else { "{row.server}" } }
                                     td {
-                                        div { class: "char-icons", title: if row.classes_auto { "From Your Logs" } else { "Assigned" },
-                                            for c in row.classes.iter() {
-                                                span {
-                                                    class: "char-class",
-                                                    title: "{c.name}",
-                                                    ClassGlyph { name: c.name.clone(), icon: c.icon.clone() }
-                                                    "{c.name}"
-                                                }
-                                            }
-                                            if row.classes.is_empty() { span { class: "text-muted", "—" } }
-                                        }
-                                    }
-                                    td {
                                         div { class: "char-icons",
-                                            for group in row.disciplines.iter() {
-                                                span { class: "char-gear-group",
-                                                    for d in group.iter() {
+                                            for (c, disciplines) in row.classes.iter().zip(row.disciplines.iter()) {
+                                                span { class: "char-class",
+                                                    span {
+                                                        class: "char-class-name",
+                                                        title: if row.classes_auto { "{c.name} (from your logs)" } else { "{c.name}" },
+                                                        ClassGlyph { name: c.name.clone(), icon: c.icon.clone() }
+                                                    }
+                                                    for d in disciplines.iter() {
                                                         {gear_button(row, d, get_class_icon(&d.icon), on_toggle)}
                                                     }
                                                 }
                                             }
-                                            if row.disciplines.is_empty() { span { class: "text-muted", "—" } }
+                                            if row.classes.is_empty() { span { class: "text-muted", "—" } }
                                         }
                                     }
                                     td {
@@ -193,7 +184,15 @@ pub fn CharacterTable(
                                     }
                                     td { "{row.guild}" }
                                     td {
-                                        for s in row.crew_skills.iter() { span { class: "run-tag small", "{s}" } }
+                                        div { class: "char-icons char-crew",
+                                            for s in row.crew_skills.iter() {
+                                                if let Some(icon) = get_crew_skill_icon(s) {
+                                                    img { src: *icon, title: "{s}", alt: "{s}" }
+                                                } else {
+                                                    span { class: "run-tag small", "{s}" }
+                                                }
+                                            }
+                                        }
                                     }
                                     td { title: "{row.last_seen}", {ago(&row.last_seen)} }
                                     td { class: "char-note", title: "{row.note}", "{row.note}" }

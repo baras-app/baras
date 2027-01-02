@@ -308,14 +308,26 @@
 
 .char-icons {
   display: inline-flex;
+  vertical-align: middle;
   align-items: center;
   gap: 0.6em;
 }
 
+/* A class emblem, then its disciplines */
 .char-class {
   display: inline-flex;
   align-items: center;
-  gap: 0.35em;
+  gap: 2px;
+}
+
+.char-class + .char-class {
+  padding-left: 0.6em;
+  border-left: 1px solid var(--border-medium);
+}
+
+.char-class-name {
+  display: inline-flex;
+  margin-right: 0.2em;
 }
 
 .char-gear-group {
@@ -362,6 +374,16 @@ button.char-gear.active img,
 .char-gear.active img {
   opacity: 1;
   filter: none;
+}
+
+.char-crew {
+  gap: 0.25em;
+}
+
+.char-crew img {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
 }
 
 /* Dark outline around the tinted class glyph (as in the overlays) */

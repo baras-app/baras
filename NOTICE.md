@@ -31,8 +31,9 @@ All rights remain with their respective owners.
 **Star Wars: The Old Republic game assets**, property of Electronic Arts Inc., Broadsword Online Games Inc.
 and/or Lucasfilm Ltd., included for identification and interoperability only:
 
-- Class, discipline, faction and role icons: `crates/baras-overlay/assets/class/`, `crates/baras-overlay/assets/discipline/`,
-  `crates/baras-overlay/assets/role/`, `app/assets/icons/class/`, `app/assets/icons/discipline/`, `app/assets/icons/faction/`
+- Class, discipline, faction, role and crew skill icons: `crates/baras-overlay/assets/class/`, `crates/baras-overlay/assets/discipline/`,
+  `crates/baras-overlay/assets/role/`, `app/assets/icons/class/`, `app/assets/icons/discipline/`, `app/assets/icons/faction/`,
+  `app/assets/icons/crew/`
 - Datamined game data: `assets/game-data/` and the game data values embedded in
   `crates/baras-engine/src/game_data/` (the generating code is BARAS source)
 

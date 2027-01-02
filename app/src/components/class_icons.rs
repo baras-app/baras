@@ -72,6 +72,21 @@ static ICON_ROLE_TANK: Asset = asset!("/assets/icons/role/icon_tank.png");
 static ICON_ROLE_HEALER: Asset = asset!("/assets/icons/role/icon_heal.png");
 static ICON_ROLE_DPS: Asset = asset!("/assets/icons/role/icon_dps.png");
 
+static ICON_CREW_ARMORMECH: Asset = asset!("/assets/icons/crew/armormech.png");
+static ICON_CREW_ARMSTECH: Asset = asset!("/assets/icons/crew/armstech.png");
+static ICON_CREW_ARTIFICE: Asset = asset!("/assets/icons/crew/artifice.png");
+static ICON_CREW_BIOCHEM: Asset = asset!("/assets/icons/crew/biochem.png");
+static ICON_CREW_CYBERTECH: Asset = asset!("/assets/icons/crew/cybertech.png");
+static ICON_CREW_SYNTHWEAVING: Asset = asset!("/assets/icons/crew/synthweaving.png");
+static ICON_CREW_ARCHAEOLOGY: Asset = asset!("/assets/icons/crew/archaeology.png");
+static ICON_CREW_BIOANALYSIS: Asset = asset!("/assets/icons/crew/bioanalysis.png");
+static ICON_CREW_SCAVENGING: Asset = asset!("/assets/icons/crew/scavenging.png");
+static ICON_CREW_SLICING: Asset = asset!("/assets/icons/crew/slicing.png");
+static ICON_CREW_DIPLOMACY: Asset = asset!("/assets/icons/crew/diplomacy.png");
+static ICON_CREW_INVESTIGATION: Asset = asset!("/assets/icons/crew/investigation.png");
+static ICON_CREW_TREASURE_HUNTING: Asset = asset!("/assets/icons/crew/treasure-hunting.png");
+static ICON_CREW_UNDERWORLD_TRADING: Asset = asset!("/assets/icons/crew/underworld-trading.png");
+
 pub fn get_class_icon(icon_name: &str) -> Option<&'static Asset> {
     match icon_name {
         "lightning.png" => Some(&ICON_LIGHTNING),
@@ -148,6 +163,27 @@ pub fn get_role_icon(icon_name: &str) -> Option<&'static Asset> {
         "icon_tank.png" => Some(&ICON_ROLE_TANK),
         "icon_heal.png" => Some(&ICON_ROLE_HEALER),
         "icon_dps.png" => Some(&ICON_ROLE_DPS),
+        _ => None,
+    }
+}
+
+/// By the names in `CREW_SKILLS`
+pub fn get_crew_skill_icon(name: &str) -> Option<&'static Asset> {
+    match name {
+        "Armormech" => Some(&ICON_CREW_ARMORMECH),
+        "Armstech" => Some(&ICON_CREW_ARMSTECH),
+        "Artifice" => Some(&ICON_CREW_ARTIFICE),
+        "Biochem" => Some(&ICON_CREW_BIOCHEM),
+        "Cybertech" => Some(&ICON_CREW_CYBERTECH),
+        "Synthweaving" => Some(&ICON_CREW_SYNTHWEAVING),
+        "Archaeology" => Some(&ICON_CREW_ARCHAEOLOGY),
+        "Bioanalysis" => Some(&ICON_CREW_BIOANALYSIS),
+        "Scavenging" => Some(&ICON_CREW_SCAVENGING),
+        "Slicing" => Some(&ICON_CREW_SLICING),
+        "Diplomacy" => Some(&ICON_CREW_DIPLOMACY),
+        "Investigation" => Some(&ICON_CREW_INVESTIGATION),
+        "Treasure Hunting" => Some(&ICON_CREW_TREASURE_HUNTING),
+        "Underworld Trading" => Some(&ICON_CREW_UNDERWORLD_TRADING),
         _ => None,
     }
 }
