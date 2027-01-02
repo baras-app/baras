@@ -26,21 +26,38 @@ pub fn config_dir() -> Option<PathBuf> {
     override_dir().or_else(|| dirs::config_dir().map(|p| p.join("baras")))
 }
 
-/// `config.toml`. Without the override this is wherever confy has always kept
-/// it, which on Windows and macOS is not directly under `config_dir()`.
-pub(crate) fn config_file() -> Result<PathBuf, confy::ConfyError> {
-    match override_dir() {
-        Some(dir) => Ok(dir.join("config.toml")),
-        None => confy::get_configuration_file_path("baras", "config"),
+/// For what is made again at every start
+pub(crate) fn cache_dir() -> Option<PathBuf> {
+    #[cfg(target_os = "macos")]
+    if !is_overridden() {
+        return dirs::cache_dir().map(|p| p.join("baras"));
     }
+    data_dir()
+}
+
+/// Of `config.toml` and what is kept beside it. Without the override this is wherever confy has always kept them,
+/// which on Windows is not directly under `config_dir()`. On macOS they moved there (`mac_folders`), and one that could
+/// not be moved is used where it is.
+pub(crate) fn config_item(name: &str) -> Result<PathBuf, confy::ConfyError> {
+    if let Some(dir) = override_dir() {
+        return Ok(dir.join(name));
+    }
+    let item = confy::get_configuration_file_path("baras", "config")?.with_file_name(name);
+    #[cfg(target_os = "macos")]
+    if let Some(moved) = config_dir().map(|dir| dir.join(name))
+        && (moved.exists() || !item.exists())
+    {
+        return Ok(moved);
+    }
+    Ok(item)
+}
+
+pub(crate) fn config_file() -> Result<PathBuf, confy::ConfyError> {
+    config_item("config.toml")
 }
 
 pub fn profiles_dir() -> Result<PathBuf, confy::ConfyError> {
-    let file = config_file()?;
-    Ok(file
-        .parent()
-        .map(|p| p.join("profiles"))
-        .unwrap_or_else(|| PathBuf::from("profiles")))
+    config_item("profiles")
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

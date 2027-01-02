@@ -15,8 +15,9 @@ fn emit(event: &BackfillEvent) -> bool {
     serde_json::to_string(event).map_or(true, |json| writeln!(std::io::stdout(), "{json}").is_ok())
 }
 
-/// `stale_only` skips logs whose history matches the current store version and the log on disk.
-pub fn run(log_dir: &Path, definitions_dir: Option<&Path>, stale_only: bool) -> Result<(), String> {
+/// `stale_only` skips logs whose history matches the current store version and the log on disk, `skip_cloud` those that
+/// would first be downloaded from iCloud.
+pub fn run(log_dir: &Path, definitions_dir: Option<&Path>, stale_only: bool, skip_cloud: bool) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let tmp_out = history_dir().map_err(|e| e.to_string())?.join(".backfill-tmp");
 
@@ -25,7 +26,7 @@ pub fn run(log_dir: &Path, definitions_dir: Option<&Path>, stale_only: bool) -> 
     let mut files: Vec<Source> = index
         .logs()
         .iter()
-        .filter(|log| !log.is_empty())
+        .filter(|log| !log.is_empty() && !(skip_cloud && log.is_in_cloud()))
         .map(|log| Source::Raw(log.path.clone()))
         .collect();
     baras_core::library::set_archive_dir_from_env();

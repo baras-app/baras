@@ -31,10 +31,6 @@ impl ServiceHandle {
     // Directory Operations
     // ─────────────────────────────────────────────────────────────────────────
 
-    pub async fn refresh_index(&self) -> Result<(), String> {
-        self.send(ServiceCommand::RefreshIndex)
-    }
-
     pub async fn restart_watcher(&self) -> Result<(), String> {
         self.send(ServiceCommand::DirectoryChanged)
     }
@@ -88,6 +84,7 @@ impl ServiceHandle {
                         day_of_week: log.started_at.naive().format("%A").to_string(),
                         is_empty: log.is_empty(),
                         file_size: log.size,
+                        in_cloud: log.is_in_cloud(),
                         areas,
                         parsely: meta
                             .log(log.file_name())
@@ -98,15 +95,6 @@ impl ServiceHandle {
             files.reverse();
             files
         })
-    }
-
-    pub async fn log_directory_size(&self) -> u64 {
-        let logs = self.shared.logs.read().await;
-        logs.folder.logs().iter().map(|log| log.size).sum()
-    }
-
-    pub async fn log_file_count(&self) -> usize {
-        self.shared.logs.read().await.folder.logs().len()
     }
 
     pub async fn preview_log_cleanup(&self) -> CleanupPlan {

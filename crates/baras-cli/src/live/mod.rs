@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use baras_engine::fight::summary::FinishedFight;
-use baras_engine::log::default_folder;
+use baras_engine::log::{default_folder, newer_folder};
 use baras_engine::{Checkpoint, Live, Log};
 use clap::{Args, ValueEnum};
 use serde::Deserialize;
@@ -136,7 +136,8 @@ pub fn run(args: LiveArgs) -> Result<(), CliError> {
             Live::replay(log, args.speed.unwrap_or(1.0))
         }
         None => {
-            let logs = args.log_dir.or_else(default_folder).ok_or(CliError::NoGameFolder)?;
+            let game_folder = || default_folder().map(|usual| newer_folder(&usual).unwrap_or(usual));
+            let logs = args.log_dir.or_else(game_folder).ok_or(CliError::NoGameFolder)?;
             Live::follow(folder.insert(logs).clone())
         }
     };

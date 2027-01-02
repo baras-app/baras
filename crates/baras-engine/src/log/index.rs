@@ -35,6 +35,8 @@ pub struct LogEntry {
     /// Size and time of a log that could not be read: not tried again before one of them changes
     #[serde(skip)]
     failed: Option<(u64, Option<SystemTime>)>,
+    #[serde(skip)]
+    in_cloud: bool,
 }
 
 impl LogIndex {
@@ -192,12 +194,14 @@ impl LogEntry {
             contents: None,
             modified: None,
             failed: None,
+            in_cloud: false,
         }
     }
 
     fn found(&mut self, file: &Metadata) {
         self.size = file.len();
         self.modified = file.modified().ok();
+        self.in_cloud = is_in_cloud(file);
     }
 
     pub fn file_name(&self) -> &str {
@@ -207,6 +211,11 @@ impl LogEntry {
     /// The game makes a log before it has a line for it
     pub fn is_empty(&self) -> bool {
         self.size == 0
+    }
+
+    /// Only its name and size are on this Mac: reading it downloads it from iCloud
+    pub fn is_in_cloud(&self) -> bool {
+        self.in_cloud
     }
 
     /// Asks the disk for its size. Of a log that cannot be found the last one stays
@@ -242,6 +251,18 @@ impl LogEntry {
             }
         }
     }
+}
+
+#[cfg(target_os = "macos")]
+fn is_in_cloud(file: &Metadata) -> bool {
+    use std::os::macos::fs::MetadataExt;
+    const SF_DATALESS: u32 = 0x4000_0000;
+    file.st_flags() & SF_DATALESS != 0
+}
+
+#[cfg(not(target_os = "macos"))]
+fn is_in_cloud(_: &Metadata) -> bool {
+    false
 }
 
 impl AsRef<Path> for LogEntry {

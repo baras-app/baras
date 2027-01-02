@@ -51,7 +51,7 @@ pub(super) async fn read_one(shared: &SharedState, path: &Path) -> bool {
     };
     let read = tokio::task::spawn_blocking(move || {
         log.look();
-        if log.needs_reading() {
+        if log.needs_reading() && !log.is_in_cloud() {
             read(&mut log);
         }
         log
@@ -96,7 +96,8 @@ impl<'a> Pass<'a> {
     fn read_folder(&mut self) {
         let mut folder = self.shared.logs.blocking_read().folder.clone();
         folder.look_at_all();
-        for log in folder.unread() {
+        // One in iCloud is read once the player opens it, or the whole history would be downloaded
+        for log in folder.unread().filter(|log| !log.is_in_cloud()) {
             let mut log = log.clone();
             let is_read = read(&mut log);
             self.shared.logs.blocking_write().folder.update(log);

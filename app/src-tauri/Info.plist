@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>BARAS reads the combat logs that SWTOR saves in your Documents folder.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>BARAS needs this to use a folder you chose on your Desktop.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>BARAS needs this to use a folder you chose in Downloads.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>BARAS needs this to use a folder you chose on an external disk.</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>BARAS needs this to use a folder you chose on a network disk.</string>
+	<key>NSAppDataUsageDescription</key>
+	<string>BARAS looks for SWTOR combat logs in the folders of the app that runs the game.</string>
+</dict>
+</plist>

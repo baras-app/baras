@@ -1,5 +1,6 @@
 #![allow(non_snake_case)]
 
+use baras_types::FolderProblem;
 use dioxus::prelude::*;
 use std::collections::HashSet;
 use wasm_bindgen::prelude::*;
@@ -98,6 +99,7 @@ pub fn App() -> Element {
     let Session {
         info: session_info,
         watching: is_watching,
+        folder_problem,
         live_tailing: mut is_live_tailing,
         active_file,
         ended: session_ended,
@@ -303,8 +305,6 @@ pub fn App() -> Element {
         }
     });
 
-    let mut files_toast = toast;
-    use_future(move || async move {
     let mut failed_hotkeys_toast = toast;
     use_future(move || async move {
         let failed = api::get_failed_hotkeys().await;
@@ -324,6 +324,8 @@ pub fn App() -> Element {
         );
     });
 
+    let mut files_toast = toast;
+    use_future(move || async move {
         for message in api::get_unreadable_files().await {
             files_toast.show(message, ToastSeverity::Critical);
         }
@@ -357,6 +359,8 @@ pub fn App() -> Element {
     let is_move_mode = move_mode();
     let is_rearrange = rearrange_mode();
     let watching = is_watching();
+    // A missing one is what the hints about combat logging and the log directory are for
+    let is_folder_unreadable = folder_problem().is_some_and(|p| p != FolderProblem::Missing);
     let live_tailing = is_live_tailing();
     let current_file = active_file();
 
@@ -736,6 +740,14 @@ pub fn App() -> Element {
                                 if !live_tailing {
                                     i { class: "fa-solid fa-spinner fa-spin dashboard-status-icon" }
                                     span { class: "text-muted", "Loading file…" }
+                                } else if is_folder_unreadable {
+                                    i { class: "fa-solid fa-triangle-exclamation dashboard-status-icon warning" }
+                                    span { class: "text-muted", "BARAS can't read the " }
+                                    span {
+                                        class: "settings-link",
+                                        onclick: move |_| ui_state.active_tab().set(MainTab::Settings),
+                                        "log folder"
+                                    }
                                 } else if log_files().is_empty() {
                                     i { class: "fa-solid fa-triangle-exclamation dashboard-status-icon" }
                                     span { class: "text-muted", "Ensure " }
@@ -1184,6 +1196,18 @@ pub fn App() -> Element {
                                 i { class: "fa-solid fa-spinner fa-spin" }
                                 " Loading files…"
                             }
+                        } else if is_folder_unreadable && log_files().is_empty() {
+                            div { class: "empty-state",
+                                "BARAS can't read the "
+                                span {
+                                    class: "settings-link",
+                                    onclick: move |_| {
+                                        file_browser_open.set(false);
+                                        ui_state.active_tab().set(MainTab::Settings);
+                                    },
+                                    "log folder"
+                                }
+                            }
                         } else if log_files().is_empty() {
                             div { class: "empty-state",
                                 "Ensure "
@@ -1280,7 +1304,11 @@ pub fn App() -> Element {
                                                     }
                                                 }
                                                 div { class: "file-meta",
-                                                    span { class: "file-char", "{char_name}" }
+                                                    if file.in_cloud && file.character_name.is_none() {
+                                                        span { class: "file-char", title: "Open it to download it and see whose log it is", "In iCloud" }
+                                                    } else {
+                                                        span { class: "file-char", "{char_name}" }
+                                                    }
                                                     span { class: "file-sep", " • " }
                                                     span { class: "file-size", "{size_str}" }
                                                     for (label, tip) in file.link.tags() {

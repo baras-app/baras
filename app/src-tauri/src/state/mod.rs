@@ -16,7 +16,7 @@ use baras_core::log_folder::KnownLogs;
 use baras_engine::log::LogEntry;
 use baras_engine::timers::TimerPreferences;
 use baras_engine::{GameTime, Settings, Talents};
-use baras_types::{AppConfig, OverlayType};
+use baras_types::{AppConfig, FolderProblem, OverlayType};
 
 use crate::service::LiveSession;
 
@@ -88,6 +88,7 @@ pub struct SharedState {
     /// Whether the engine has a fight, for whoever does not want to wait for the session
     pub in_combat: AtomicBool,
     pub watching: AtomicBool,
+    pub folder_problem: Mutex<Option<FolderProblem>>,
     pub is_live_tailing: AtomicBool,
     pub raid_registry: Mutex<RaidSlotRegistry>,
     pub pull_index: Mutex<PullIndex>,
@@ -153,6 +154,7 @@ impl SharedState {
             session: RwLock::new(None),
             in_combat: AtomicBool::new(false),
             watching: AtomicBool::new(false),
+            folder_problem: Mutex::new(None),
             is_live_tailing: AtomicBool::new(true),
             raid_registry: Mutex::new(RaidSlotRegistry::new(raid_slots)),
             pull_index: Mutex::new(PullIndex::default()),

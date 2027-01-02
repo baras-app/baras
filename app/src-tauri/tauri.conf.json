@@ -106,7 +106,7 @@
       }
     },
     "macOS": {
-      "minimumSystemVersion": "10.13",
+      "minimumSystemVersion": "13.1",
       "signingIdentity": "-",
       "dmg": {
         "appPosition": {

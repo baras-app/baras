@@ -1,10 +1,17 @@
-use super::{CombatService, OverlayUpdate, ServiceCommand, cleanup, directory, history, log_reader, process_monitor};
+use super::{
+    CombatService, OverlayUpdate, ServiceCommand, ServiceHandle, SessionEvent, cleanup, directory, history, log_reader,
+    process_monitor,
+};
+use crate::state::{MutexExt, SharedState};
 use baras_core::log_folder::KnownLogs;
 use baras_core::log_folder::watcher::{DirectoryWatcher, diff_listing};
-use baras_engine::log::LogIndex;
+use baras_engine::log::{LogIndex, newer_folder};
+use baras_types::FolderProblem;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
-use tauri::Emitter;
+use std::time::Duration;
+use tauri::{AppHandle, Emitter};
 use tracing::{debug, error, info, warn};
 
 /// Newest, and neither tailed nor pending.
@@ -13,11 +20,75 @@ fn needs_rotation_check(path: &Path, newest: Option<&Path>, active: Option<&Path
 }
 
 /// Listing names is cheap and reads no file, so cloud-only logs stay in the cloud.
-pub(super) const LOG_RESCAN_INTERVAL: std::time::Duration = std::time::Duration::from_secs(30);
+pub(super) const LOG_RESCAN_INTERVAL: Duration = Duration::from_secs(30);
+const FOLDER_RETRY_INTERVAL: Duration = Duration::from_secs(5);
+
+fn problem_of(error: &io::Error) -> FolderProblem {
+    match error.kind() {
+        io::ErrorKind::NotFound => FolderProblem::Missing,
+        io::ErrorKind::PermissionDenied if cfg!(target_os = "macos") => FolderProblem::BlockedByMacos,
+        _ => FolderProblem::Unreadable(error.to_string()),
+    }
+}
+
+/// Whether it is another one than before
+fn set_folder_problem(shared: &SharedState, app: &AppHandle, problem: Option<FolderProblem>) -> bool {
+    let changed = {
+        let mut current = shared.folder_problem.locked();
+        let changed = *current != problem;
+        *current = problem;
+        changed
+    };
+    if changed {
+        let _ = app.emit("session-updated", SessionEvent::WatcherChanged);
+    }
+    changed
+}
+
+/// Tries until the folder can be listed: the game makes it once combat logging is turned on, and macOS reads it only
+/// once the player allows it
+async fn open_folder(service: ServiceHandle, dir: PathBuf, may_switch: bool) {
+    // The places the game is known to use hold Live's logs
+    let is_live = baras_core::paths::environment().is_none();
+    let mut may_switch = may_switch && is_live;
+    loop {
+        let folder = dir.clone();
+        let listing = tokio::task::spawn_blocking(move || {
+            let newer = may_switch.then(|| newer_folder(&folder)).flatten();
+            (newer, LogIndex::newest_in(&folder))
+        });
+        let Ok((newer, listed)) = listing.await else { return };
+        if let Some(newer) = newer {
+            info!(from = %dir.display(), to = %newer.display(), "The newest log is in another of the game's folders, switching");
+            let newer = newer.to_string_lossy().into_owned();
+            // This also starts the watcher again
+            if let Err(e) = service.set_config(|config| config.log_directory = newer).await {
+                warn!(error = %e, "Log folder not saved");
+            }
+            return;
+        }
+        let error = match listed {
+            Ok(index) => {
+                let _ = service.cmd_tx.send(ServiceCommand::FolderListed(dir, index));
+                return;
+            }
+            Err(e) => e,
+        };
+        let problem = problem_of(&error);
+        may_switch = is_live && problem == FolderProblem::Missing;
+        if set_folder_problem(&service.shared, &service.app_handle, Some(problem)) {
+            warn!(directory = %dir.display(), %error, "The log folder can't be read, trying again until it can");
+            // Those of the folder before this one
+            service.shared.logs.write().await.folder = LogIndex::default();
+            let _ = service.app_handle.emit("log-files-changed", ());
+        }
+        tokio::time::sleep(FOLDER_RETRY_INTERVAL).await;
+    }
+}
 
 impl CombatService {
     /// Catches logs the watcher missed: a dropped event, a sync client that renamed a file in, a
-    /// network drive that never notifies. A failed listing changes nothing.
+    /// network drive that never notifies. A failed listing changes nothing but what the player is told.
     pub(super) async fn rescan_log_dir(&mut self) {
         let ready = self.shared.index_ready.load(Ordering::SeqCst);
         if !ready {
@@ -32,10 +103,12 @@ impl CombatService {
             Ok(Ok(listing)) => listing,
             Ok(Err(e)) => {
                 debug!(error = %e, "Log folder rescan skipped: listing failed");
+                set_folder_problem(&self.shared, &self.app_handle, Some(problem_of(&e)));
                 return;
             }
             Err(_) => return,
         };
+        set_folder_problem(&self.shared, &self.app_handle, None);
         let (new, gone) = diff_listing(&self.shared.logs.read().await.folder, &listing, ready);
         // New first, so a log seen under another path form is switched to
         // before anything is dropped
@@ -58,13 +131,16 @@ impl CombatService {
             let _ = handle.await;
         }
 
+        *self.shared.folder_problem.locked() = None;
+        let _ = self.app_handle.emit("session-updated", SessionEvent::WatcherChanged);
+
         self.stop_tailing().await;
         self.shared.index_ready.store(false, Ordering::SeqCst);
 
         self.shared.is_live_tailing.store(true, Ordering::SeqCst);
         self.overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
 
-        self.start_watcher().await;
+        self.start_watcher(false).await;
     }
     pub(super) async fn file_detected(&mut self, path: PathBuf) {
         // Reported again (watcher and rescan both saw it, or a sync client re-announced it): nothing new,
@@ -214,46 +290,50 @@ impl CombatService {
         }
     }
 
-    pub(super) async fn start_watcher(&mut self) {
-        let dir = {
-            let config = self.shared.config.read().await;
-            PathBuf::from(&config.log_directory)
+    /// The first listing is not awaited here: macOS holds it until the player has answered its question
+    pub(super) async fn start_watcher(&mut self, may_switch: bool) {
+        let dir = PathBuf::from(&self.shared.config.read().await.log_directory);
+        // None chosen yet for this game environment
+        if dir.as_os_str().is_empty() {
+            return;
+        }
+        let service = ServiceHandle {
+            cmd_tx: self.cmd_tx.clone(),
+            shared: self.shared.clone(),
+            app_handle: self.app_handle.clone(),
         };
+        self.directory_handle = Some(tokio::spawn(open_folder(service, dir, may_switch)));
+    }
 
-        if !dir.exists() {
-            warn!(directory = %dir.display(), "Log directory does not exist");
-            // The game creates the folder once combat logging is turned on:
-            // start watching as soon as it appears instead of needing a restart
-            let cmd_tx = self.cmd_tx.clone();
-            self.directory_handle = Some(tokio::spawn(async move {
-                while !dir.exists() {
-                    tokio::time::sleep(std::time::Duration::from_secs(5)).await;
-                }
-                let _ = cmd_tx.send(ServiceCommand::DirectoryChanged);
-            }));
+    pub(super) async fn folder_listed(&mut self, dir: PathBuf, index: LogIndex) {
+        // Another one was chosen meanwhile
+        if Path::new(&self.shared.config.read().await.log_directory) != dir {
             return;
         }
-        if !dir.is_dir() {
-            warn!(directory = %dir.display(), "Log directory path is not a directory");
-            return;
+        if let Some(handle) = self.directory_handle.take() {
+            handle.abort();
+        }
+        set_folder_problem(&self.shared, &self.app_handle, None);
+
+        let newest = index.newest().map(|log| log.path.clone());
+        self.shared.logs.write().await.folder = index;
+        let _ = self.app_handle.emit("log-files-changed", ());
+
+        // The player can have opened an old log while macOS waited for an answer
+        if let Some(newest) = newest
+            && self.shared.is_live_tailing.load(Ordering::SeqCst)
+        {
+            self.start_tailing(newest).await;
         }
 
-        match LogIndex::newest_in(&dir) {
-            Ok(index) => {
-                let newest = index.newest().map(|log| log.path.clone());
-                self.shared.logs.write().await.folder = index;
-                let _ = self.app_handle.emit("log-files-changed", ());
-
-                if let Some(newest) = newest {
-                    self.start_tailing(newest).await;
+        if std::mem::take(&mut self.startup_scan_due) && self.shared.config.read().await.auto_scan_history {
+            let shared = self.shared.clone();
+            let app = self.app_handle.clone();
+            tokio::spawn(async move {
+                if let Err(e) = history::run_backfill(shared, app, true, true).await {
+                    warn!(error = %e, "Startup history scan did not start");
                 }
-            }
-            Err(e) => {
-                error!(directory = %dir.display(), error = %e, "Failed to find the newest log");
-                let _ = self
-                    .app_handle
-                    .emit("directory-error", format!("Failed to find the newest log: {e}"));
-            }
+            });
         }
 
         // What is remembered avoids opening thousands of files on every startup
@@ -296,34 +376,26 @@ impl CombatService {
             }
         });
 
-        let mut watcher = match DirectoryWatcher::new(&dir) {
-            Ok(w) => w,
-            Err(e) => {
-                error!(directory = %dir.display(), error = %e, "Failed to create directory watcher");
-                self.shared.watching.store(false, Ordering::SeqCst);
-                return;
-            }
-        };
-
-        let cmd_tx = self.cmd_tx.clone();
-        let shared = self.shared.clone();
-
-        let handle = tokio::spawn(async move {
-            while let Some(event) = watcher.next_event().await {
-                if let Some(cmd) = directory::translate_event(event)
-                    && cmd_tx.send(cmd).is_err()
-                {
-                    break;
+        let watcher = DirectoryWatcher::new(&dir)
+            .inspect_err(|e| error!(directory = %dir.display(), error = %e, "Failed to create directory watcher"));
+        self.directory_handle = watcher.ok().map(|mut watcher| {
+            let cmd_tx = self.cmd_tx.clone();
+            let shared = self.shared.clone();
+            tokio::spawn(async move {
+                while let Some(event) = watcher.next_event().await {
+                    if let Some(cmd) = directory::translate_event(event)
+                        && cmd_tx.send(cmd).is_err()
+                    {
+                        break;
+                    }
                 }
-            }
-            shared.watching.store(false, Ordering::SeqCst);
+                shared.watching.store(false, Ordering::SeqCst);
+            })
         });
-
-        self.directory_handle = Some(handle);
-        self.shared.watching.store(true, Ordering::SeqCst);
-        let _ = self
-            .app_handle
-            .emit("session-updated", super::SessionEvent::WatcherStarted);
+        self.shared
+            .watching
+            .store(self.directory_handle.is_some(), Ordering::SeqCst);
+        let _ = self.app_handle.emit("session-updated", SessionEvent::WatcherChanged);
     }
 }
 
@@ -417,25 +489,6 @@ impl CombatService {
     fn stop_process_monitor(&mut self) {
         if let Some(handle) = self.process_monitor_handle.take() {
             handle.abort();
-        }
-    }
-
-    pub(super) async fn refresh_index(&mut self) {
-        let log_dir = self.shared.config.read().await.log_directory.clone();
-        let is_ready = self.shared.index_ready.load(Ordering::SeqCst);
-        let known = self.shared.logs.read().await.folder.clone();
-        let listed = tokio::task::spawn_blocking(move || {
-            let known = if is_ready { known } else { KnownLogs::load().folder };
-            LogIndex::list(Path::new(&log_dir), known)
-        })
-        .await;
-        match listed {
-            Ok(Ok(index)) => {
-                self.shared.logs.write().await.folder = index;
-                log_reader::spawn(self.shared.clone(), self.app_handle.clone());
-            }
-            Ok(Err(e)) => warn!(error = %e, "Log folder not listed"),
-            Err(_) => {}
         }
     }
 }

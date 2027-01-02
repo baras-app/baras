@@ -67,6 +67,26 @@ async fn check_for_update(app: &AppHandle) -> Result<(), Box<dyn std::error::Err
     Ok(())
 }
 
+/// macOS runs an app off a read-only disk when it was opened from the disk image, or from Downloads without being moved
+#[cfg(target_os = "macos")]
+fn runs_off_read_only_disk() -> bool {
+    use std::os::unix::ffi::OsStrExt;
+    let Some(exe) = std::env::current_exe()
+        .ok()
+        .and_then(|exe| std::ffi::CString::new(exe.as_os_str().as_bytes()).ok())
+    else {
+        return false;
+    };
+    let mut disk = std::mem::MaybeUninit::<libc::statvfs>::uninit();
+    // SAFETY: the path ends in a nul, and `disk` is read only once statvfs has filled it in
+    unsafe { libc::statvfs(exe.as_ptr(), disk.as_mut_ptr()) == 0 && disk.assume_init().f_flag & libc::ST_RDONLY != 0 }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn runs_off_read_only_disk() -> bool {
+    false
+}
+
 #[tauri::command]
 pub async fn install_update(app: AppHandle) -> Result<(), String> {
     let update = app
@@ -86,25 +106,29 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
     let mut downloaded: usize = 0;
     let app_handle = app.clone();
 
-    let result = update
-        .download_and_install(
-            |chunk, total| {
-                downloaded += chunk;
-                if let Some(total) = total {
-                    let progress = (downloaded as f64 / total as f64) * 100.0;
-                    let _ = app_handle.emit("update-progress", progress);
-                }
-            },
-            || {},
-        )
-        .await;
+    let result = if runs_off_read_only_disk() {
+        Err("Move BARAS to the Applications folder and open it from there, then update again".to_string())
+    } else {
+        update
+            .download_and_install(
+                |chunk, total| {
+                    downloaded += chunk;
+                    if let Some(total) = total {
+                        let progress = (downloaded as f64 / total as f64) * 100.0;
+                        let _ = app_handle.emit("update-progress", progress);
+                    }
+                },
+                || {},
+            )
+            .await
+            .map_err(|e| e.to_string())
+    };
 
     match result {
         Ok(()) => {
             app.restart();
         }
-        Err(e) => {
-            let msg = e.to_string();
+        Err(msg) => {
             let _ = app.emit("update-failed", &msg);
             Err(msg)
         }

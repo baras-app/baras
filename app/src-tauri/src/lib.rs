@@ -250,11 +250,17 @@ pub fn run() {
         keep_webkit_off_accessibility_bus()
     };
 
+    #[cfg(target_os = "macos")]
+    let problems = baras_core::mac_folders::bring_over();
     baras_core::log_folder::environment::init(std::env::args().skip(1));
 
     // Guard must outlive app for buffered log flushing
     let _logging_guard = logging::init();
     logging::install_panic_hook();
+    #[cfg(target_os = "macos")]
+    for problem in problems {
+        tracing::warn!("{problem}");
+    }
 
     init_async_runtime();
 
@@ -332,10 +338,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::reset_operation_timer,
         commands::enable_screen_capture,
         commands::get_log_files,
-        commands::refresh_log_index,
         commands::restart_watcher,
-        commands::get_log_directory_size,
-        commands::get_log_file_count,
         commands::refresh_file_sizes,
         commands::set_archive_directory,
         commands::get_game_environments,
@@ -348,14 +351,15 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::get_archive_directory,
         commands::is_onedrive_path,
         commands::get_watching_status,
+        commands::get_folder_problem,
         commands::get_config,
         commands::update_config,
         commands::is_wayland_session,
+        commands::get_failed_hotkeys,
         commands::get_active_file,
         commands::get_session_info,
         commands::get_encounter_history,
         commands::show_fight_on_overlays,
-        commands::get_failed_hotkeys,
         commands::get_pull_history_overview,
         commands::get_boss_pulls,
         commands::get_pvp_matches,

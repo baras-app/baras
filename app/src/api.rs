@@ -3,7 +3,7 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 
 use baras_types::history::OpenOutcome;
-use baras_types::{BuildPicks, ContentBuilds, Discipline, InstanceKind, TalentTree};
+use baras_types::{BuildPicks, ContentBuilds, Discipline, FolderProblem, InstanceKind, TalentTree};
 
 use crate::types::{AppConfig, MirrorAbility, OverlayStatus, OverlayType, SessionInfo};
 use crate::utils::js_set;
@@ -390,8 +390,9 @@ pub async fn restart_watcher() -> Result<(), String> {
     try_invoke("restart_watcher", JsValue::NULL).await.map(|_| ())
 }
 
-pub async fn refresh_log_index() {
-    let _ = invoke("refresh_log_index", JsValue::NULL).await;
+pub async fn get_folder_problem() -> Option<FolderProblem> {
+    let result = invoke("get_folder_problem", JsValue::NULL).await;
+    from_js(result)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -421,16 +422,6 @@ pub async fn select_boss_notes(boss_id: &str) -> Result<(), String> {
 // ─────────────────────────────────────────────────────────────────────────────
 // Log Management Commands
 // ─────────────────────────────────────────────────────────────────────────────
-
-pub async fn get_log_directory_size() -> u64 {
-    let result = invoke("get_log_directory_size", JsValue::NULL).await;
-    from_js(result).unwrap_or(0)
-}
-
-pub async fn get_log_file_count() -> usize {
-    let result = invoke("get_log_file_count", JsValue::NULL).await;
-    from_js(result).unwrap_or(0)
-}
 
 pub async fn get_log_files() -> Option<Vec<crate::types::LogFileInfo>> {
     from_js(invoke("get_log_files", JsValue::NULL).await)

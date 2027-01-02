@@ -10,8 +10,8 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tokio::sync::mpsc;
 
-use baras_types::OverlayType;
 use baras_types::history::OpenOutcome;
+use baras_types::{FolderProblem, OverlayType};
 use tauri::{AppHandle, Emitter};
 
 use crate::service::ServiceCommand;
@@ -32,6 +32,10 @@ impl ServiceHandle {
 
     pub fn is_watching(&self) -> bool {
         self.shared.watching.load(Ordering::SeqCst)
+    }
+
+    pub fn folder_problem(&self) -> Option<FolderProblem> {
+        self.shared.folder_problem.locked().clone()
     }
 
     async fn active_file_path(&self) -> Option<PathBuf> {
