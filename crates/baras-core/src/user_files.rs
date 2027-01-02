@@ -7,9 +7,15 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
-static UNREADABLE: Mutex<BTreeMap<PathBuf, String>> = Mutex::new(BTreeMap::new());
+/// Why a file is left alone
+enum Reason {
+    Unreadable(String),
+    Newer(u32),
+}
 
-fn unreadable_files() -> MutexGuard<'static, BTreeMap<PathBuf, String>> {
+static UNREADABLE: Mutex<BTreeMap<PathBuf, Reason>> = Mutex::new(BTreeMap::new());
+
+fn unreadable_files() -> MutexGuard<'static, BTreeMap<PathBuf, Reason>> {
     UNREADABLE.lock().unwrap_or_else(|p| p.into_inner())
 }
 
@@ -40,7 +46,13 @@ pub(crate) fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T
 
 pub(crate) fn mark_unreadable(path: &Path, reason: String) {
     tracing::error!(path = %shown(path), %reason, "Unreadable file, left as it is");
-    unreadable_files().insert(path.to_path_buf(), reason);
+    unreadable_files().insert(path.to_path_buf(), Reason::Unreadable(reason));
+}
+
+/// Written by a newer BARAS: saving it here would drop what this version does not know
+pub(crate) fn mark_newer(path: &Path, version: u32) {
+    tracing::warn!(path = %shown(path), version, "File of a newer BARAS, left as it is");
+    unreadable_files().insert(path.to_path_buf(), Reason::Newer(version));
 }
 
 pub(crate) fn is_unreadable(path: &Path) -> bool {
@@ -52,18 +64,26 @@ pub(crate) fn is_unreadable(path: &Path) -> bool {
     files.contains_key(path)
 }
 
-fn left_alone(path: &Path) -> String {
-    format!(
-        "{} could not be read, so BARAS leaves it as it is. Fix it and restart BARAS, or delete it to start over",
-        shown(path)
-    )
+fn left_alone(path: &Path, reason: &Reason) -> String {
+    let path = shown(path);
+    match reason {
+        Reason::Unreadable(_) => format!(
+            "{path} could not be read, so BARAS leaves it as it is. Fix it and restart BARAS, or delete it to start over"
+        ),
+        Reason::Newer(_) => format!(
+            "{path} was saved by a newer version of BARAS, so changes to it are not saved. Update BARAS to change it"
+        ),
+    }
 }
 
 /// Before every write of such a file
 pub(crate) fn may_write(path: &Path) -> io::Result<()> {
-    match is_unreadable(path) {
-        true => Err(io::Error::other(left_alone(path))),
-        false => Ok(()),
+    if !is_unreadable(path) {
+        return Ok(());
+    }
+    match unreadable_files().get(path) {
+        Some(reason) => Err(io::Error::other(left_alone(path, reason))),
+        None => Ok(()),
     }
 }
 
@@ -73,7 +93,13 @@ pub fn unreadable() -> Vec<(String, String)> {
     files.retain(|path, _| !is_gone(path));
     files
         .iter()
-        .map(|(path, reason)| (left_alone(path), reason.clone()))
+        .map(|(path, reason)| {
+            let detail = match reason {
+                Reason::Unreadable(why) => why.clone(),
+                Reason::Newer(version) => format!("version {version}"),
+            };
+            (left_alone(path, reason), detail)
+        })
         .collect()
 }
 

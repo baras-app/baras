@@ -5,6 +5,7 @@ mod parsely_credentials;
 mod profile_context;
 mod profile_resolve;
 pub mod profile_store;
+mod upgrade;
 
 pub use app_config::{
     AlertsOverlayConfig, AppConfig, AppConfigExt, BossHealthConfig, ChallengeColumns, ChallengeLayout,
