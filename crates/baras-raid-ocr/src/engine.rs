@@ -104,7 +104,7 @@ async fn ensure_one(path: &Path, kind: &str, urls: &[&str], sha256: &str) -> Res
             .map_err(|e| OcrError::ModelUnavailable(format!("cannot create {parent:?}: {e}")))?;
     }
 
-    tracing::info!("Downloading OCR {kind} model to {path:?}");
+    tracing::info!(model = kind, "Downloading an OCR model");
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(120))
         .build()
@@ -119,7 +119,7 @@ async fn ensure_one(path: &Path, kind: &str, urls: &[&str], sha256: &str) -> Res
                 break;
             }
             Err(e) => {
-                tracing::warn!("OCR {kind} model not available from {url}: {e}");
+                tracing::warn!(model = kind, url, error = %e, "OCR model not downloaded from this address");
                 failures.push(format!("{url}: {e}"));
             }
         }

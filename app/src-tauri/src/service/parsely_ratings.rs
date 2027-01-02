@@ -12,9 +12,9 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Deserializer, Serialize};
 use tracing::{debug, warn};
 
-use baras_engine::Engine;
 use baras_engine::fight::metrics::PlayerMetrics;
 use baras_engine::fight::summary::FinishedFight;
+use baras_engine::{Engine, shown};
 use baras_types::{
     Discipline, DummyParse, DummyPercentiles, EncounterRatings, RatingPercentiles, RatingSource, Role, TtkRating,
 };
@@ -249,7 +249,7 @@ fn write_cache_file(path: &str, table: &RatingTable) {
         .and_then(|json| baras_engine::atomic_write::write_atomic(&file, &json));
     // The table still serves from memory; it is fetched again next launch
     if let Err(e) = written {
-        warn!("Could not cache Parsely ratings at {}: {e}", file.display());
+        warn!(path = %shown(&file), error = %e, "Parsely ratings not cached");
     }
 }
 
@@ -333,11 +333,11 @@ impl RatingsCache {
             Err(e) => {
                 match e {
                     FetchError::Unreachable(e) => {
-                        warn!("Parsely ratings unreachable, pausing requests ({path}): {e}");
+                        warn!(table = path, error = %e, "Parsely ratings unreachable, asking again later");
                         state.unreachable_until = Some(Instant::now() + UNREACHABLE_PAUSE);
                     }
                     FetchError::Rejected(e) => {
-                        warn!("Parsely has no usable ratings for {path}: {e}");
+                        warn!(table = path, error = %e, "Parsely has no usable ratings");
                         state.rejected.insert(path.to_string());
                     }
                 }
@@ -354,7 +354,7 @@ impl RatingsCache {
         self.keep_only(&paths);
         for path in &paths {
             if self.get(path).await.is_none() && self.state.locked().unreachable_until.is_some() {
-                debug!("Parsely ratings prefetch stopped at {path}");
+                debug!(table = path, "Parsely ratings prefetch stopped");
                 break;
             }
         }

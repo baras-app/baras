@@ -4,6 +4,7 @@
 
 use crate::config::ConfigError;
 use crate::user_files;
+use baras_engine::shown;
 use baras_types::AppConfig;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -26,8 +27,9 @@ fn file() -> Option<PathBuf> {
     crate::paths::data_dir().map(|d| d.join(FILE_NAME))
 }
 
-/// Before anything touches BARAS files: `--env <name>`, else the one saved in `config.toml`. Creates its folder.
-pub fn init(args: impl IntoIterator<Item = String>) {
+/// Before anything touches BARAS files, the log too: `--env <name>`, else the one saved in `config.toml`. The error is
+/// of creating its folder
+pub fn init(args: impl IntoIterator<Item = String>) -> Result<(), String> {
     let mut args = args.into_iter();
     let mut flag = None;
     while let Some(arg) = args.next() {
@@ -40,11 +42,9 @@ pub fn init(args: impl IntoIterator<Item = String>) {
     FROM_FLAG.store(flag.is_some(), Ordering::Relaxed);
     let name = flag.or_else(saved_environment);
     crate::paths::set_environment(name);
-    if crate::paths::environment().is_some()
-        && let Some(dir) = crate::paths::data_dir()
-        && let Err(e) = std::fs::create_dir_all(&dir)
-    {
-        eprintln!("Failed to create environment folder {}: {e}", dir.display());
+    match crate::paths::environment().and_then(|_| crate::paths::data_dir()) {
+        Some(dir) => std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", shown(&dir))),
+        None => Ok(()),
     }
 }
 
@@ -76,7 +76,7 @@ fn delete_in(root: &Path, name: &str, active: Option<&str>) -> Result<(), String
     if !dir.is_dir() {
         return Err(format!("No environment named {name}"));
     }
-    std::fs::remove_dir_all(&dir).map_err(|e| format!("Failed to delete {}: {e}", dir.display()))
+    std::fs::remove_dir_all(&dir).map_err(|e| format!("Failed to delete {}: {e}", shown(&dir)))
 }
 
 /// On a non-Live environment, use its own log directory (empty until the user picks one)

@@ -1,3 +1,4 @@
+use crate::shown;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -13,7 +14,7 @@ pub type AreaLoader = dyn Fn(i64) -> Option<AreaDefinitions> + Send + Sync;
 
 #[derive(Debug, thiserror::Error)]
 pub enum DefinitionsError {
-    #[error("no definitions folder at {}", .0.display())]
+    #[error("no definitions folder at {}", shown(.0))]
     NoFolder(PathBuf),
     #[error("could not read {}: {source}", crate::shown(.path))]
     Unreadable {

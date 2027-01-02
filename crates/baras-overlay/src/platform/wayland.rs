@@ -190,14 +190,14 @@ pub(super) fn has_layer_shell() -> bool {
     let connection = match Connection::connect_to_env() {
         Ok(connection) => connection,
         Err(error) => {
-            tracing::warn!(%error, "layer-shell probe could not connect to the compositor");
+            tracing::warn!(%error, "Layer-shell check could not connect to the compositor");
             return false;
         }
     };
     let (globals, _queue) = match wayland_client::globals::registry_queue_init::<WaylandState>(&connection) {
         Ok(registry) => registry,
         Err(error) => {
-            tracing::warn!(%error, "layer-shell probe could not read the compositor's globals");
+            tracing::warn!(%error, "Layer-shell check could not read what the compositor offers");
             return false;
         }
     };
@@ -784,6 +784,12 @@ impl WaylandOverlay {
     }
 }
 
+/// Ends the overlay: `poll_events` passes the answer on
+fn lost_connection(error: &dyn std::fmt::Display) -> bool {
+    tracing::error!(%error, "Connection to the compositor lost, the overlay closes");
+    false
+}
+
 impl OverlayPlatform for WaylandOverlay {
     fn new(config: OverlayConfig) -> Result<Self, PlatformError> {
         let connection = Connection::connect_to_env().map_err(|e| PlatformError::ConnectionFailed(e.to_string()))?;
@@ -1162,8 +1168,8 @@ impl OverlayPlatform for WaylandOverlay {
     }
 
     fn poll_events(&mut self) -> bool {
-        if self.connection.flush().is_err() {
-            return false;
+        if let Err(e) = self.connection.flush() {
+            return lost_connection(&e);
         }
 
         loop {
@@ -1180,7 +1186,7 @@ impl OverlayPlatform for WaylandOverlay {
             match self.event_queue.dispatch_pending(&mut self.state) {
                 Ok(0) => break,
                 Ok(_) => {}
-                Err(_) => return false,
+                Err(e) => return lost_connection(&e),
             }
         }
 

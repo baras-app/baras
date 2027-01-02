@@ -123,7 +123,7 @@ pub(crate) fn write_over(dir: &Path, profile: &OverlayProfile, previous: Option<
         if !ours {
             return Err(io::Error::new(
                 io::ErrorKind::AlreadyExists,
-                format!("{} holds another or unreadable profile", path.display()),
+                format!("{} holds another or unreadable profile", shown(&path)),
             ));
         }
     }

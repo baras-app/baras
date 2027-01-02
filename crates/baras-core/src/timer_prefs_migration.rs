@@ -161,7 +161,7 @@ pub fn migrate_timer_preferences(
     // backups, then preferences, then custom files, then the marker
     let prefs_changed = report.prefs_set > 0;
     if prefs_changed && prefs_path.exists() {
-        let text = fs::read(prefs_path).map_err(|e| format!("{}: {e}", prefs_path.display()))?;
+        let text = fs::read(prefs_path).map_err(|e| format!("{}: {e}", shown(prefs_path)))?;
         backup(prefs_path, &text)?;
     }
     for (path, text, _) in &edits {
@@ -171,12 +171,12 @@ pub fn migrate_timer_preferences(
         prefs.save(prefs_path).map_err(|e| e.to_string())?;
     }
     for (path, _, table) in &edits {
-        let content = toml::to_string(table).map_err(|e| format!("{}: {e}", path.display()))?;
+        let content = toml::to_string(table).map_err(|e| format!("{}: {e}", shown(path)))?;
         baras_engine::atomic_write::write_atomic(path, content.as_bytes())
-            .map_err(|e| format!("Failed to write {}: {e}", path.display()))?;
+            .map_err(|e| format!("Failed to write {}: {e}", shown(path)))?;
     }
     baras_engine::atomic_write::write_atomic(&marker, b"")
-        .map_err(|e| format!("Failed to write {}: {e}", marker.display()))?;
+        .map_err(|e| format!("Failed to write {}: {e}", shown(&marker)))?;
     Ok(report)
 }
 
@@ -193,7 +193,7 @@ fn backup(path: &Path, bytes: &[u8]) -> Result<(), String> {
         return Ok(());
     }
     baras_engine::atomic_write::write_atomic(&backup, bytes)
-        .map_err(|e| format!("Failed to write {}: {e}", backup.display()))
+        .map_err(|e| format!("Failed to write {}: {e}", shown(&backup)))
 }
 
 fn collect_bundled(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -214,9 +214,9 @@ fn split_file(
     bosses: &[baras_types::BossEncounterDefinition],
     history: &TimerHistory,
 ) -> Result<(String, FileSplit), String> {
-    let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    refuse_newer(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-    let mut table: toml::Table = toml::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+    let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", shown(path)))?;
+    refuse_newer(&text).map_err(|e| format!("{}: {e}", shown(path)))?;
+    let mut table: toml::Table = toml::from_str(&text).map_err(|e| format!("{}: {e}", shown(path)))?;
     let mut split = FileSplit::default();
     let Some(toml::Value::Array(entries)) = table.get_mut("boss") else {
         return Ok((text, split));

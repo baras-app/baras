@@ -2,6 +2,7 @@
 //! once a day at most, an image the first time a fight needs it. The user's own maps and a local
 //! checkout of the repository (`BARAS_MAPS_DIR`) are looked up first.
 
+use baras_engine::shown;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
@@ -194,7 +195,7 @@ pub fn stored_bytes() -> u64 {
 pub fn clear() -> Result<(), String> {
     match download_dir() {
         Some(dir) if dir.is_dir() => {
-            std::fs::remove_dir_all(&dir).map_err(|e| format!("Failed to delete {}: {e}", dir.display()))
+            std::fs::remove_dir_all(&dir).map_err(|e| format!("Failed to delete {}: {e}", shown(&dir)))
         }
         _ => Ok(()),
     }
@@ -241,8 +242,7 @@ async fn fetch(path: &str, max_bytes: usize) -> Result<Vec<u8>, String> {
 /// Write through a sibling file, so an interrupted download never leaves a half-written one
 /// behind. Each write gets its own sibling: two pulls of one boss may download an image at once.
 fn store(path: &Path, bytes: &[u8]) -> Result<(), String> {
-    baras_engine::atomic_write::write_atomic(path, bytes)
-        .map_err(|e| format!("Failed to write {}: {e}", path.display()))
+    baras_engine::atomic_write::write_atomic(path, bytes).map_err(|e| format!("Failed to write {}: {e}", shown(path)))
 }
 
 /// A failed refresh is only an error when no index is left to work from.

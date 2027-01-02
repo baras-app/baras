@@ -1,3 +1,4 @@
+use baras_engine::shown;
 use base64::Engine;
 use tauri::{AppHandle, State};
 
@@ -200,7 +201,7 @@ pub async fn get_boss_map_pages(
 pub async fn get_replay_map_image(image: String) -> Result<String, String> {
     let mime = map_store::image_mime(&image)?;
     let path = map_store::find_image(&image).ok_or_else(|| format!("Map image not found: {image}"))?;
-    let bytes = std::fs::read(&path).map_err(|e| format!("Failed to read {}: {e}", path.display()))?;
+    let bytes = std::fs::read(&path).map_err(|e| format!("Failed to read {}: {e}", shown(&path)))?;
     Ok(format!(
         "data:{mime};base64,{}",
         base64::engine::general_purpose::STANDARD.encode(bytes)

@@ -8,6 +8,7 @@ use std::sync::Arc;
 use baras_core::history::{LibraryMeta, PullIndex};
 use baras_core::library::{LibraryMut, LibraryView};
 use baras_engine::facts::AreaCatalog;
+use baras_engine::shown;
 use baras_types::history::{ArchiveReport, CleanupEvent, CleanupPlan, CleanupReport};
 use tauri::{AppHandle, Emitter};
 
@@ -139,7 +140,7 @@ pub async fn apply(
         let compressed = match tokio::task::block_in_place(|| baras_core::library::compress_log(path)) {
             Ok(c) => c,
             Err(e) => {
-                tracing::warn!(path = %path.display(), error = %e, "Failed to archive log");
+                tracing::warn!(path = %shown(path), error = %e, "Failed to archive log");
                 archived.failed.push(path.to_string_lossy().into_owned());
                 continue;
             }

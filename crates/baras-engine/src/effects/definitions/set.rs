@@ -118,7 +118,7 @@ impl DefinitionSet {
                 Ok(config) => {
                     let count = config.effects.len();
                     self.add_definitions(config.effects, false);
-                    tracing::debug!(file = ?path.file_name().unwrap_or_default(), count, "Loaded effect definitions");
+                    tracing::trace!(file = ?path.file_name().unwrap_or_default(), count, "Loaded effect definitions");
                 }
                 Err(e) => problems.push(unreadable(&path, &e)),
             }

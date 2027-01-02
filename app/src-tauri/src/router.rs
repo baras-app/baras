@@ -251,7 +251,7 @@ async fn detect_raid_names(
     // The first press ever downloads the models; without a word about it,
     // the wait reads as a hang and the failure as a broken feature.
     let Some(config_dir) = baras_core::paths::config_dir() else {
-        tracing::warn!("Raid name detection unavailable: no config directory");
+        tracing::warn!("Raid name detection unavailable, there is no config folder");
         let _ = result_tx.send("OCR unavailable: assign names manually".into());
         return;
     };
@@ -261,7 +261,7 @@ async fn detect_raid_names(
         let _ = result_tx.send("Downloading OCR models (first run)...".into());
     }
     if let Err(e) = baras_raid_ocr::engine::ensure_model(&models_dir).await {
-        tracing::warn!("Raid name detection unavailable: {e}");
+        tracing::warn!(error = %e, "Raid name detection unavailable");
         let message = if downloading {
             "Model download failed: check connection and try again"
         } else {
@@ -285,14 +285,13 @@ async fn detect_raid_names(
         .map(|&(_, _, _, w, h)| format!("{w}x{h}"))
         .unwrap_or_else(|| "none".into());
     tracing::info!(
-        target: "baras::raid_detect",
         cpu = baras_raid_ocr::cpu::summary(),
         slots = slot_count,
         candidates = candidate_count,
         capture = %format!("{}x{}", image.width, image.height),
         frame = %frame_size,
         dump = dump_enabled,
-        "starting raid name detection"
+        "Raid name detection started"
     );
 
     let result = tokio::task::spawn_blocking(move || {
@@ -312,12 +311,11 @@ async fn detect_raid_names(
         baras_raid_ocr::release_memory();
 
         tracing::info!(
-            target: "baras::raid_detect",
             read_ms = read.as_secs_f64() * 1000.0,
             match_ms = match_started.elapsed().as_secs_f64() * 1000.0,
             rows = reading.rows.len(),
             candidates = candidate_count,
-            "raid name detection"
+            "Raid names matched"
         );
 
         RaidOcrResult {
@@ -331,7 +329,7 @@ async fn detect_raid_names(
     let result = match result {
         Ok(result) => result,
         Err(e) => {
-            tracing::warn!("Raid name detection panicked: {e}");
+            tracing::error!(error = %e, "Raid name detection failed");
             // Nothing decided, so the previous pulse is stale.
             service_handle.set_ambiguous_slots(Vec::new()).await;
             let _ = result_tx.send("Detection failed: assign names manually".into());
@@ -344,8 +342,8 @@ async fn detect_raid_names(
         assignments,
         decisions,
     } = result;
-    for line in raid_row_lines(&observations, &decisions) {
-        tracing::info!(target: "baras::raid_detect", "{line}");
+    for row in raid_row_lines(&observations, &decisions) {
+        tracing::info!(row, "Raid frame read");
     }
     let mut names = baras_raid_ocr::ocr_only_names(&observations);
     let names_read = names.len();
@@ -382,7 +380,7 @@ async fn detect_raid_names(
         names_read,
         pending,
         candidate_count,
-        "Raid name detection complete"
+        "Raid name detection finished"
     );
 
     let ambiguous_count = ambiguous.len();

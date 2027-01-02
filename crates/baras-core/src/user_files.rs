@@ -55,7 +55,7 @@ pub(crate) fn is_unreadable(path: &Path) -> bool {
 fn left_alone(path: &Path) -> String {
     format!(
         "{} could not be read, so BARAS leaves it as it is. Fix it and restart BARAS, or delete it to start over",
-        path.display()
+        shown(path)
     )
 }
 

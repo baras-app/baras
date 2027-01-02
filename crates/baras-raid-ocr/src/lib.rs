@@ -1,3 +1,5 @@
+#![cfg_attr(not(test), warn(clippy::print_stdout, clippy::print_stderr))]
+
 pub mod analysis;
 pub mod cpu;
 pub mod debug_dump;
@@ -175,7 +177,7 @@ pub fn observe_slots_dumping(image: &CapturedImage, slots: &[SlotRect], mut dump
                     continue;
                 }
                 Err(e) => {
-                    tracing::debug!("Slot {} band {:?} unreadable: {e}", slot_rect.0, band.kind);
+                    tracing::debug!(slot = slot_rect.0, band = ?band.kind, error = %e, "Raid frame text not readable");
                     if let Some(dump) = dump.as_deref_mut() {
                         dump.band(slot_rect.0, band, crop, "", &format!("unreadable: {e}"));
                     }
@@ -387,10 +389,10 @@ fn recognize_all(crops: &[(usize, Band, Option<PreparedCrop>)]) -> Vec<Option<Re
 pub fn detect(image: &CapturedImage, slots: &[SlotRect], candidates: &[PlayerCandidate]) -> Vec<RowAssignment> {
     let mut reading = observe_slots(image, slots);
     tracing::debug!(
-        "Raid detection read {} of {} slots against {} candidates",
-        reading.rows.len(),
-        slots.len(),
-        candidates.len()
+        read = reading.rows.len(),
+        slots = slots.len(),
+        candidates = candidates.len(),
+        "Raid frames read"
     );
     assign_with_health(&mut reading, candidates, None).0
 }
