@@ -252,8 +252,9 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
             if let Some(area_list) = api::get_area_index().await {
                 areas.set(area_list.clone());
 
-                if let Some(ref path) = *selected_area_path.read()
-                    && let Some(area) = area_list.iter().find(|a| &a.file_path == path)
+                let path = selected_area_path.read().clone();
+                if let Some(path) = path
+                    && let Some(area) = area_list.iter().find(|a| a.file_path == path)
                 {
                     selected_area.set(Some(area.clone()));
                     if let Some(boss_list) = api::fetch_area_bosses(&area.file_path).await {
