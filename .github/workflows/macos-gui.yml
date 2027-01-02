@@ -236,6 +236,12 @@ jobs:
           codesign --display --requirements - --verbose=2 /Applications/BARAS.app
           spctl --assess --verbose=4 /Applications/BARAS.app || true
 
+      # These Macs have 3 cores. Below 4, WebKit 27 leaves every web page blank (webkit.org/b/323881). No Mac that
+      # runs macOS 27 has so few
+      - name: Let WebKit draw on 3 cores
+        if: ${{ matrix.os == 'xcode-27' }}
+        run: defaults write -g WebKit2GPUProcessForDOMRendering -bool true
+
       - name: Run BARAS over the stand-in
         timeout-minutes: 20
         run: |
