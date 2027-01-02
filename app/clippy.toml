@@ -1,0 +1,5 @@
+await-holding-invalid-types = [
+  { path = "generational_box::GenerationalRef", reason = "any write to the signal or store panics until the await is over" },
+  { path = "generational_box::GenerationalRefMut", reason = "any read or write of the signal or store panics until the await is over" },
+  { path = "dioxus_signals::WriteLock", reason = "any read or write of the signal or store panics until the await is over" },
+]
