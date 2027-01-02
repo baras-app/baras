@@ -19,6 +19,7 @@ mod operation_timer;
 mod page;
 mod personal;
 mod profile_auto_switch;
+mod profile_map;
 mod profile_sync;
 mod profiles;
 mod pvp_scorecard;
@@ -55,7 +56,7 @@ use notes::NotesTab;
 use operation_timer::OperationTimerTab;
 use personal::PersonalTab;
 pub use profile_sync::{OverlayStatusSignals, ProfileSync};
-use profiles::ProfilesSection;
+pub use profiles::ProfilesSection;
 use pvp_scorecard::PvpScorecardTab;
 use raid::RaidTab;
 use timers::{TimerGroup, TimersTab};
@@ -64,7 +65,6 @@ use widgets::{StyleNav, TabButton};
 #[derive(Clone, Copy, PartialEq)]
 pub enum SettingsSection {
     Overlays,
-    Profiles,
     Contents,
     Behavior,
 }
@@ -206,9 +206,6 @@ pub fn SettingsPanel(
 
     let open_global = move |_| selected_tab.set(ALL_OVERLAYS_KEY.to_string());
     let tab_content = match section() {
-        SettingsSection::Profiles => rsx! {
-        ProfilesSection { profile_guard }
-                },
         SettingsSection::Behavior => rsx! { BehaviorTab {} },
         SettingsSection::Contents => rsx! { ContentsTab { ui_state } },
         SettingsSection::Overlays => {
@@ -264,7 +261,6 @@ pub fn SettingsPanel(
             // edited stay in view
             div { class: "settings-top-tabs",
                 TabButton { label: "Style", icon: "fa-solid fa-palette", active: section() == SettingsSection::Overlays, onclick: move |_| section.set(SettingsSection::Overlays) }
-                TabButton { label: "Profiles", icon: "fa-solid fa-user", active: section() == SettingsSection::Profiles, onclick: move |_| section.set(SettingsSection::Profiles) }
                 TabButton { label: "Contents", icon: "fa-solid fa-file-lines", active: section() == SettingsSection::Contents, onclick: move |_| section.set(SettingsSection::Contents) }
                 TabButton { label: "Behavior", icon: "fa-solid fa-sliders", active: section() == SettingsSection::Behavior, onclick: move |_| section.set(SettingsSection::Behavior) }
             }

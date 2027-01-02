@@ -15,3 +15,14 @@ pub struct OverlayStatus {
     #[serde(default)]
     pub offscreen: Vec<String>,
 }
+
+/// A monitor, in the coordinates overlay positions use
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Screen {
+    pub id: String,
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+    pub is_primary: bool,
+}

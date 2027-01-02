@@ -340,6 +340,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::review_tips,
         commands::set_overlay_fps,
         commands::get_overlay_status,
+        commands::get_screens,
         commands::refresh_overlay_settings,
         commands::reset_overlay_position,
         commands::reset_offscreen_overlays,

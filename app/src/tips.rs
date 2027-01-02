@@ -198,8 +198,8 @@ pub const TIPS: &[Tip] = &[
     overlays(
         "overlay-profiles",
         "**Overlay profiles** save whole layouts, say one for raiding and one for PvP, and can switch on their own by character, instance, group size or role.",
-        Some(SettingsSection::Profiles),
         None,
+        Some("overlay-profiles"),
     ),
     overlays(
         "overlay-fps",

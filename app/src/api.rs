@@ -272,6 +272,11 @@ pub async fn get_overlay_status() -> Option<OverlayStatus> {
     from_js(result)
 }
 
+pub async fn get_screens() -> Vec<baras_types::Screen> {
+    let result = invoke("get_screens", JsValue::NULL).await;
+    from_js(result).unwrap_or_default()
+}
+
 pub async fn list_system_fonts() -> Vec<String> {
     let result = invoke("list_system_fonts", JsValue::NULL).await;
     from_js(result).unwrap_or_default()

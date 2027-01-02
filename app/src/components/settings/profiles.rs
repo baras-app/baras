@@ -1,39 +1,45 @@
 use dioxus::prelude::*;
 
+use super::draft::ProfileSwitchGuard;
 use super::profile_auto_switch::{AutoSwitchEditor, ProfileConditions, summary};
+use super::profile_map::{ProfileMap, ProfileMaps};
+use super::profile_sync::ProfileSync;
 use crate::api;
+use crate::components::modal::ConfirmDialog;
 use crate::components::{ToastSeverity, use_toast};
 use crate::state::use_config;
 use crate::types::MAX_PROFILES;
 
-use super::profile_sync::ProfileSync;
+#[derive(Clone, Copy, PartialEq)]
+enum Asking {
+    Overwrite,
+    Delete,
+}
 
+/// Under the overlay list: a card per profile to switch between them, and the editor of the one opened
 #[component]
-pub fn ProfilesSection(profile_guard: super::draft::ProfileSwitchGuard) -> Element {
+pub fn ProfilesSection(profile_guard: ProfileSwitchGuard) -> Element {
     let sync = use_context::<ProfileSync>();
-    let (mut profile_names, mut active_profile) = (sync.profile_names, sync.active_profile);
-    let mut new_profile_name = use_signal(String::new);
-    let mut profile_status = use_signal(String::new);
-    let mut renaming_profile: Signal<Option<String>> = use_signal(|| None);
-    let mut rename_input = use_signal(String::new);
-    let mut deleting_profile: Signal<Option<String>> = use_signal(|| None);
-    let mut overwriting_profile: Signal<Option<String>> = use_signal(|| None);
+    let mut active_profile = sync.active_profile;
     let mut toast = use_toast();
-
-    let mut profiles: Signal<Vec<ProfileConditions>> = use_signal(Vec::new);
-    let mut editing_conditions: Signal<Option<String>> = use_signal(|| None);
-    // Follows the config; the editor writes here first so quick picks build on each other
     let config = use_config().value;
-    use_effect(move || {
-        profiles.set(
-            config
-                .read()
-                .profiles
-                .iter()
-                .cloned()
-                .map(ProfileConditions::from)
-                .collect(),
-        );
+
+    let conditions = move || {
+        config
+            .read()
+            .profiles
+            .iter()
+            .cloned()
+            .map(ProfileConditions::from)
+            .collect()
+    };
+    // Follows the config; the editor writes here first so quick picks build on each other
+    let mut profiles: Signal<Vec<ProfileConditions>> = use_signal(conditions);
+    use_effect(move || profiles.set(conditions()));
+    let screens = use_resource(api::get_screens);
+    let maps = use_memo(move || {
+        let screens = screens.read();
+        ProfileMaps::new(&config.read().profiles, screens.as_deref().unwrap_or_default())
     });
     let characters = use_resource(|| async move {
         let mut names: Vec<String> = api::get_character_roster()
@@ -45,287 +51,189 @@ pub fn ProfilesSection(profile_guard: super::draft::ProfileSwitchGuard) -> Eleme
         names
     });
 
+    let mut editing = sync.editing;
+    use_drop(move || editing.set(None));
+    let mut asking: Signal<Option<Asking>> = use_signal(|| None);
+    let open = editing().filter(|name| profiles.read().iter().any(|p| p.name == *name));
+    let is_full = profiles.read().len() >= MAX_PROFILES;
+
+    let create = move |_| {
+        let name = (profiles.read().len() + 1..)
+            .map(|n| format!("Profile {n}"))
+            .find(|name| profiles.read().iter().all(|p| !p.name.eq_ignore_ascii_case(name)))
+            .unwrap_or_default();
+        spawn(async move {
+            if let Err(err) = api::save_profile(&name).await {
+                toast.show(format!("Failed to create profile: {err}"), ToastSeverity::Normal);
+            } else {
+                sync.reload_names().await;
+                editing.set(Some(name));
+            }
+        });
+    };
+    let rename = move |(old, new): (String, String)| {
+        spawn(async move {
+            if let Err(err) = api::rename_profile(&old, &new).await {
+                toast.show(format!("Failed to rename: {err}"), ToastSeverity::Normal);
+            } else {
+                editing.set(Some(new));
+                sync.reload_names().await;
+            }
+        });
+    };
+    let overwrite = move |name: String| {
+        spawn(async move {
+            if let Err(err) = api::save_profile(&name).await {
+                toast.show(format!("Failed to save profile: {err}"), ToastSeverity::Normal);
+            } else {
+                toast.show(format!("Saved the current layout to '{name}'"), ToastSeverity::Success);
+                active_profile.set(Some(name));
+            }
+        });
+    };
+    let delete = move |name: String| {
+        spawn(async move {
+            let was_active = active_profile.peek().as_deref() == Some(name.as_str());
+            if let Err(err) = api::delete_profile(&name).await {
+                toast.show(format!("Failed to delete profile: {err}"), ToastSeverity::Normal);
+            } else if was_active {
+                // Deleting the open profile switches to another one
+                sync.reload().await;
+            } else {
+                sync.reload_names().await;
+            }
+        });
+    };
+
     rsx! {
-        div { class: "settings-section",
-            h4 { "Profiles" }
-            div { class: "collapsible-content",
-                div { class: "profile-list",
-                        for name in profile_names().iter() {
-                            {
-                                let profile_name = name.clone();
-                                let is_active = active_profile().as_ref() == Some(&profile_name);
-                                let is_renaming = renaming_profile().as_ref() == Some(&profile_name);
-                                let only_profile = profile_names().len() <= 1;
-                                let editing = editing_conditions().as_ref() == Some(&profile_name);
-                                rsx! {
-                                    div { key: "{profile_name}", class: "profile-entry",
-                                    div {
-                                        class: if is_active { "profile-item active" } else { "profile-item" },
-                                        if is_renaming {
-                                            input {
-                                                class: "profile-rename-input",
-                                                r#type: "text",
-                                                maxlength: "32",
-                                                value: rename_input,
-                                                autofocus: true,
-                                                oninput: move |e| rename_input.set(e.value()),
-                                                onkeydown: {
-                                                    let old_name = profile_name.clone();
-                                                    move |e: KeyboardEvent| {
-                                                        if e.key() == Key::Enter {
-                                                            let new_name = rename_input().trim().to_string();
-                                                            let old = old_name.clone();
-                                                            if new_name.is_empty() || new_name == old {
-                                                                renaming_profile.set(None);
-                                                                return;
-                                                            }
-                                                            spawn(async move {
-                                                                if let Err(err) = api::rename_profile(&old, &new_name).await {
-                                                                    toast.show(format!("Failed to rename: {}", err), ToastSeverity::Normal);
-                                                                } else {
-                                                                    profile_names.set(api::get_profile_names().await);
-                                                                    active_profile.set(api::get_active_profile().await);
-                                                                    profile_status.set(format!("Renamed '{}' to '{}'", old, new_name));
-                                                                }
-                                                                renaming_profile.set(None);
-                                                            });
-                                                        } else if e.key() == Key::Escape {
-                                                            renaming_profile.set(None);
-                                                        }
-                                                    }
-                                                },
-                                            }
-                                        } else {
-                                            {
-                                                let info = profiles.read().iter().find(|p| p.name == profile_name).cloned();
-                                                let rule_summary = info.as_ref().map(|p| summary(&p.rule)).unwrap_or_default();
-                                                let is_default = info.as_ref().is_some_and(|p| p.is_default);
-                                                rsx! {
-                                                    div { class: "profile-label",
-                                                        div {
-                                                            span { class: "profile-name", "{profile_name}" }
-                                                            if is_default {
-                                                                span { class: "tag", title: "Loads when no profile's conditions match", "Default" }
-                                                            }
-                                                        }
-                                                        if !rule_summary.is_empty() {
-                                                            span { class: "profile-conditions", "Switches in: {rule_summary}" }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        div { class: "profile-actions",
-                                            button {
-                                                class: "btn btn-small",
-                                                title: "When this profile loads by itself: character, instance, group size, role",
-                                                onclick: {
-                                                    let pname = profile_name.clone();
-                                                    move |_| {
-                                                        let open = editing_conditions().as_ref() == Some(&pname);
-                                                        editing_conditions.set((!open).then(|| pname.clone()));
-                                                    }
-                                                },
-                                                i { class: if editing { "fa-solid fa-chevron-up" } else { "fa-solid fa-chevron-down" } }
-                                                " Auto-switch"
-                                            }
-                                            button {
-                                                class: "btn btn-small btn-load",
-                                                disabled: is_active,
-                                                onclick: {
-                                                    let pname = profile_name.clone();
-                                                    move |_| {
-                                                        let pname = pname.clone();
-                                                        profile_guard.confirm(move |_| { let pname = pname.clone(); spawn(async move {
-                                                            if let Err(err) = api::load_profile(&pname).await {
-                                                                toast.show(format!("Failed to load profile: {}", err), ToastSeverity::Normal);
-                                                            } else {
-                                                                profile_status.set(format!("Loaded '{}'", pname));
-                                                                sync.reload().await;
-                                                            }
-                                                        }); });
-                                                    }
-                                                },
-                                                if is_active { "Active" } else { "Load" }
-                                            }
-                                            // Overwriting a profile that isn't the open one is confirmed inline
-                                            {
-                                                let confirming = overwriting_profile().as_ref() == Some(&profile_name);
-                                                rsx! {
-                                                    if confirming { "Overwrite?" }
-                                                    button {
-                                                        class: "btn btn-small btn-update",
-                                                        title: "Save the current overlays, positions and styles into this profile",
-                                                        onclick: {
-                                                            let pname = profile_name.clone();
-                                                            move |_| {
-                                                                let pname = pname.clone();
-                                                                if !is_active && !confirming {
-                                                                    overwriting_profile.set(Some(pname));
-                                                                    return;
-                                                                }
-                                                                overwriting_profile.set(None);
-                                                                spawn(async move {
-                                                                    if let Err(err) = api::save_profile(&pname).await {
-                                                                        toast.show(format!("Failed to save profile: {}", err), ToastSeverity::Normal);
-                                                                    } else {
-                                                                        active_profile.set(Some(pname.clone()));
-                                                                        profile_status.set(format!("Saved '{}'", pname));
-                                                                    }
-                                                                });
-                                                            }
-                                                        },
-                                                        if confirming {
-                                                            "Yes"
-                                                        } else {
-                                                            i { class: "fa-solid fa-floppy-disk" }
-                                                            " Save to Profile"
-                                                        }
-                                                    }
-                                                    if confirming {
-                                                        button {
-                                                            class: "btn btn-small",
-                                                            onclick: move |_| overwriting_profile.set(None),
-                                                            "No"
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                            button {
-                                                class: "btn btn-small btn-rename",
-                                                title: "Rename profile",
-                                                onclick: {
-                                                    let pname = profile_name.clone();
-                                                    move |_| {
-                                                        rename_input.set(pname.clone());
-                                                        renaming_profile.set(Some(pname.clone()));
-                                                    }
-                                                },
-                                                i { class: "fa-solid fa-pen" }
-                                            }
-                                            if deleting_profile().as_ref() == Some(&profile_name) {
-                                                "Delete?"
-                                                button {
-                                                    class: "btn btn-small btn-delete",
-                                                    onclick: {
-                                                        let pname = profile_name.clone();
-                                                        move |_| {
-                                                            let pname = pname.clone();
-                                                            deleting_profile.set(None);
-                                                            spawn(async move {
-                                                                if let Err(err) = api::delete_profile(&pname).await {
-                                                                    toast.show(format!("Failed to delete profile: {}", err), ToastSeverity::Normal);
-                                                                } else {
-                                                                    profile_status.set(format!("Deleted '{}'", pname));
-                                                                    // Deleting the open profile switches to another one
-                                                                    sync.reload().await;
-                                                                }
-                                                            });
-                                                        }
-                                                    },
-                                                    "Yes"
-                                                }
-                                                button {
-                                                    class: "btn btn-small",
-                                                    onclick: move |_| deleting_profile.set(None),
-                                                    "No"
-                                                }
-                                            } else {
-                                                button {
-                                                    class: "btn btn-small btn-delete",
-                                                    title: if only_profile { "The last profile can't be deleted" } else { "Delete profile" },
-                                                    disabled: only_profile,
-                                                    onclick: {
-                                                        let pname = profile_name.clone();
-                                                        move |_| deleting_profile.set(Some(pname.clone()))
-                                                    },
-                                                    i { class: "fa-solid fa-trash" }
-                                                }
-                                            }
-                                        }
+        section { class: "profiles-section", aria_label: "Overlay profiles", "data-tip": "overlay-profiles",
+            if let Some(name) = open.clone() {
+                div { key: "{name}", class: "profile-editor",
+                    div { class: "profile-editor-head",
+                        input {
+                            r#type: "text",
+                            class: "input profile-name-input",
+                            aria_label: "Profile name",
+                            maxlength: "32",
+                            value: "{name}",
+                            onchange: {
+                                let old = name.clone();
+                                move |e: Event<FormData>| {
+                                    let new = e.value().trim().to_string();
+                                    if !new.is_empty() && new != old {
+                                        rename((old.clone(), new));
                                     }
-                                    if editing {
-                                        AutoSwitchEditor {
-                                            name: profile_name.clone(),
-                                            profiles,
-                                            characters: characters().unwrap_or_default(),
+                                }
+                            },
+                        }
+                        if active_profile().as_ref() != Some(&name) {
+                            button {
+                                class: "btn btn-sm",
+                                title: "Save the current overlays, positions and styles into this profile",
+                                onclick: move |_| asking.set(Some(Asking::Overwrite)),
+                                i { class: "fa-solid fa-floppy-disk" }
+                                " Copy Current Layout Here"
+                            }
+                        }
+                        button {
+                            class: "btn btn-sm btn-danger",
+                            title: if profiles.read().len() <= 1 { "The last profile can't be deleted" } else { "Delete profile" },
+                            disabled: profiles.read().len() <= 1,
+                            onclick: move |_| asking.set(Some(Asking::Delete)),
+                            i { class: "fa-solid fa-trash" }
+                            " Delete"
+                        }
+                        button {
+                            class: "btn btn-sm btn-ghost profile-editor-close",
+                            title: "Close (Esc)",
+                            "data-esc-close": true,
+                            onclick: move |_| editing.set(None),
+                            i { class: "fa-solid fa-xmark" }
+                        }
+                    }
+                    AutoSwitchEditor {
+                        name: name.clone(),
+                        profiles,
+                        characters: characters().unwrap_or_default(),
+                    }
+                }
+            }
+            div { class: "profile-cards",
+                for profile in profiles() {
+                    {
+                        let name = profile.name.clone();
+                        let is_active = active_profile().as_ref() == Some(&name);
+                        let is_open = open.as_ref() == Some(&name);
+                        let when = match summary(&profile.rule) {
+                            rule if !rule.is_empty() => rule,
+                            _ if profile.is_default => "Default".to_string(),
+                            _ => "No auto switch".to_string(),
+                        };
+                        let (pick, edit) = (name.clone(), name.clone());
+                        rsx! {
+                            div { key: "{name}", class: if is_active { "profile-card active" } else { "profile-card" },
+                                button {
+                                    class: "profile-card-pick",
+                                    aria_pressed: is_active,
+                                    title: if is_active { "In use" } else { "Switch to this profile" },
+                                    onclick: move |_| {
+                                        if !is_active {
+                                            sync.switch_to(pick.clone(), profile_guard, toast);
+                                        } else if editing.peek().is_some() {
+                                            editing.set(Some(pick.clone()));
                                         }
-                                    }
-                                    }
+                                    },
+                                    ProfileMap { maps, name: name.clone() }
+                                    span { class: "profile-card-name", "{name}" }
+                                    span { class: "profile-card-when", title: "{when}", "{when}" }
+                                }
+                                button {
+                                    class: if is_open { "profile-card-edit active" } else { "profile-card-edit" },
+                                    title: "Edit this profile",
+                                    aria_expanded: is_open,
+                                    onclick: move |_| editing.set((!is_open).then(|| edit.clone())),
+                                    i { class: "fa-solid fa-pen" }
                                 }
                             }
                         }
                     }
-
-                {
-                    let names = profile_names();
-                    let suggested_name = {
-                        let mut n = names.len() + 1;
-                        loop {
-                            let candidate = format!("Profile {n}");
-                            if !names.iter().any(|existing| existing == &candidate) {
-                                break candidate;
-                            }
-                            n += 1;
+                }
+                div { class: "profile-card",
+                    button {
+                        class: "profile-card-pick profile-card-new",
+                        disabled: is_full,
+                        title: if is_full { "{MAX_PROFILES} profiles is the most you can have" } else { "Copy current settings to a new profile" },
+                        onclick: create,
+                        ProfileMap { maps, name: "",
+                            i { class: "fa-solid fa-plus" }
                         }
-                    };
-                    rsx! {
-                        div { class: "profile-create",
-                            input {
-                                r#type: "text",
-                                class: "profile-name-input",
-                                placeholder: "Name for a copy of the current layout…",
-                                maxlength: "32",
-                                value: new_profile_name,
-                                oninput: move |e| new_profile_name.set(e.value()),
-                                onfocus: {
-                                    let suggested = suggested_name.clone();
-                                    move |_| {
-                                        if new_profile_name().is_empty() {
-                                            new_profile_name.set(suggested.clone());
-                                        }
-                                    }
-                                },
-                            }
-                            button {
-                                class: "btn btn-small btn-save",
-                                disabled: new_profile_name().trim().is_empty() || profile_names().len() >= MAX_PROFILES,
-                                onclick: move |_| {
-                                    let name = new_profile_name().trim().to_string();
-                                    if name.is_empty() { return; }
-                                    spawn(async move {
-                                        if let Err(err) = api::save_profile(&name).await {
-                                            toast.show(format!("Failed to create profile: {}", err), ToastSeverity::Normal);
-                                        } else {
-                                            profile_names.set(api::get_profile_names().await);
-                                            active_profile.set(Some(name.clone()));
-                                            new_profile_name.set(String::new());
-                                            profile_status.set(format!("Created '{}' from the current layout", name));
-                                        }
-                                    });
-                                },
-                                title: "Save the overlays, positions and styles you have now as a new profile",
-                                "+ Save as New"
-                            }
-                        }
+                        span { class: "profile-card-name", "New Profile" }
                     }
                 }
-
-                ul { class: "profile-rules",
-                    li { strong { "Priority: " } "Character > Instance > Group size > Role" }
-                    li { strong { "Group size: " } "instanced content only" }
-                    li { strong { "Ties: " } "the profile higher in the list wins" }
-                    li { strong { "No match: " } "the default profile loads" }
-                    li { strong { "Save as new: " } "copies the active profile" }
-                }
-
-                if profile_names().len() >= MAX_PROFILES {
-                    p { class: "hint hint-warning compact", "Maximum {MAX_PROFILES} profiles" }
-                }
-                if !profile_status().is_empty() {
-                    p { class: "profile-status", "{profile_status}" }
-                }
-
+            }
+        }
+        if let (Some(name), Some(ask)) = (open, asking()) {
+            ConfirmDialog {
+                question: match ask {
+                    Asking::Overwrite => format!("Replace the layout of '{name}'?"),
+                    Asking::Delete => format!("Delete '{name}'?"),
+                },
+                consequence: match ask {
+                    Asking::Overwrite => "Its overlays, positions and styles are replaced with the ones you have now.",
+                    Asking::Delete => "Its overlays, positions and styles are gone for good.",
+                },
+                confirm_label: match ask {
+                    Asking::Overwrite => "Replace",
+                    Asking::Delete => "Delete",
+                },
+                on_confirm: move |_| {
+                    asking.set(None);
+                    match ask {
+                        Asking::Overwrite => overwrite(name.clone()),
+                        Asking::Delete => delete(name.clone()),
+                    }
+                },
+                on_cancel: move |_| asking.set(None),
             }
         }
     }

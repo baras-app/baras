@@ -2,7 +2,9 @@ use std::collections::HashSet;
 
 use dioxus::prelude::*;
 
+use super::draft::ProfileSwitchGuard;
 use crate::api;
+use crate::components::{ToastManager, ToastSeverity};
 use crate::types::{OverlaySettings, OverlayStatus};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -38,16 +40,46 @@ impl OverlayStatusSignals {
     }
 }
 
-/// Provided by the app so the header, Profiles page and auto-switch listener reload the same state
+/// Provided by the app so the header, the profiles section and the auto-switch listener reload the same state
 #[derive(Clone, Copy, PartialEq)]
 pub struct ProfileSync {
     pub settings: Signal<OverlaySettings>,
     pub profile_names: Signal<Vec<String>>,
     pub active_profile: Signal<Option<String>>,
+    /// The profile open in the editor
+    pub editing: Signal<Option<String>>,
     pub status: OverlayStatusSignals,
 }
 
 impl ProfileSync {
+    /// Asks first when unsaved style edits would be lost. An open editor moves along to the new profile
+    pub fn switch_to(self, name: String, guard: ProfileSwitchGuard, mut toast: ToastManager) {
+        let mut active_profile = self.active_profile;
+        let mut editing = self.editing;
+        guard.confirm(move |_| {
+            let name = name.clone();
+            let previous = active_profile();
+            active_profile.set(Some(name.clone()));
+            if editing.peek().is_some() {
+                editing.set(Some(name.clone()));
+            }
+            spawn(async move {
+                if let Err(err) = api::load_profile(&name).await {
+                    active_profile.set(previous);
+                    toast.show(format!("Failed to load profile: {err}"), ToastSeverity::Normal);
+                } else {
+                    self.reload().await;
+                }
+            });
+        });
+    }
+
+    /// For edits that leave the open layout alone: unsaved style edits stay
+    pub async fn reload_names(mut self) {
+        self.profile_names.set(api::get_profile_names().await);
+        self.active_profile.set(api::get_active_profile().await);
+    }
+
     /// The settings panel's draft follows `settings`
     pub async fn reload(mut self) {
         let names = api::get_profile_names().await;

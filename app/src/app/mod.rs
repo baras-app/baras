@@ -14,9 +14,9 @@ use crate::components::toggle_switch::ToggleSwitch;
 use crate::components::{
     AlacrityPill, BossNotesMenu, CharactersPanel, ContributorsModal, DataExplorerPanel, EffectEditorPanel,
     EncounterEditorPanel, FileOpenBanner, HistoryPanel, NavMenu, OpTimerControl, OverlayStatusSignals, OverlayToggle,
-    ParselyUploadModal, ProfileSync, SessionStatusChip, SettingsPanel, SettingsSection, TipCard, ToastFrame,
-    ToastSeverity, use_file_opener_provider, use_parsely_upload, use_parsely_upload_provider, use_profile_switch_guard,
-    use_toast_provider,
+    ParselyUploadModal, ProfileSync, ProfilesSection, SessionStatusChip, SettingsPanel, SettingsSection, TipCard,
+    ToastFrame, ToastSeverity, use_file_opener_provider, use_parsely_upload, use_parsely_upload_provider,
+    use_profile_switch_guard, use_toast_provider,
 };
 use crate::types::{AreaVisitInfo, MainTab, OverlaySettings, OverlayStepPatch, OverlayType, UiSessionState};
 
@@ -201,6 +201,7 @@ pub fn App() -> Element {
         settings: overlay_settings,
         profile_names,
         active_profile,
+        editing: Signal::new(None),
         status: overlay_status,
     });
 
@@ -704,20 +705,7 @@ pub fn App() -> Element {
                                     onchange: move |e| {
                                         let selected = e.value();
                                         if selected.is_empty() { return; }
-                                        profile_guard.confirm(move |_| {
-                                        let selected = selected.clone();
-                                        let previous = active_profile();
-                                        active_profile.set(Some(selected.clone()));
-                                        let mut toast = toast;
-                                        spawn(async move {
-                                            if let Err(err) = api::load_profile(&selected).await {
-                                                active_profile.set(previous);
-                                                toast.show(format!("Failed to load profile: {}", err), ToastSeverity::Normal);
-                                            } else {
-                                                profile_sync.reload().await;
-                                            }
-                                        });
-                                        });
+                                        profile_sync.switch_to(selected, profile_guard, toast);
                                     },
                                     for name in profile_names().iter() {
                                         option {
@@ -1123,6 +1111,11 @@ pub fn App() -> Element {
                         }
                     }
                 }
+            }
+
+            // A new install sees the recommended setup first
+            if active_tab() == MainTab::Overlays && (any_enabled || profile_names.read().len() > 1) {
+                ProfilesSection { profile_guard }
             }
 
             if kept(MainTab::Overlays) {

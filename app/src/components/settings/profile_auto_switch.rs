@@ -46,18 +46,24 @@ fn values<T: Copy>(table: &[(T, &str)], picked: &[String]) -> Vec<T> {
         .collect()
 }
 
+/// "Operations, 8 or 16 players, Healer"
 pub fn summary(rule: &ProfileMatch) -> String {
-    [
-        rule.characters.clone(),
-        labels(&instances(), &rule.instances),
-        labels(&GROUP_SIZES, &rule.group_sizes),
-        labels(&ROLES, &rule.roles),
-    ]
-    .into_iter()
-    .filter(|set| !set.is_empty())
-    .map(|set| set.join(" or "))
-    .collect::<Vec<_>>()
-    .join(" · ")
+    let sizes: Vec<String> = GROUP_SIZES
+        .iter()
+        .filter(|(n, _)| rule.group_sizes.contains(n))
+        .map(|(n, _)| n.to_string())
+        .collect();
+    let mut parts = vec![
+        rule.characters.join(" or "),
+        labels(&instances(), &rule.instances).join(" or "),
+        sizes.join(" or "),
+        labels(&ROLES, &rule.roles).join(" or "),
+    ];
+    if !sizes.is_empty() {
+        parts[2].push_str(" players");
+    }
+    parts.retain(|part| !part.is_empty());
+    parts.join(", ")
 }
 
 #[component]
@@ -172,24 +178,32 @@ pub fn AutoSwitchEditor(
             for other in ties {
                 p { class: "hint hint-warning compact", "Can tie with '{other}'" }
             }
-            label { class: "settings-check",
+            label { class: "settings-check", title: if profile.is_default { "To change it, make another profile the default" } else { "Loads when no other profile matches" },
                 input {
-                    r#type: "radio",
+                    r#type: "checkbox",
                     checked: profile.is_default,
                     disabled: profile.is_default,
                     onchange: {
                         let name = name.clone();
                         move |_| {
                             let name = name.clone();
+                            let before = profiles.peek().clone();
+                            for p in profiles.write().iter_mut() {
+                                p.is_default = p.name == name;
+                            }
                             spawn(async move {
                                 if let Err(err) = api::set_default_profile(&name).await {
+                                    profiles.set(before);
                                     toast.show(format!("Failed to set default: {err}"), ToastSeverity::Normal);
                                 }
                             });
                         }
                     },
                 }
-                "Default When Nothing Matches"
+                "Use as Default"
+            }
+            p { class: "hint compact",
+                "If several profiles match, the most specific one loads: character, then instance, group size and role. On a tie, the one listed first. Group size only counts in operations and flashpoints."
             }
         }
     }

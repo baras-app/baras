@@ -1,4 +1,4 @@
-use baras_types::{OverlaySettings, OverlayStatus};
+use baras_types::{OverlaySettings, OverlayStatus, Screen};
 use std::sync::atomic::Ordering;
 use tauri::State;
 
@@ -108,6 +108,22 @@ pub async fn get_overlay_status(
         raid_auto_hidden: service.shared.auto_hide.is_hidden(OverlayType::Raid),
         offscreen,
     })
+}
+
+#[tauri::command]
+pub async fn get_screens() -> Result<Vec<Screen>, String> {
+    let monitors = baras_overlay::get_all_monitors();
+    Ok(monitors
+        .into_iter()
+        .map(|m| Screen {
+            id: m.id,
+            x: m.x,
+            y: m.y,
+            width: m.width,
+            height: m.height,
+            is_primary: m.is_primary,
+        })
+        .collect())
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
