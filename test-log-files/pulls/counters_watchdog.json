@@ -1,0 +1,589 @@
+[
+  {
+    "alerts": [
+      {
+        "at_secs": 209.507,
+        "id": "watchdog_burn_soon",
+        "text": "Burn Soon"
+      }
+    ],
+    "changes": [
+      {
+        "at_secs": 1.127,
+        "id": "wd_main",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 12.476,
+        "id": "watchdog_colors_going_out",
+        "kind": "counter",
+        "value": 1
+      },
+      {
+        "at_secs": 62.701,
+        "id": "wd_deguass_counter",
+        "kind": "counter",
+        "value": 1
+      },
+      {
+        "at_secs": 74.1,
+        "id": "wd_stalker",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 107.463,
+        "id": "wd_main",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 107.463,
+        "id": "watchdog_colors_going_out",
+        "kind": "counter",
+        "value": 2
+      },
+      {
+        "at_secs": 118.861,
+        "id": "wd_beams",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 118.861,
+        "id": "wd_beam_counter",
+        "kind": "counter",
+        "value": 1
+      },
+      {
+        "at_secs": 133.779,
+        "id": "wd_beam_counter",
+        "kind": "counter",
+        "value": 2
+      },
+      {
+        "at_secs": 148.255,
+        "id": "wd_beam_counter",
+        "kind": "counter",
+        "value": 3
+      },
+      {
+        "at_secs": 162.684,
+        "id": "wd_beam_counter",
+        "kind": "counter",
+        "value": 4
+      },
+      {
+        "at_secs": 172.085,
+        "id": "wd_main",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 172.085,
+        "id": "wd_beam_counter",
+        "kind": "counter",
+        "value": 0
+      },
+      {
+        "at_secs": 172.085,
+        "id": "wd_deguass_counter",
+        "kind": "counter",
+        "value": 2
+      },
+      {
+        "at_secs": 179.758,
+        "id": "watchdog_colors_going_out",
+        "kind": "counter",
+        "value": 3
+      },
+      {
+        "at_secs": 191.211,
+        "id": "wd_beams",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 191.211,
+        "id": "wd_beam_counter",
+        "kind": "counter",
+        "value": 1
+      },
+      {
+        "at_secs": 206.12,
+        "id": "wd_beam_counter",
+        "kind": "counter",
+        "value": 2
+      },
+      {
+        "at_secs": 216.478,
+        "id": "wd_burn",
+        "kind": "phase"
+      }
+    ],
+    "cues": [
+      {
+        "at_secs": 7.5,
+        "id": "watchdog_missiles_cs"
+      },
+      {
+        "at_secs": 15.0,
+        "id": "watchdog_bombs_1st"
+      },
+      {
+        "at_secs": 19.804,
+        "id": "watchdog_missiles"
+      },
+      {
+        "at_secs": 28.0,
+        "id": "watchdog_wd_protocol_cs"
+      },
+      {
+        "at_secs": 32.796,
+        "id": "watchdog_missiles"
+      },
+      {
+        "at_secs": 40.453,
+        "id": "watchdog_wd_protocol_swap"
+      },
+      {
+        "at_secs": 45.631,
+        "id": "watchdog_missiles"
+      },
+      {
+        "at_secs": 52.453,
+        "id": "watchdog_wd_protocol_end"
+      },
+      {
+        "at_secs": 63.0,
+        "id": "watchdog_degauss_1st"
+      },
+      {
+        "at_secs": 70.0,
+        "id": "watchdog_stalker_protocol_cs"
+      },
+      {
+        "at_secs": 74.201,
+        "id": "watchdog_missiles_degauss"
+      },
+      {
+        "at_secs": 89.084,
+        "id": "watchdog_invert"
+      },
+      {
+        "at_secs": 104.084,
+        "id": "watchdog_stalker_ending"
+      },
+      {
+        "at_secs": 109.084,
+        "id": "watchdog_bombs_2nd"
+      },
+      {
+        "at_secs": 118.963,
+        "id": "watchdog_1st_beam"
+      },
+      {
+        "at_secs": 132.861,
+        "id": "watchdog_missiles_pb"
+      },
+      {
+        "at_secs": 147.779,
+        "id": "watchdog_missiles_pb"
+      },
+      {
+        "at_secs": 162.255,
+        "id": "watchdog_missiles_pb"
+      },
+      {
+        "at_secs": 171.684,
+        "id": "watchdog_degauss"
+      },
+      {
+        "at_secs": 181.684,
+        "id": "watchdog_bombs_3rd"
+      },
+      {
+        "at_secs": 191.258,
+        "id": "watchdog_1st_beam"
+      },
+      {
+        "at_secs": 205.211,
+        "id": "watchdog_missiles_pb"
+      },
+      {
+        "at_secs": 209.507,
+        "id": "watchdog_burn_soon"
+      },
+      {
+        "at_secs": 225.978,
+        "id": "watchdog_missiles_burn_1st"
+      }
+    ],
+    "duration_secs": 241.59,
+    "fight_id": 0,
+    "name": "Watchdog - 1",
+    "rules_version": 1,
+    "schema_version": 1,
+    "start": "2026-01-26T23:23:53",
+    "timers": [
+      {
+        "dynamic": false,
+        "end_secs": 15.0,
+        "ended": "expired",
+        "id": "watchdog_bombs_1st",
+        "moves": [],
+        "name": "Color Bombs",
+        "show_at_secs": 0.0,
+        "start_secs": 0.0,
+        "stop_secs": 15.0
+      },
+      {
+        "dynamic": false,
+        "end_secs": 63.0,
+        "ended": "expired",
+        "id": "watchdog_degauss_1st",
+        "moves": [],
+        "name": "Degauss",
+        "show_at_secs": 0.0,
+        "start_secs": 0.0,
+        "stop_secs": 63.0
+      },
+      {
+        "dynamic": false,
+        "end_secs": 7.5,
+        "ended": "expired",
+        "id": "watchdog_missiles_cs",
+        "moves": [],
+        "name": "Missiles",
+        "show_at_secs": 0.0,
+        "start_secs": 0.0,
+        "stop_secs": 7.5
+      },
+      {
+        "dynamic": false,
+        "end_secs": 70.0,
+        "ended": "expired",
+        "id": "watchdog_stalker_protocol_cs",
+        "moves": [],
+        "name": "Stalker Protocol",
+        "show_at_secs": 15.0,
+        "start_secs": 0.0,
+        "stop_secs": 70.0
+      },
+      {
+        "dynamic": false,
+        "end_secs": 28.0,
+        "ended": "expired",
+        "id": "watchdog_wd_protocol_cs",
+        "moves": [],
+        "name": "Watchdog Protocol",
+        "show_at_secs": 0.0,
+        "start_secs": 0.0,
+        "stop_secs": 28.0
+      },
+      {
+        "dynamic": false,
+        "end_secs": 19.804,
+        "ended": "expired",
+        "id": "watchdog_missiles",
+        "moves": [],
+        "name": "Missiles",
+        "show_at_secs": 0.0,
+        "start_secs": 7.304,
+        "stop_secs": 19.804
+      },
+      {
+        "dynamic": false,
+        "end_secs": 32.796,
+        "ended": "expired",
+        "id": "watchdog_missiles",
+        "moves": [],
+        "name": "Missiles",
+        "show_at_secs": 0.0,
+        "start_secs": 20.296,
+        "stop_secs": 32.796
+      },
+      {
+        "dynamic": false,
+        "end_secs": 40.453,
+        "ended": "expired",
+        "id": "watchdog_wd_protocol_swap",
+        "moves": [],
+        "name": "Protocol Swap",
+        "show_at_secs": 0.0,
+        "start_secs": 25.453,
+        "stop_secs": 40.453
+      },
+      {
+        "dynamic": false,
+        "end_secs": 45.631,
+        "ended": "expired",
+        "id": "watchdog_missiles",
+        "moves": [],
+        "name": "Missiles",
+        "show_at_secs": 0.0,
+        "start_secs": 33.131,
+        "stop_secs": 45.631
+      },
+      {
+        "dynamic": false,
+        "end_secs": 52.453,
+        "ended": "expired",
+        "id": "watchdog_wd_protocol_end",
+        "moves": [],
+        "name": "Protocol End",
+        "show_at_secs": 0.0,
+        "start_secs": 40.453,
+        "stop_secs": 52.453
+      },
+      {
+        "dynamic": false,
+        "end_secs": 58.578,
+        "ended": "restarted",
+        "id": "watchdog_missiles",
+        "moves": [],
+        "name": "Missiles",
+        "show_at_secs": 0.0,
+        "start_secs": 46.078,
+        "stop_secs": 57.632
+      },
+      {
+        "dynamic": false,
+        "end_secs": 70.132,
+        "ended": "canceled",
+        "id": "watchdog_missiles",
+        "moves": [],
+        "name": "Missiles",
+        "show_at_secs": 0.0,
+        "start_secs": 57.632,
+        "stop_secs": 62.701
+      },
+      {
+        "dynamic": false,
+        "end_secs": 74.201,
+        "ended": "expired",
+        "id": "watchdog_missiles_degauss",
+        "moves": [],
+        "name": "Missiles",
+        "show_at_secs": 0.0,
+        "start_secs": 62.701,
+        "stop_secs": 74.201
+      },
+      {
+        "dynamic": false,
+        "end_secs": 109.084,
+        "ended": "expired",
+        "id": "watchdog_bombs_2nd",
+        "moves": [],
+        "name": "Color Bombs",
+        "show_at_secs": 0.0,
+        "start_secs": 70.084,
+        "stop_secs": 109.084
+      },
+      {
+        "dynamic": false,
+        "end_secs": 89.084,
+        "ended": "expired",
+        "id": "watchdog_invert",
+        "moves": [],
+        "name": "Invert",
+        "show_at_secs": 0.0,
+        "start_secs": 70.084,
+        "stop_secs": 89.084
+      },
+      {
+        "dynamic": false,
+        "end_secs": 86.603,
+        "ended": "restarted",
+        "id": "watchdog_missiles",
+        "moves": [],
+        "name": "Missiles",
+        "show_at_secs": 0.0,
+        "start_secs": 74.103,
+        "stop_secs": 86.204
+      },
+      {
+        "dynamic": false,
+        "end_secs": 98.704,
+        "ended": "restarted",
+        "id": "watchdog_missiles",
+        "moves": [],
+        "name": "Missiles",
+        "show_at_secs": 0.0,
+        "start_secs": 86.204,
+        "stop_secs": 98.251
+      },
+      {
+        "dynamic": false,
+        "end_secs": 104.084,
+        "ended": "expired",
+        "id": "watchdog_stalker_ending",
+        "moves": [],
+        "name": "Stalker Ends",
+        "show_at_secs": 0.0,
+        "start_secs": 89.084,
+        "stop_secs": 104.084
+      },
+      {
+        "dynamic": false,
+        "end_secs": 110.751,
+        "ended": "canceled",
+        "id": "watchdog_missiles",
+        "moves": [],
+        "name": "Missiles",
+        "show_at_secs": 0.0,
+        "start_secs": 98.251,
+        "stop_secs": 107.463
+      },
+      {
+        "dynamic": false,
+        "end_secs": 118.963,
+        "ended": "expired",
+        "id": "watchdog_1st_beam",
+        "moves": [],
+        "name": "Beam",
+        "show_at_secs": 0.0,
+        "start_secs": 107.463,
+        "stop_secs": 118.963
+      },
+      {
+        "dynamic": false,
+        "end_secs": 171.361,
+        "ended": "canceled",
+        "id": "watchdog_degauss_set",
+        "moves": [],
+        "name": "Degauss",
+        "show_at_secs": 0.0,
+        "start_secs": 118.861,
+        "stop_secs": 162.684
+      },
+      {
+        "dynamic": false,
+        "end_secs": 132.861,
+        "ended": "expired",
+        "id": "watchdog_missiles_pb",
+        "moves": [],
+        "name": "Missiles + Beam",
+        "show_at_secs": 0.0,
+        "start_secs": 118.861,
+        "stop_secs": 132.861
+      },
+      {
+        "dynamic": false,
+        "end_secs": 147.779,
+        "ended": "expired",
+        "id": "watchdog_missiles_pb",
+        "moves": [],
+        "name": "Missiles + Beam",
+        "show_at_secs": 0.0,
+        "start_secs": 133.779,
+        "stop_secs": 147.779
+      },
+      {
+        "dynamic": false,
+        "end_secs": 162.255,
+        "ended": "expired",
+        "id": "watchdog_missiles_pb",
+        "moves": [],
+        "name": "Missiles + Beam",
+        "show_at_secs": 0.0,
+        "start_secs": 148.255,
+        "stop_secs": 162.255
+      },
+      {
+        "dynamic": false,
+        "end_secs": 181.684,
+        "ended": "expired",
+        "id": "watchdog_bombs_3rd",
+        "moves": [],
+        "name": "Color Bombs",
+        "show_at_secs": 0.0,
+        "start_secs": 162.684,
+        "stop_secs": 181.684
+      },
+      {
+        "dynamic": false,
+        "end_secs": 171.684,
+        "ended": "expired",
+        "id": "watchdog_degauss",
+        "moves": [],
+        "name": "Degauss",
+        "show_at_secs": 0.0,
+        "start_secs": 162.684,
+        "stop_secs": 171.684
+      },
+      {
+        "dynamic": false,
+        "end_secs": 191.258,
+        "ended": "expired",
+        "id": "watchdog_1st_beam",
+        "moves": [],
+        "name": "Beam",
+        "show_at_secs": 0.0,
+        "start_secs": 179.758,
+        "stop_secs": 191.258
+      },
+      {
+        "dynamic": false,
+        "end_secs": 243.711,
+        "ended": "canceled",
+        "id": "watchdog_degauss_set",
+        "moves": [],
+        "name": "Degauss",
+        "show_at_secs": 0.0,
+        "start_secs": 191.211,
+        "stop_secs": 216.478
+      },
+      {
+        "dynamic": false,
+        "end_secs": 205.211,
+        "ended": "expired",
+        "id": "watchdog_missiles_pb",
+        "moves": [],
+        "name": "Missiles + Beam",
+        "show_at_secs": 0.0,
+        "start_secs": 191.211,
+        "stop_secs": 205.211
+      },
+      {
+        "dynamic": false,
+        "end_secs": 220.12,
+        "ended": "canceled",
+        "id": "watchdog_missiles_pb",
+        "moves": [],
+        "name": "Missiles + Beam",
+        "show_at_secs": 0.0,
+        "start_secs": 206.12,
+        "stop_secs": 216.478
+      },
+      {
+        "dynamic": false,
+        "end_secs": 225.978,
+        "ended": "expired",
+        "id": "watchdog_missiles_burn_1st",
+        "moves": [],
+        "name": "Missiles",
+        "show_at_secs": 0.0,
+        "start_secs": 216.478,
+        "stop_secs": 225.978
+      },
+      {
+        "dynamic": false,
+        "end_secs": 234.318,
+        "ended": "restarted",
+        "id": "watchdog_missiles_burn",
+        "moves": [],
+        "name": "Missiles",
+        "show_at_secs": 0.0,
+        "start_secs": 225.818,
+        "stop_secs": 234.1
+      },
+      {
+        "dynamic": false,
+        "end_secs": 242.6,
+        "ended": "canceled",
+        "id": "watchdog_missiles_burn",
+        "moves": [],
+        "name": "Missiles",
+        "show_at_secs": 0.0,
+        "start_secs": 234.1,
+        "stop_secs": 241.59
+      }
+    ]
+  }
+]

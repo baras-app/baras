@@ -1,0 +1,764 @@
+[
+  {
+    "alerts": [
+      {
+        "at_secs": 30.61,
+        "id": "huntmaster_scatterblast_target",
+        "text": "Scatterblast: Player 7"
+      },
+      {
+        "at_secs": 177.709,
+        "id": "huntmaster_scatterblast_target",
+        "text": "Scatterblast: Player 2"
+      }
+    ],
+    "changes": [
+      {
+        "at_secs": 0.483,
+        "id": "huntmaster",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 79.258,
+        "id": "huntmaster_fortress",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 103.288,
+        "id": "huntmaster_holdout",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 156.593,
+        "id": "huntmaster",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 233.952,
+        "id": "huntmaster_fortress",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 256.859,
+        "id": "huntmaster_adrenaline_rush",
+        "kind": "counter",
+        "value": 1
+      },
+      {
+        "at_secs": 259.467,
+        "id": "huntmaster_holdout",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 265.581,
+        "id": "shelleigh",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 265.581,
+        "id": "shelleigh_appeared",
+        "kind": "counter",
+        "value": 1
+      }
+    ],
+    "cues": [
+      {
+        "at_secs": 8.0,
+        "id": "huntmaster_pv"
+      },
+      {
+        "at_secs": 16.0,
+        "id": "huntmaster_fg"
+      },
+      {
+        "at_secs": 20.0,
+        "id": "huntmaster_pen"
+      },
+      {
+        "at_secs": 30.29,
+        "id": "huntmaster_scatter"
+      },
+      {
+        "at_secs": 30.61,
+        "id": "huntmaster_scatterblast_target"
+      },
+      {
+        "at_secs": 37.5,
+        "id": "huntmaster_egg_snipe_1st"
+      },
+      {
+        "at_secs": 42.506,
+        "id": "huntmaster_pf"
+      },
+      {
+        "at_secs": 49.392,
+        "id": "huntmaster_fg"
+      },
+      {
+        "at_secs": 55.0,
+        "id": "huntmaster_shotroll_cs"
+      },
+      {
+        "at_secs": 60.79,
+        "id": "huntmaster_pen"
+      },
+      {
+        "at_secs": 67.522,
+        "id": "huntmaster_pv"
+      },
+      {
+        "at_secs": 78.0,
+        "id": "huntmaster_fortress"
+      },
+      {
+        "at_secs": 109.785,
+        "id": "huntmaster_holdout_fg_feet"
+      },
+      {
+        "at_secs": 156.477,
+        "id": "huntmaster_p3_jump"
+      },
+      {
+        "at_secs": 157.988,
+        "id": "huntmaster_pv"
+      },
+      {
+        "at_secs": 162.886,
+        "id": "huntmaster_pen"
+      },
+      {
+        "at_secs": 171.376,
+        "id": "huntmaster_fg"
+      },
+      {
+        "at_secs": 174.545,
+        "id": "huntmaster_scatter"
+      },
+      {
+        "at_secs": 177.709,
+        "id": "huntmaster_scatter"
+      },
+      {
+        "at_secs": 177.709,
+        "id": "huntmaster_scatterblast_target"
+      },
+      {
+        "at_secs": 185.977,
+        "id": "huntmaster_egg_snipe_p3"
+      },
+      {
+        "at_secs": 190.877,
+        "id": "huntmaster_pf"
+      },
+      {
+        "at_secs": 202.074,
+        "id": "huntmaster_pen"
+      },
+      {
+        "at_secs": 208.724,
+        "id": "huntmaster_fg"
+      },
+      {
+        "at_secs": 211.845,
+        "id": "huntmaster_pv"
+      },
+      {
+        "at_secs": 222.252,
+        "id": "huntmaster_pv"
+      },
+      {
+        "at_secs": 226.749,
+        "id": "huntmaster_pf"
+      },
+      {
+        "at_secs": 232.977,
+        "id": "huntmaster_flying_fortress"
+      }
+    ],
+    "duration_secs": 269.345,
+    "fight_id": 0,
+    "name": "Huntmaster - 1",
+    "rules_version": 1,
+    "schema_version": 1,
+    "start": "2026-01-26T14:38:05",
+    "timers": [
+      {
+        "dynamic": false,
+        "end_secs": 37.5,
+        "ended": "expired",
+        "id": "huntmaster_egg_snipe_1st",
+        "moves": [],
+        "name": "Egg Snipe",
+        "show_at_secs": 0.0,
+        "start_secs": 0.0,
+        "stop_secs": 37.5
+      },
+      {
+        "dynamic": true,
+        "end_secs": 16.0,
+        "ended": "restarted",
+        "id": "huntmaster_fg",
+        "moves": [],
+        "name": "Firestorm Grenade",
+        "show_at_secs": 0.0,
+        "start_secs": 0.0,
+        "stop_secs": 17.392
+      },
+      {
+        "dynamic": false,
+        "end_secs": 78.0,
+        "ended": "expired",
+        "id": "huntmaster_fortress",
+        "moves": [],
+        "name": "Fortress",
+        "show_at_secs": 0.0,
+        "start_secs": 0.0,
+        "stop_secs": 78.0
+      },
+      {
+        "dynamic": true,
+        "end_secs": 20.0,
+        "ended": "restarted",
+        "id": "huntmaster_pen",
+        "moves": [],
+        "name": "Penetrating Shot",
+        "show_at_secs": 0.0,
+        "start_secs": 0.0,
+        "stop_secs": 23.79
+      },
+      {
+        "dynamic": true,
+        "end_secs": 43.187,
+        "ended": "restarted",
+        "id": "huntmaster_pf",
+        "moves": [
+          {
+            "at_secs": 0.0,
+            "end_secs": 42.0
+          },
+          {
+            "at_secs": 20.487,
+            "end_secs": 43.187
+          }
+        ],
+        "name": "Primal Fear",
+        "show_at_secs": 0.0,
+        "start_secs": 0.0,
+        "stop_secs": 42.506
+      },
+      {
+        "dynamic": true,
+        "end_secs": 8.0,
+        "ended": "restarted",
+        "id": "huntmaster_pv",
+        "moves": [],
+        "name": "Powershot Volley",
+        "show_at_secs": 20.0,
+        "start_secs": 0.0,
+        "stop_secs": 8.018
+      },
+      {
+        "dynamic": true,
+        "end_secs": 30.29,
+        "ended": "expired",
+        "id": "huntmaster_scatter",
+        "moves": [
+          {
+            "at_secs": 0.0,
+            "end_secs": 27.183
+          },
+          {
+            "at_secs": 22.255,
+            "end_secs": 24.0
+          },
+          {
+            "at_secs": 23.79,
+            "end_secs": 30.29
+          }
+        ],
+        "name": "Scatterblast",
+        "show_at_secs": 20.0,
+        "start_secs": 0.0,
+        "stop_secs": 30.61
+      },
+      {
+        "dynamic": false,
+        "end_secs": 55.0,
+        "ended": "expired",
+        "id": "huntmaster_shotroll_cs",
+        "moves": [],
+        "name": "Shotroll",
+        "show_at_secs": 0.0,
+        "start_secs": 0.0,
+        "stop_secs": 55.0
+      },
+      {
+        "dynamic": true,
+        "end_secs": 67.522,
+        "ended": "restarted",
+        "id": "huntmaster_pv",
+        "moves": [
+          {
+            "at_secs": 8.018,
+            "end_secs": 64.318
+          },
+          {
+            "at_secs": 20.487,
+            "end_secs": 65.887
+          },
+          {
+            "at_secs": 22.255,
+            "end_secs": 61.017998
+          },
+          {
+            "at_secs": 60.922,
+            "end_secs": 67.522
+          }
+        ],
+        "name": "Powershot Volley",
+        "show_at_secs": 20.0,
+        "start_secs": 8.018,
+        "stop_secs": 71.038
+      },
+      {
+        "dynamic": true,
+        "end_secs": 49.392,
+        "ended": "expired",
+        "id": "huntmaster_fg",
+        "moves": [],
+        "name": "Firestorm Grenade",
+        "show_at_secs": 0.0,
+        "start_secs": 17.392,
+        "stop_secs": 49.808
+      },
+      {
+        "dynamic": true,
+        "end_secs": 60.79,
+        "ended": "restarted",
+        "id": "huntmaster_pen",
+        "moves": [],
+        "name": "Penetrating Shot",
+        "show_at_secs": 0.0,
+        "start_secs": 23.79,
+        "stop_secs": 60.922
+      },
+      {
+        "dynamic": true,
+        "end_secs": 74.706,
+        "ended": "removed",
+        "id": "huntmaster_pf",
+        "moves": [],
+        "name": "Primal Fear",
+        "show_at_secs": 0.0,
+        "start_secs": 42.506,
+        "stop_secs": 67.94
+      },
+      {
+        "dynamic": true,
+        "end_secs": 97.922,
+        "ended": "removed",
+        "id": "huntmaster_pen",
+        "moves": [],
+        "name": "Penetrating Shot",
+        "show_at_secs": 0.0,
+        "start_secs": 60.922,
+        "stop_secs": 95.355
+      },
+      {
+        "dynamic": true,
+        "end_secs": 124.038,
+        "ended": "removed",
+        "id": "huntmaster_pv",
+        "moves": [],
+        "name": "Powershot Volley",
+        "show_at_secs": 20.0,
+        "start_secs": 71.038,
+        "stop_secs": 95.355
+      },
+      {
+        "dynamic": false,
+        "end_secs": 109.785,
+        "ended": "expired",
+        "id": "huntmaster_holdout_fg_feet",
+        "moves": [],
+        "name": "Firestorm Grenade",
+        "show_at_secs": 0.0,
+        "start_secs": 104.785,
+        "stop_secs": 109.785
+      },
+      {
+        "dynamic": false,
+        "end_secs": 156.477,
+        "ended": "expired",
+        "id": "huntmaster_p3_jump",
+        "moves": [],
+        "name": "Holdout Ends",
+        "show_at_secs": 0.0,
+        "start_secs": 113.477,
+        "stop_secs": 156.477
+      },
+      {
+        "dynamic": true,
+        "end_secs": 162.886,
+        "ended": "restarted",
+        "id": "huntmaster_pen",
+        "moves": [
+          {
+            "at_secs": 113.477,
+            "end_secs": 170.177
+          },
+          {
+            "at_secs": 136.288,
+            "end_secs": 170.988
+          },
+          {
+            "at_secs": 156.593,
+            "end_secs": 172.793
+          },
+          {
+            "at_secs": 158.176,
+            "end_secs": 174.37599
+          },
+          {
+            "at_secs": 158.286,
+            "end_secs": 162.886
+          }
+        ],
+        "name": "Penetrating Shot",
+        "show_at_secs": 0.0,
+        "start_secs": 113.477,
+        "stop_secs": 164.774
+      },
+      {
+        "dynamic": true,
+        "end_secs": 190.877,
+        "ended": "restarted",
+        "id": "huntmaster_pf",
+        "moves": [],
+        "name": "Primal Fear",
+        "show_at_secs": 0.0,
+        "start_secs": 113.477,
+        "stop_secs": 194.907
+      },
+      {
+        "dynamic": true,
+        "end_secs": 157.988,
+        "ended": "restarted",
+        "id": "huntmaster_pv",
+        "moves": [
+          {
+            "at_secs": 113.477,
+            "end_secs": 157.177
+          },
+          {
+            "at_secs": 136.288,
+            "end_secs": 157.988
+          }
+        ],
+        "name": "Powershot Volley",
+        "show_at_secs": 20.0,
+        "start_secs": 113.477,
+        "stop_secs": 158.545
+      },
+      {
+        "dynamic": true,
+        "end_secs": 177.72101,
+        "ended": "restarted",
+        "id": "huntmaster_scatter",
+        "moves": [
+          {
+            "at_secs": 113.477,
+            "end_secs": 157.177
+          },
+          {
+            "at_secs": 136.288,
+            "end_secs": 157.988
+          },
+          {
+            "at_secs": 158.545,
+            "end_secs": 174.545
+          },
+          {
+            "at_secs": 174.599,
+            "end_secs": 176.099
+          },
+          {
+            "at_secs": 176.221,
+            "end_secs": 177.72101
+          }
+        ],
+        "name": "Scatterblast",
+        "show_at_secs": 20.0,
+        "start_secs": 113.477,
+        "stop_secs": 177.709
+      },
+      {
+        "dynamic": false,
+        "end_secs": 185.977,
+        "ended": "expired",
+        "id": "huntmaster_egg_snipe_p3",
+        "moves": [],
+        "name": "Egg Snipe",
+        "show_at_secs": 0.0,
+        "start_secs": 156.477,
+        "stop_secs": 185.977
+      },
+      {
+        "dynamic": false,
+        "end_secs": 232.977,
+        "ended": "expired",
+        "id": "huntmaster_flying_fortress",
+        "moves": [],
+        "name": "Flying Fortress",
+        "show_at_secs": 0.0,
+        "start_secs": 156.477,
+        "stop_secs": 232.977
+      },
+      {
+        "dynamic": true,
+        "end_secs": 171.376,
+        "ended": "restarted",
+        "id": "huntmaster_fg",
+        "moves": [
+          {
+            "at_secs": 156.593,
+            "end_secs": 169.793
+          },
+          {
+            "at_secs": 158.176,
+            "end_secs": 171.376
+          }
+        ],
+        "name": "Firestorm Grenade",
+        "show_at_secs": 0.0,
+        "start_secs": 156.593,
+        "stop_secs": 171.501
+      },
+      {
+        "dynamic": true,
+        "end_secs": 211.845,
+        "ended": "restarted",
+        "id": "huntmaster_pv",
+        "moves": [],
+        "name": "Powershot Volley",
+        "show_at_secs": 20.0,
+        "start_secs": 158.545,
+        "stop_secs": 215.752
+      },
+      {
+        "dynamic": true,
+        "end_secs": 202.074,
+        "ended": "restarted",
+        "id": "huntmaster_pen",
+        "moves": [],
+        "name": "Penetrating Shot",
+        "show_at_secs": 0.0,
+        "start_secs": 164.774,
+        "stop_secs": 202.538
+      },
+      {
+        "dynamic": true,
+        "end_secs": 209.138,
+        "ended": "restarted",
+        "id": "huntmaster_fg",
+        "moves": [
+          {
+            "at_secs": 171.501,
+            "end_secs": 203.501
+          },
+          {
+            "at_secs": 174.599,
+            "end_secs": 208.899
+          },
+          {
+            "at_secs": 176.221,
+            "end_secs": 203.501
+          },
+          {
+            "at_secs": 193.401,
+            "end_secs": 208.501
+          },
+          {
+            "at_secs": 197.516,
+            "end_secs": 203.501
+          },
+          {
+            "at_secs": 202.538,
+            "end_secs": 209.138
+          }
+        ],
+        "name": "Firestorm Grenade",
+        "show_at_secs": 0.0,
+        "start_secs": 171.501,
+        "stop_secs": 208.724
+      },
+      {
+        "dynamic": true,
+        "end_secs": 235.119,
+        "ended": "expired",
+        "id": "huntmaster_scatter",
+        "moves": [
+          {
+            "at_secs": 177.709,
+            "end_secs": 230.709
+          },
+          {
+            "at_secs": 220.475,
+            "end_secs": 232.852
+          },
+          {
+            "at_secs": 230.145,
+            "end_secs": 237.64099
+          },
+          {
+            "at_secs": 231.119,
+            "end_secs": 235.119
+          }
+        ],
+        "name": "Scatterblast",
+        "show_at_secs": 20.0,
+        "start_secs": 177.709,
+        "stop_secs": 233.952
+      },
+      {
+        "dynamic": true,
+        "end_secs": 226.749,
+        "ended": "restarted",
+        "id": "huntmaster_pf",
+        "moves": [
+          {
+            "at_secs": 194.907,
+            "end_secs": 225.907
+          },
+          {
+            "at_secs": 215.549,
+            "end_secs": 226.749
+          }
+        ],
+        "name": "Primal Fear",
+        "show_at_secs": 0.0,
+        "start_secs": 194.907,
+        "stop_secs": 229.541
+      },
+      {
+        "dynamic": true,
+        "end_secs": 258.952,
+        "ended": "canceled",
+        "id": "huntmaster_pen",
+        "moves": [
+          {
+            "at_secs": 202.538,
+            "end_secs": 239.538
+          },
+          {
+            "at_secs": 233.952,
+            "end_secs": 258.952
+          }
+        ],
+        "name": "Penetrating Shot",
+        "show_at_secs": 0.0,
+        "start_secs": 202.538,
+        "stop_secs": 256.859
+      },
+      {
+        "dynamic": true,
+        "end_secs": 241.719,
+        "ended": "removed",
+        "id": "huntmaster_fg",
+        "moves": [
+          {
+            "at_secs": 208.724,
+            "end_secs": 240.724
+          },
+          {
+            "at_secs": 230.145,
+            "end_secs": 244.14099
+          },
+          {
+            "at_secs": 231.119,
+            "end_secs": 241.719
+          }
+        ],
+        "name": "Firestorm Grenade",
+        "show_at_secs": 0.0,
+        "start_secs": 208.724,
+        "stop_secs": 233.952
+      },
+      {
+        "dynamic": true,
+        "end_secs": 222.252,
+        "ended": "restarted",
+        "id": "huntmaster_pv",
+        "moves": [
+          {
+            "at_secs": 215.752,
+            "end_secs": 268.752
+          },
+          {
+            "at_secs": 220.475,
+            "end_secs": 222.252
+          }
+        ],
+        "name": "Powershot Volley",
+        "show_at_secs": 20.0,
+        "start_secs": 215.752,
+        "stop_secs": 222.632
+      },
+      {
+        "dynamic": true,
+        "end_secs": 275.63202,
+        "ended": "canceled",
+        "id": "huntmaster_pv",
+        "moves": [
+          {
+            "at_secs": 222.632,
+            "end_secs": 275.632
+          },
+          {
+            "at_secs": 231.119,
+            "end_secs": 277.919
+          },
+          {
+            "at_secs": 233.952,
+            "end_secs": 275.63202
+          }
+        ],
+        "name": "Powershot Volley",
+        "show_at_secs": 20.0,
+        "start_secs": 222.632,
+        "stop_secs": 256.859
+      },
+      {
+        "dynamic": true,
+        "end_secs": 233.541,
+        "ended": "restarted",
+        "id": "huntmaster_pf",
+        "moves": [
+          {
+            "at_secs": 229.541,
+            "end_secs": 260.541
+          },
+          {
+            "at_secs": 230.145,
+            "end_secs": 233.541
+          }
+        ],
+        "name": "Primal Fear",
+        "show_at_secs": 0.0,
+        "start_secs": 229.541,
+        "stop_secs": 231.119
+      },
+      {
+        "dynamic": true,
+        "end_secs": 262.119,
+        "ended": "removed",
+        "id": "huntmaster_pf",
+        "moves": [],
+        "name": "Primal Fear",
+        "show_at_secs": 0.0,
+        "start_secs": 231.119,
+        "stop_secs": 233.952
+      }
+    ]
+  }
+]

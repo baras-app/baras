@@ -1,0 +1,607 @@
+[
+  {
+    "alerts": [
+      {
+        "at_secs": 44.018,
+        "id": "soa_hp_75",
+        "text": "Floor Collapse"
+      },
+      {
+        "at_secs": 155.018,
+        "id": "soa_first_mind_trap",
+        "text": "Mind Trap"
+      },
+      {
+        "at_secs": 200.853,
+        "id": "soa_ball_target",
+        "text": "Ball Lightning Targeting You"
+      },
+      {
+        "at_secs": 239.683,
+        "id": "soa_hp_30",
+        "text": "Floor Collapse"
+      },
+      {
+        "at_secs": 413.753,
+        "id": "soa_ball_target",
+        "text": "Ball Lightning Targeting You"
+      }
+    ],
+    "changes": [
+      {
+        "at_secs": 1.588,
+        "id": "p1",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 44.018,
+        "id": "p2",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 156.308,
+        "id": "p4",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 239.683,
+        "id": "p5",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 350.31,
+        "id": "p6",
+        "kind": "phase"
+      }
+    ],
+    "cues": [
+      {
+        "at_secs": 44.018,
+        "id": "soa_hp_75"
+      },
+      {
+        "at_secs": 155.018,
+        "id": "soa_first_mind_trap"
+      },
+      {
+        "at_secs": 155.018,
+        "id": "soa_transistion"
+      },
+      {
+        "at_secs": 159.308,
+        "id": "soa_ball_lightning_p4"
+      },
+      {
+        "at_secs": 174.308,
+        "id": "soa_force_cyclone"
+      },
+      {
+        "at_secs": 178.002,
+        "id": "soa_ball_lightning_p4"
+      },
+      {
+        "at_secs": 194.707,
+        "id": "soa_mind_trap_p4"
+      },
+      {
+        "at_secs": 197.828,
+        "id": "soa_ball_lightning_p4"
+      },
+      {
+        "at_secs": 200.853,
+        "id": "soa_ball_target"
+      },
+      {
+        "at_secs": 213.032,
+        "id": "soa_force_cyclone"
+      },
+      {
+        "at_secs": 216.15,
+        "id": "soa_ball_lightning_p4"
+      },
+      {
+        "at_secs": 232.87,
+        "id": "soa_mind_trap_p4"
+      },
+      {
+        "at_secs": 236.064,
+        "id": "soa_ball_lightning_p4"
+      },
+      {
+        "at_secs": 239.683,
+        "id": "soa_hp_30"
+      },
+      {
+        "at_secs": 359.31,
+        "id": "soa_ball_lightning_p6"
+      },
+      {
+        "at_secs": 368.31,
+        "id": "soa_mind_trap_p6"
+      },
+      {
+        "at_secs": 372.511,
+        "id": "soa_pylon"
+      },
+      {
+        "at_secs": 373.221,
+        "id": "soa_mind_trap_p6"
+      },
+      {
+        "at_secs": 385.227,
+        "id": "soa_mind_trap_p6"
+      },
+      {
+        "at_secs": 386.227,
+        "id": "soa_vulnerable"
+      },
+      {
+        "at_secs": 397.247,
+        "id": "soa_mind_trap_p6"
+      },
+      {
+        "at_secs": 406.247,
+        "id": "soa_ball_lightning_p6"
+      },
+      {
+        "at_secs": 413.753,
+        "id": "soa_ball_target"
+      },
+      {
+        "at_secs": 416.948,
+        "id": "soa_mind_trap_p6"
+      },
+      {
+        "at_secs": 417.338,
+        "id": "soa_pylon"
+      },
+      {
+        "at_secs": 430.752,
+        "id": "soa_mind_trap_p6"
+      },
+      {
+        "at_secs": 431.752,
+        "id": "soa_vulnerable"
+      },
+      {
+        "at_secs": 442.765,
+        "id": "soa_mind_trap_p6"
+      },
+      {
+        "at_secs": 451.765,
+        "id": "soa_ball_lightning_p6"
+      },
+      {
+        "at_secs": 462.363,
+        "id": "soa_mind_trap_p6"
+      },
+      {
+        "at_secs": 462.862,
+        "id": "soa_pylon"
+      }
+    ],
+    "duration_secs": 469.429,
+    "fight_id": 0,
+    "name": "Soa - 1",
+    "rules_version": 1,
+    "schema_version": 1,
+    "start": "2026-01-26T21:20:38",
+    "timers": [
+      {
+        "dynamic": false,
+        "end_secs": 155.018,
+        "ended": "expired",
+        "id": "soa_transistion",
+        "moves": [],
+        "name": "Platforms End",
+        "show_at_secs": 0.0,
+        "start_secs": 44.018,
+        "stop_secs": 155.018
+      },
+      {
+        "dynamic": true,
+        "end_secs": 159.308,
+        "ended": "restarted",
+        "id": "soa_ball_lightning_p4",
+        "moves": [],
+        "name": "Ball Lightning",
+        "show_at_secs": 0.0,
+        "start_secs": 156.308,
+        "stop_secs": 160.002
+      },
+      {
+        "dynamic": true,
+        "end_secs": 174.308,
+        "ended": "restarted",
+        "id": "soa_force_cyclone",
+        "moves": [
+          {
+            "at_secs": 156.308,
+            "end_secs": 177.308
+          },
+          {
+            "at_secs": 160.002,
+            "end_secs": 174.308
+          }
+        ],
+        "name": "Force Cyclone",
+        "show_at_secs": 0.0,
+        "start_secs": 156.308,
+        "stop_secs": 175.207
+      },
+      {
+        "dynamic": true,
+        "end_secs": 194.707,
+        "ended": "restarted",
+        "id": "soa_mind_trap_p4",
+        "moves": [
+          {
+            "at_secs": 156.308,
+            "end_secs": 192.308
+          },
+          {
+            "at_secs": 175.207,
+            "end_secs": 194.707
+          }
+        ],
+        "name": "Mind Trap",
+        "show_at_secs": 0.0,
+        "start_secs": 156.308,
+        "stop_secs": 195.032
+      },
+      {
+        "dynamic": true,
+        "end_secs": 178.002,
+        "ended": "restarted",
+        "id": "soa_ball_lightning_p4",
+        "moves": [],
+        "name": "Ball Lightning",
+        "show_at_secs": 0.0,
+        "start_secs": 160.002,
+        "stop_secs": 179.828
+      },
+      {
+        "dynamic": true,
+        "end_secs": 213.032,
+        "ended": "restarted",
+        "id": "soa_force_cyclone",
+        "moves": [
+          {
+            "at_secs": 175.207,
+            "end_secs": 212.707
+          },
+          {
+            "at_secs": 194.054,
+            "end_secs": 215.707
+          },
+          {
+            "at_secs": 195.032,
+            "end_secs": 213.032
+          }
+        ],
+        "name": "Force Cyclone",
+        "show_at_secs": 0.0,
+        "start_secs": 175.207,
+        "stop_secs": 213.37
+      },
+      {
+        "dynamic": true,
+        "end_secs": 197.828,
+        "ended": "restarted",
+        "id": "soa_ball_lightning_p4",
+        "moves": [],
+        "name": "Ball Lightning",
+        "show_at_secs": 0.0,
+        "start_secs": 179.828,
+        "stop_secs": 198.15
+      },
+      {
+        "dynamic": true,
+        "end_secs": 232.87,
+        "ended": "restarted",
+        "id": "soa_mind_trap_p4",
+        "moves": [
+          {
+            "at_secs": 195.032,
+            "end_secs": 231.032
+          },
+          {
+            "at_secs": 213.37,
+            "end_secs": 232.87
+          }
+        ],
+        "name": "Mind Trap",
+        "show_at_secs": 0.0,
+        "start_secs": 195.032,
+        "stop_secs": 233.188
+      },
+      {
+        "dynamic": true,
+        "end_secs": 216.15,
+        "ended": "restarted",
+        "id": "soa_ball_lightning_p4",
+        "moves": [],
+        "name": "Ball Lightning",
+        "show_at_secs": 0.0,
+        "start_secs": 198.15,
+        "stop_secs": 218.064
+      },
+      {
+        "dynamic": true,
+        "end_secs": 250.87,
+        "ended": "canceled",
+        "id": "soa_force_cyclone",
+        "moves": [],
+        "name": "Force Cyclone",
+        "show_at_secs": 0.0,
+        "start_secs": 213.37,
+        "stop_secs": 239.683
+      },
+      {
+        "dynamic": true,
+        "end_secs": 236.064,
+        "ended": "restarted",
+        "id": "soa_ball_lightning_p4",
+        "moves": [],
+        "name": "Ball Lightning",
+        "show_at_secs": 0.0,
+        "start_secs": 218.064,
+        "stop_secs": 236.366
+      },
+      {
+        "dynamic": true,
+        "end_secs": 269.188,
+        "ended": "canceled",
+        "id": "soa_mind_trap_p4",
+        "moves": [],
+        "name": "Mind Trap",
+        "show_at_secs": 0.0,
+        "start_secs": 233.188,
+        "stop_secs": 239.683
+      },
+      {
+        "dynamic": true,
+        "end_secs": 254.366,
+        "ended": "canceled",
+        "id": "soa_ball_lightning_p4",
+        "moves": [],
+        "name": "Ball Lightning",
+        "show_at_secs": 0.0,
+        "start_secs": 236.366,
+        "stop_secs": 239.683
+      },
+      {
+        "dynamic": false,
+        "end_secs": 350.683,
+        "ended": "canceled",
+        "id": "soa_transistion",
+        "moves": [],
+        "name": "Platforms End",
+        "show_at_secs": 0.0,
+        "start_secs": 239.683,
+        "stop_secs": 350.31
+      },
+      {
+        "dynamic": true,
+        "end_secs": 359.31,
+        "ended": "restarted",
+        "id": "soa_ball_lightning_p6",
+        "moves": [],
+        "name": "Ball Lightning",
+        "show_at_secs": 0.0,
+        "start_secs": 350.31,
+        "stop_secs": 361.12
+      },
+      {
+        "dynamic": true,
+        "end_secs": 397.247,
+        "ended": "restarted",
+        "id": "soa_mind_trap_p6",
+        "moves": [
+          {
+            "at_secs": 350.31,
+            "end_secs": 368.31
+          },
+          {
+            "at_secs": 373.011,
+            "end_secs": 373.221
+          },
+          {
+            "at_secs": 377.727,
+            "end_secs": 385.227
+          },
+          {
+            "at_secs": 389.727,
+            "end_secs": 397.247
+          }
+        ],
+        "name": "Mind Trap",
+        "show_at_secs": 0.0,
+        "start_secs": 350.31,
+        "stop_secs": 398.948
+      },
+      {
+        "dynamic": false,
+        "end_secs": 372.511,
+        "ended": "expired",
+        "id": "soa_pylon",
+        "moves": [],
+        "name": "Pylon Drops",
+        "show_at_secs": 0.0,
+        "start_secs": 352.511,
+        "stop_secs": 372.511
+      },
+      {
+        "dynamic": true,
+        "end_secs": 406.247,
+        "ended": "restarted",
+        "id": "soa_ball_lightning_p6",
+        "moves": [
+          {
+            "at_secs": 361.12,
+            "end_secs": 380.62
+          },
+          {
+            "at_secs": 370.221,
+            "end_secs": 382.221
+          },
+          {
+            "at_secs": 373.227,
+            "end_secs": 394.227
+          },
+          {
+            "at_secs": 385.247,
+            "end_secs": 406.247
+          }
+        ],
+        "name": "Ball Lightning",
+        "show_at_secs": 0.0,
+        "start_secs": 361.12,
+        "stop_secs": 409.556
+      },
+      {
+        "dynamic": false,
+        "end_secs": 386.227,
+        "ended": "expired",
+        "id": "soa_vulnerable",
+        "moves": [],
+        "name": "Vulnerable",
+        "show_at_secs": 0.0,
+        "start_secs": 373.227,
+        "stop_secs": 386.227
+      },
+      {
+        "dynamic": false,
+        "end_secs": 417.338,
+        "ended": "expired",
+        "id": "soa_pylon",
+        "moves": [],
+        "name": "Pylon Drops",
+        "show_at_secs": 0.0,
+        "start_secs": 397.338,
+        "stop_secs": 417.338
+      },
+      {
+        "dynamic": true,
+        "end_secs": 442.765,
+        "ended": "restarted",
+        "id": "soa_mind_trap_p6",
+        "moves": [
+          {
+            "at_secs": 398.948,
+            "end_secs": 416.948
+          },
+          {
+            "at_secs": 421.458,
+            "end_secs": 430.752
+          },
+          {
+            "at_secs": 435.269,
+            "end_secs": 442.765
+          }
+        ],
+        "name": "Mind Trap",
+        "show_at_secs": 0.0,
+        "start_secs": 398.948,
+        "stop_secs": 444.363
+      },
+      {
+        "dynamic": true,
+        "end_secs": 451.765,
+        "ended": "restarted",
+        "id": "soa_ball_lightning_p6",
+        "moves": [
+          {
+            "at_secs": 409.556,
+            "end_secs": 429.056
+          },
+          {
+            "at_secs": 418.752,
+            "end_secs": 439.752
+          },
+          {
+            "at_secs": 430.765,
+            "end_secs": 451.765
+          }
+        ],
+        "name": "Ball Lightning",
+        "show_at_secs": 0.0,
+        "start_secs": 409.556,
+        "stop_secs": 454.966
+      },
+      {
+        "dynamic": false,
+        "end_secs": 431.752,
+        "ended": "expired",
+        "id": "soa_vulnerable",
+        "moves": [],
+        "name": "Vulnerable",
+        "show_at_secs": 0.0,
+        "start_secs": 418.752,
+        "stop_secs": 431.752
+      },
+      {
+        "dynamic": false,
+        "end_secs": 462.862,
+        "ended": "expired",
+        "id": "soa_pylon",
+        "moves": [],
+        "name": "Pylon Drops",
+        "show_at_secs": 0.0,
+        "start_secs": 442.862,
+        "stop_secs": 462.862
+      },
+      {
+        "dynamic": true,
+        "end_secs": 476.169,
+        "ended": "canceled",
+        "id": "soa_mind_trap_p6",
+        "moves": [
+          {
+            "at_secs": 444.363,
+            "end_secs": 462.363
+          },
+          {
+            "at_secs": 466.877,
+            "end_secs": 476.169
+          }
+        ],
+        "name": "Mind Trap",
+        "show_at_secs": 0.0,
+        "start_secs": 444.363,
+        "stop_secs": 469.429
+      },
+      {
+        "dynamic": true,
+        "end_secs": 485.169,
+        "ended": "canceled",
+        "id": "soa_ball_lightning_p6",
+        "moves": [
+          {
+            "at_secs": 454.966,
+            "end_secs": 474.466
+          },
+          {
+            "at_secs": 464.169,
+            "end_secs": 485.169
+          }
+        ],
+        "name": "Ball Lightning",
+        "show_at_secs": 0.0,
+        "start_secs": 454.966,
+        "stop_secs": 469.429
+      },
+      {
+        "dynamic": false,
+        "end_secs": 477.169,
+        "ended": "canceled",
+        "id": "soa_vulnerable",
+        "moves": [],
+        "name": "Vulnerable",
+        "show_at_secs": 0.0,
+        "start_secs": 464.169,
+        "stop_secs": 469.429
+      }
+    ]
+  }
+]

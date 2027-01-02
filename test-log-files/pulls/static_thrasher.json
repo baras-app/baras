@@ -1,0 +1,273 @@
+[
+  {
+    "alerts": [],
+    "changes": [],
+    "cues": [
+      {
+        "at_secs": 10.11,
+        "id": "thrasher_stomp"
+      },
+      {
+        "at_secs": 11.593,
+        "id": "thrasher_swipe"
+      },
+      {
+        "at_secs": 15.0,
+        "id": "thrasher_adds_1st"
+      },
+      {
+        "at_secs": 17.526,
+        "id": "thrasher_stomp"
+      },
+      {
+        "at_secs": 29.714,
+        "id": "thrasher_knockback_180"
+      },
+      {
+        "at_secs": 42.609,
+        "id": "thrasher_firebug"
+      },
+      {
+        "at_secs": 44.109,
+        "id": "thrasher_singlewave_lockout"
+      },
+      {
+        "at_secs": 51.636,
+        "id": "thrasher_stomp"
+      },
+      {
+        "at_secs": 57.617,
+        "id": "thrasher_swipe"
+      },
+      {
+        "at_secs": 57.852,
+        "id": "thrasher_stomp"
+      },
+      {
+        "at_secs": 62.609,
+        "id": "thrasher_adds"
+      },
+      {
+        "at_secs": 74.63,
+        "id": "thrasher_knockback_180"
+      }
+    ],
+    "duration_secs": 84.673,
+    "fight_id": 0,
+    "name": "Thrasher - 1",
+    "rules_version": 1,
+    "schema_version": 1,
+    "start": "2026-01-26T02:28:15",
+    "timers": [
+      {
+        "dynamic": false,
+        "end_secs": 15.0,
+        "ended": "expired",
+        "id": "thrasher_adds_1st",
+        "moves": [],
+        "name": "Adds",
+        "show_at_secs": 0.0,
+        "start_secs": 0.0,
+        "stop_secs": 15.0
+      },
+      {
+        "dynamic": false,
+        "end_secs": 300.0,
+        "ended": "canceled",
+        "id": "thrasher_enrage_master_8",
+        "moves": [],
+        "name": "Enrage",
+        "show_at_secs": 60.0,
+        "start_secs": 0.0,
+        "stop_secs": 84.673
+      },
+      {
+        "dynamic": false,
+        "end_secs": 11.593,
+        "ended": "expired",
+        "id": "thrasher_swipe",
+        "moves": [],
+        "name": "Swipe",
+        "show_at_secs": 0.0,
+        "start_secs": 1.093,
+        "stop_secs": 11.593
+      },
+      {
+        "dynamic": false,
+        "end_secs": 10.11,
+        "ended": "expired",
+        "id": "thrasher_stomp",
+        "moves": [],
+        "name": "Stomp",
+        "show_at_secs": 0.0,
+        "start_secs": 4.11,
+        "stop_secs": 10.11
+      },
+      {
+        "dynamic": false,
+        "end_secs": 17.526,
+        "ended": "expired",
+        "id": "thrasher_stomp",
+        "moves": [],
+        "name": "Stomp",
+        "show_at_secs": 0.0,
+        "start_secs": 11.526,
+        "stop_secs": 17.526
+      },
+      {
+        "dynamic": false,
+        "end_secs": 23.501,
+        "ended": "canceled",
+        "id": "thrasher_swipe",
+        "moves": [],
+        "name": "Swipe",
+        "show_at_secs": 0.0,
+        "start_secs": 13.001,
+        "stop_secs": 17.609
+      },
+      {
+        "dynamic": false,
+        "end_secs": 62.609,
+        "ended": "expired",
+        "id": "thrasher_adds",
+        "moves": [],
+        "name": "Adds",
+        "show_at_secs": 15.0,
+        "start_secs": 17.609,
+        "stop_secs": 62.609
+      },
+      {
+        "dynamic": false,
+        "end_secs": 42.609,
+        "ended": "expired",
+        "id": "thrasher_firebug",
+        "moves": [],
+        "name": "Firebug",
+        "show_at_secs": 0.0,
+        "start_secs": 17.609,
+        "stop_secs": 42.609
+      },
+      {
+        "dynamic": false,
+        "end_secs": 44.109,
+        "ended": "expired",
+        "id": "thrasher_singlewave_lockout",
+        "moves": [],
+        "name": "Swipe & Stomp",
+        "show_at_secs": 0.0,
+        "start_secs": 17.609,
+        "stop_secs": 44.109
+      },
+      {
+        "dynamic": false,
+        "end_secs": 29.714,
+        "ended": "expired",
+        "id": "thrasher_knockback_180",
+        "moves": [],
+        "name": "Knockback 180",
+        "show_at_secs": 0.0,
+        "start_secs": 19.214,
+        "stop_secs": 29.714
+      },
+      {
+        "dynamic": false,
+        "end_secs": 51.636,
+        "ended": "expired",
+        "id": "thrasher_stomp",
+        "moves": [],
+        "name": "Stomp",
+        "show_at_secs": 0.0,
+        "start_secs": 45.636,
+        "stop_secs": 51.636
+      },
+      {
+        "dynamic": false,
+        "end_secs": 57.617,
+        "ended": "expired",
+        "id": "thrasher_swipe",
+        "moves": [],
+        "name": "Swipe",
+        "show_at_secs": 0.0,
+        "start_secs": 47.117,
+        "stop_secs": 57.617
+      },
+      {
+        "dynamic": false,
+        "end_secs": 57.852,
+        "ended": "expired",
+        "id": "thrasher_stomp",
+        "moves": [],
+        "name": "Stomp",
+        "show_at_secs": 0.0,
+        "start_secs": 51.852,
+        "stop_secs": 57.852
+      },
+      {
+        "dynamic": false,
+        "end_secs": 64.022,
+        "ended": "canceled",
+        "id": "thrasher_stomp",
+        "moves": [],
+        "name": "Stomp",
+        "show_at_secs": 0.0,
+        "start_secs": 58.022,
+        "stop_secs": 62.641
+      },
+      {
+        "dynamic": false,
+        "end_secs": 70.029,
+        "ended": "canceled",
+        "id": "thrasher_swipe",
+        "moves": [],
+        "name": "Swipe",
+        "show_at_secs": 0.0,
+        "start_secs": 59.529,
+        "stop_secs": 62.641
+      },
+      {
+        "dynamic": false,
+        "end_secs": 107.641,
+        "ended": "canceled",
+        "id": "thrasher_adds",
+        "moves": [],
+        "name": "Adds",
+        "show_at_secs": 15.0,
+        "start_secs": 62.641,
+        "stop_secs": 84.673
+      },
+      {
+        "dynamic": false,
+        "end_secs": 87.641,
+        "ended": "canceled",
+        "id": "thrasher_firebug",
+        "moves": [],
+        "name": "Firebug",
+        "show_at_secs": 0.0,
+        "start_secs": 62.641,
+        "stop_secs": 84.673
+      },
+      {
+        "dynamic": false,
+        "end_secs": 89.141,
+        "ended": "canceled",
+        "id": "thrasher_singlewave_lockout",
+        "moves": [],
+        "name": "Swipe & Stomp",
+        "show_at_secs": 0.0,
+        "start_secs": 62.641,
+        "stop_secs": 84.673
+      },
+      {
+        "dynamic": false,
+        "end_secs": 74.63,
+        "ended": "expired",
+        "id": "thrasher_knockback_180",
+        "moves": [],
+        "name": "Knockback 180",
+        "show_at_secs": 0.0,
+        "start_secs": 64.13,
+        "stop_secs": 74.63
+      }
+    ]
+  }
+]

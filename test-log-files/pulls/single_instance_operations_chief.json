@@ -1,0 +1,371 @@
+[
+  {
+    "alerts": [],
+    "changes": [],
+    "cues": [
+      {
+        "at_secs": 26.093,
+        "id": "operations_chief_terminate"
+      },
+      {
+        "at_secs": 28.276,
+        "id": "operations_chief_thermal_grenade"
+      },
+      {
+        "at_secs": 30.491,
+        "id": "operations_chief_impulse"
+      },
+      {
+        "at_secs": 35.19,
+        "id": "operations_chief_flash_bang"
+      },
+      {
+        "at_secs": 41.912,
+        "id": "operations_chief_explosive_probe"
+      },
+      {
+        "at_secs": 50.291,
+        "id": "operations_chief_terminate"
+      },
+      {
+        "at_secs": 52.409,
+        "id": "operations_chief_thermal_grenade"
+      },
+      {
+        "at_secs": 53.452,
+        "id": "operations_chief_impulse"
+      },
+      {
+        "at_secs": 65.419,
+        "id": "operations_chief_flash_bang"
+      },
+      {
+        "at_secs": 74.83,
+        "id": "operations_chief_thermal_grenade"
+      },
+      {
+        "at_secs": 75.031,
+        "id": "operations_chief_explosive_probe"
+      },
+      {
+        "at_secs": 75.836,
+        "id": "operations_chief_terminate"
+      },
+      {
+        "at_secs": 76.645,
+        "id": "operations_chief_impulse"
+      },
+      {
+        "at_secs": 95.738,
+        "id": "operations_chief_thermal_grenade"
+      },
+      {
+        "at_secs": 101.352,
+        "id": "operations_chief_terminate"
+      },
+      {
+        "at_secs": 112.347,
+        "id": "operations_chief_explosive_probe"
+      },
+      {
+        "at_secs": 113.45,
+        "id": "operations_chief_impulse"
+      },
+      {
+        "at_secs": 116.955,
+        "id": "operations_chief_thermal_grenade"
+      },
+      {
+        "at_secs": 127.153,
+        "id": "operations_chief_terminate"
+      },
+      {
+        "at_secs": 130.054,
+        "id": "operations_chief_flash_bang"
+      }
+    ],
+    "duration_secs": 132.502,
+    "fight_id": 1,
+    "name": "Operations Chief - 1",
+    "rules_version": 1,
+    "schema_version": 1,
+    "start": "2026-01-26T02:45:18",
+    "timers": [
+      {
+        "dynamic": false,
+        "end_secs": 26.093,
+        "ended": "expired",
+        "id": "operations_chief_terminate",
+        "moves": [],
+        "name": "Terminate",
+        "show_at_secs": 10.0,
+        "start_secs": 2.093,
+        "stop_secs": 26.093
+      },
+      {
+        "dynamic": false,
+        "end_secs": 35.19,
+        "ended": "expired",
+        "id": "operations_chief_flash_bang",
+        "moves": [],
+        "name": "Flash Bang",
+        "show_at_secs": 10.0,
+        "start_secs": 5.19,
+        "stop_secs": 35.19
+      },
+      {
+        "dynamic": false,
+        "end_secs": 156.69,
+        "ended": "canceled",
+        "id": "operations_chief_enrage_master",
+        "moves": [],
+        "name": "Enrage",
+        "show_at_secs": 60.0,
+        "start_secs": 6.69,
+        "stop_secs": 132.502
+      },
+      {
+        "dynamic": false,
+        "end_secs": 28.276,
+        "ended": "expired",
+        "id": "operations_chief_thermal_grenade",
+        "moves": [],
+        "name": "Thermal Grenade",
+        "show_at_secs": 10.0,
+        "start_secs": 8.276,
+        "stop_secs": 28.276
+      },
+      {
+        "dynamic": false,
+        "end_secs": 41.912,
+        "ended": "expired",
+        "id": "operations_chief_explosive_probe",
+        "moves": [],
+        "name": "Probe + Turrets",
+        "show_at_secs": 10.0,
+        "start_secs": 9.912,
+        "stop_secs": 41.912
+      },
+      {
+        "dynamic": false,
+        "end_secs": 30.491,
+        "ended": "expired",
+        "id": "operations_chief_impulse",
+        "moves": [],
+        "name": "Impulse",
+        "show_at_secs": 0.0,
+        "start_secs": 15.491,
+        "stop_secs": 30.491
+      },
+      {
+        "dynamic": false,
+        "end_secs": 50.291,
+        "ended": "expired",
+        "id": "operations_chief_terminate",
+        "moves": [],
+        "name": "Terminate",
+        "show_at_secs": 10.0,
+        "start_secs": 26.291,
+        "stop_secs": 50.291
+      },
+      {
+        "dynamic": false,
+        "end_secs": 52.409,
+        "ended": "expired",
+        "id": "operations_chief_thermal_grenade",
+        "moves": [],
+        "name": "Thermal Grenade",
+        "show_at_secs": 10.0,
+        "start_secs": 32.409,
+        "stop_secs": 52.409
+      },
+      {
+        "dynamic": false,
+        "end_secs": 65.419,
+        "ended": "expired",
+        "id": "operations_chief_flash_bang",
+        "moves": [],
+        "name": "Flash Bang",
+        "show_at_secs": 10.0,
+        "start_secs": 35.419,
+        "stop_secs": 65.419
+      },
+      {
+        "dynamic": false,
+        "end_secs": 53.452,
+        "ended": "expired",
+        "id": "operations_chief_impulse",
+        "moves": [],
+        "name": "Impulse",
+        "show_at_secs": 0.0,
+        "start_secs": 38.452,
+        "stop_secs": 53.452
+      },
+      {
+        "dynamic": false,
+        "end_secs": 75.031,
+        "ended": "expired",
+        "id": "operations_chief_explosive_probe",
+        "moves": [],
+        "name": "Probe + Turrets",
+        "show_at_secs": 10.0,
+        "start_secs": 43.031,
+        "stop_secs": 75.031
+      },
+      {
+        "dynamic": false,
+        "end_secs": 75.836,
+        "ended": "expired",
+        "id": "operations_chief_terminate",
+        "moves": [],
+        "name": "Terminate",
+        "show_at_secs": 10.0,
+        "start_secs": 51.836,
+        "stop_secs": 75.836
+      },
+      {
+        "dynamic": false,
+        "end_secs": 74.83,
+        "ended": "expired",
+        "id": "operations_chief_thermal_grenade",
+        "moves": [],
+        "name": "Thermal Grenade",
+        "show_at_secs": 10.0,
+        "start_secs": 54.83,
+        "stop_secs": 74.83
+      },
+      {
+        "dynamic": false,
+        "end_secs": 76.645,
+        "ended": "expired",
+        "id": "operations_chief_impulse",
+        "moves": [],
+        "name": "Impulse",
+        "show_at_secs": 0.0,
+        "start_secs": 61.645,
+        "stop_secs": 76.645
+      },
+      {
+        "dynamic": false,
+        "end_secs": 95.738,
+        "ended": "expired",
+        "id": "operations_chief_thermal_grenade",
+        "moves": [],
+        "name": "Thermal Grenade",
+        "show_at_secs": 10.0,
+        "start_secs": 75.738,
+        "stop_secs": 95.738
+      },
+      {
+        "dynamic": false,
+        "end_secs": 101.352,
+        "ended": "expired",
+        "id": "operations_chief_terminate",
+        "moves": [],
+        "name": "Terminate",
+        "show_at_secs": 10.0,
+        "start_secs": 77.352,
+        "stop_secs": 101.352
+      },
+      {
+        "dynamic": false,
+        "end_secs": 112.347,
+        "ended": "expired",
+        "id": "operations_chief_explosive_probe",
+        "moves": [],
+        "name": "Probe + Turrets",
+        "show_at_secs": 10.0,
+        "start_secs": 80.347,
+        "stop_secs": 112.347
+      },
+      {
+        "dynamic": false,
+        "end_secs": 116.955,
+        "ended": "expired",
+        "id": "operations_chief_thermal_grenade",
+        "moves": [],
+        "name": "Thermal Grenade",
+        "show_at_secs": 10.0,
+        "start_secs": 96.955,
+        "stop_secs": 116.955
+      },
+      {
+        "dynamic": false,
+        "end_secs": 113.45,
+        "ended": "expired",
+        "id": "operations_chief_impulse",
+        "moves": [],
+        "name": "Impulse",
+        "show_at_secs": 0.0,
+        "start_secs": 98.45,
+        "stop_secs": 113.45
+      },
+      {
+        "dynamic": false,
+        "end_secs": 130.054,
+        "ended": "expired",
+        "id": "operations_chief_flash_bang",
+        "moves": [],
+        "name": "Flash Bang",
+        "show_at_secs": 10.0,
+        "start_secs": 100.054,
+        "stop_secs": 130.054
+      },
+      {
+        "dynamic": false,
+        "end_secs": 127.153,
+        "ended": "expired",
+        "id": "operations_chief_terminate",
+        "moves": [],
+        "name": "Terminate",
+        "show_at_secs": 10.0,
+        "start_secs": 103.153,
+        "stop_secs": 127.153
+      },
+      {
+        "dynamic": false,
+        "end_secs": 145.97,
+        "ended": "canceled",
+        "id": "operations_chief_explosive_probe",
+        "moves": [],
+        "name": "Probe + Turrets",
+        "show_at_secs": 10.0,
+        "start_secs": 113.97,
+        "stop_secs": 132.502
+      },
+      {
+        "dynamic": false,
+        "end_secs": 138.055,
+        "ended": "canceled",
+        "id": "operations_chief_thermal_grenade",
+        "moves": [],
+        "name": "Thermal Grenade",
+        "show_at_secs": 10.0,
+        "start_secs": 118.055,
+        "stop_secs": 132.502
+      },
+      {
+        "dynamic": false,
+        "end_secs": 136.17,
+        "ended": "canceled",
+        "id": "operations_chief_impulse",
+        "moves": [],
+        "name": "Impulse",
+        "show_at_secs": 0.0,
+        "start_secs": 121.17,
+        "stop_secs": 132.502
+      },
+      {
+        "dynamic": false,
+        "end_secs": 151.377,
+        "ended": "canceled",
+        "id": "operations_chief_terminate",
+        "moves": [],
+        "name": "Terminate",
+        "show_at_secs": 10.0,
+        "start_secs": 127.377,
+        "stop_secs": 132.502
+      }
+    ]
+  }
+]

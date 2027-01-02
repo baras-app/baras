@@ -1,0 +1,486 @@
+[
+  {
+    "alerts": [
+      {
+        "at_secs": 80.45,
+        "id": "nahut_k_p2_transition",
+        "text": "Phase 2 (Couplings)"
+      },
+      {
+        "at_secs": 105.451,
+        "id": "nahut_shockwave_after_lockout",
+        "text": "Gravitic Shockwave Incoming"
+      },
+      {
+        "at_secs": 140.453,
+        "id": "nahut_k_p3_t1",
+        "text": "Phase 3 (Turrets)"
+      }
+    ],
+    "changes": [
+      {
+        "at_secs": 0.021,
+        "id": "nahut_k_p1_i",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 27.142,
+        "id": "nahut_k_p1_p",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 41.84,
+        "id": "nahut_k_p1_i",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 62.738,
+        "id": "nahut_k_p1_p",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 74.853,
+        "id": "nahut_k_p1_i",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 80.45,
+        "id": "nahut_k_p2",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 91.451,
+        "id": "nahut_oppressive_gravity_detection",
+        "kind": "counter",
+        "value": 1
+      },
+      {
+        "at_secs": 93.34,
+        "id": "nahut_k_r_p2_c",
+        "kind": "counter",
+        "value": 1
+      },
+      {
+        "at_secs": 101.77,
+        "id": "nahut_k_r_p2_c",
+        "kind": "counter",
+        "value": 2
+      },
+      {
+        "at_secs": 105.551,
+        "id": "nahut_k_r_p2_c",
+        "kind": "counter",
+        "value": 0
+      },
+      {
+        "at_secs": 122.68,
+        "id": "nahut_k_r_p2_c",
+        "kind": "counter",
+        "value": 1
+      },
+      {
+        "at_secs": 130.993,
+        "id": "nahut_k_r_p2_c",
+        "kind": "counter",
+        "value": 2
+      },
+      {
+        "at_secs": 133.493,
+        "id": "nahut_k_r_p2_c",
+        "kind": "counter",
+        "value": 0
+      },
+      {
+        "at_secs": 140.453,
+        "id": "nahut_k_p3",
+        "kind": "phase"
+      }
+    ],
+    "cues": [
+      {
+        "at_secs": 29.912,
+        "id": "nahut_k_sup"
+      },
+      {
+        "at_secs": 35.142,
+        "id": "nahut_k_md_p"
+      },
+      {
+        "at_secs": 39.146,
+        "id": "nahut_k_es"
+      },
+      {
+        "at_secs": 70.738,
+        "id": "nahut_k_md_p"
+      },
+      {
+        "at_secs": 74.742,
+        "id": "nahut_k_es"
+      },
+      {
+        "at_secs": 80.45,
+        "id": "nahut_k_p2_transition"
+      },
+      {
+        "at_secs": 91.538,
+        "id": "nahut_p2_opressive_gravity"
+      },
+      {
+        "at_secs": 95.844,
+        "id": "nahut_k_p2_gcd"
+      },
+      {
+        "at_secs": 98.335,
+        "id": "nahut_k_r_p2_c"
+      },
+      {
+        "at_secs": 98.435,
+        "id": "nahut_k_r_p2"
+      },
+      {
+        "at_secs": 99.046,
+        "id": "nahut_k_sup"
+      },
+      {
+        "at_secs": 104.247,
+        "id": "nahut_k_p2_gcd"
+      },
+      {
+        "at_secs": 105.451,
+        "id": "nahut_k_gsw_p2_1st"
+      },
+      {
+        "at_secs": 105.648,
+        "id": "nahut_shockwave_after_lockout"
+      },
+      {
+        "at_secs": 106.837,
+        "id": "nahut_k_r_p2"
+      },
+      {
+        "at_secs": 110.051,
+        "id": "nahut_k_r_p2_sw"
+      },
+      {
+        "at_secs": 116.77,
+        "id": "nahut_k_p2_gcd"
+      },
+      {
+        "at_secs": 119.178,
+        "id": "nahut_k_r_p2_c"
+      },
+      {
+        "at_secs": 125.168,
+        "id": "nahut_k_p2_gcd"
+      },
+      {
+        "at_secs": 127.61,
+        "id": "nahut_k_r_p2_c"
+      },
+      {
+        "at_secs": 127.71,
+        "id": "nahut_k_r_p2"
+      },
+      {
+        "at_secs": 133.487,
+        "id": "nahut_k_p2_gcd"
+      },
+      {
+        "at_secs": 133.493,
+        "id": "nahut_k_gsw_p2"
+      },
+      {
+        "at_secs": 135.995,
+        "id": "nahut_k_r_p2"
+      },
+      {
+        "at_secs": 137.993,
+        "id": "nahut_k_r_p2_sw"
+      },
+      {
+        "at_secs": 140.006,
+        "id": "nahut_k_sup"
+      },
+      {
+        "at_secs": 140.453,
+        "id": "nahut_k_p3_t"
+      },
+      {
+        "at_secs": 140.453,
+        "id": "nahut_k_p3_t1"
+      }
+    ],
+    "duration_secs": 142.157,
+    "fight_id": 0,
+    "name": "NAHUT - 1",
+    "rules_version": 1,
+    "schema_version": 1,
+    "start": "2026-01-26T22:26:46",
+    "timers": [
+      {
+        "dynamic": false,
+        "end_secs": 29.912,
+        "ended": "expired",
+        "id": "nahut_k_sup",
+        "moves": [],
+        "name": "Suppressed",
+        "show_at_secs": 0.0,
+        "start_secs": 13.912,
+        "stop_secs": 29.912
+      },
+      {
+        "dynamic": false,
+        "end_secs": 35.142,
+        "ended": "expired",
+        "id": "nahut_k_md_p",
+        "moves": [],
+        "name": "Mass Distortion",
+        "show_at_secs": 0.0,
+        "start_secs": 27.142,
+        "stop_secs": 35.142
+      },
+      {
+        "dynamic": false,
+        "end_secs": 39.146,
+        "ended": "expired",
+        "id": "nahut_k_es",
+        "moves": [],
+        "name": "Energized Slice",
+        "show_at_secs": 0.0,
+        "start_secs": 27.146,
+        "stop_secs": 39.146
+      },
+      {
+        "dynamic": false,
+        "end_secs": 48.618,
+        "ended": "canceled",
+        "id": "nahut_k_md",
+        "moves": [],
+        "name": "Mass Distortion",
+        "show_at_secs": 0.0,
+        "start_secs": 36.618,
+        "stop_secs": 41.84
+      },
+      {
+        "dynamic": false,
+        "end_secs": 51.423,
+        "ended": "canceled",
+        "id": "nahut_k_es",
+        "moves": [],
+        "name": "Energized Slice",
+        "show_at_secs": 0.0,
+        "start_secs": 39.423,
+        "stop_secs": 41.84
+      },
+      {
+        "dynamic": false,
+        "end_secs": 70.738,
+        "ended": "expired",
+        "id": "nahut_k_md_p",
+        "moves": [],
+        "name": "Mass Distortion",
+        "show_at_secs": 0.0,
+        "start_secs": 62.738,
+        "stop_secs": 70.738
+      },
+      {
+        "dynamic": false,
+        "end_secs": 74.742,
+        "ended": "expired",
+        "id": "nahut_k_es",
+        "moves": [],
+        "name": "Energized Slice",
+        "show_at_secs": 0.0,
+        "start_secs": 62.742,
+        "stop_secs": 74.742
+      },
+      {
+        "dynamic": false,
+        "end_secs": 84.036,
+        "ended": "canceled",
+        "id": "nahut_k_md",
+        "moves": [],
+        "name": "Mass Distortion",
+        "show_at_secs": 0.0,
+        "start_secs": 72.036,
+        "stop_secs": 74.853
+      },
+      {
+        "dynamic": false,
+        "end_secs": 140.453,
+        "ended": "expired",
+        "id": "nahut_k_p3_t",
+        "moves": [],
+        "name": "Spaghettification Check",
+        "show_at_secs": 0.0,
+        "start_secs": 80.453,
+        "stop_secs": 140.453
+      },
+      {
+        "dynamic": false,
+        "end_secs": 99.046,
+        "ended": "expired",
+        "id": "nahut_k_sup",
+        "moves": [],
+        "name": "Suppressed",
+        "show_at_secs": 0.0,
+        "start_secs": 83.046,
+        "stop_secs": 99.046
+      },
+      {
+        "dynamic": false,
+        "end_secs": 105.451,
+        "ended": "expired",
+        "id": "nahut_k_gsw_p2_1st",
+        "moves": [],
+        "name": "Gravitic Shockwave Lockout",
+        "show_at_secs": 0.0,
+        "start_secs": 89.451,
+        "stop_secs": 105.451
+      },
+      {
+        "dynamic": false,
+        "end_secs": 98.335,
+        "ended": "expired",
+        "id": "nahut_k_r_p2_c",
+        "moves": [],
+        "name": "Railgun",
+        "show_at_secs": 0.0,
+        "start_secs": 90.335,
+        "stop_secs": 98.335
+      },
+      {
+        "dynamic": false,
+        "end_secs": 106.747,
+        "ended": "canceled",
+        "id": "nahut_k_r_p2_c",
+        "moves": [],
+        "name": "Railgun",
+        "show_at_secs": 0.0,
+        "start_secs": 98.747,
+        "stop_secs": 101.77
+      },
+      {
+        "dynamic": false,
+        "end_secs": 110.051,
+        "ended": "expired",
+        "id": "nahut_k_r_p2_sw",
+        "moves": [],
+        "name": "Railgun",
+        "show_at_secs": 0.0,
+        "start_secs": 105.551,
+        "stop_secs": 110.051
+      },
+      {
+        "dynamic": false,
+        "end_secs": 119.178,
+        "ended": "expired",
+        "id": "nahut_k_r_p2_c",
+        "moves": [],
+        "name": "Railgun",
+        "show_at_secs": 0.0,
+        "start_secs": 111.178,
+        "stop_secs": 119.178
+      },
+      {
+        "dynamic": false,
+        "end_secs": 127.61,
+        "ended": "expired",
+        "id": "nahut_k_r_p2_c",
+        "moves": [],
+        "name": "Railgun",
+        "show_at_secs": 0.0,
+        "start_secs": 119.61,
+        "stop_secs": 127.61
+      },
+      {
+        "dynamic": false,
+        "end_secs": 140.006,
+        "ended": "expired",
+        "id": "nahut_k_sup",
+        "moves": [],
+        "name": "Suppressed",
+        "show_at_secs": 0.0,
+        "start_secs": 124.006,
+        "stop_secs": 140.006
+      },
+      {
+        "dynamic": false,
+        "end_secs": 135.985,
+        "ended": "canceled",
+        "id": "nahut_k_r_p2_c",
+        "moves": [],
+        "name": "Railgun",
+        "show_at_secs": 0.0,
+        "start_secs": 127.985,
+        "stop_secs": 130.993
+      },
+      {
+        "dynamic": false,
+        "end_secs": 133.493,
+        "ended": "expired",
+        "id": "nahut_k_gsw_p2",
+        "moves": [],
+        "name": "Gravitic Shockwave",
+        "show_at_secs": 0.0,
+        "start_secs": 130.993,
+        "stop_secs": 133.493
+      },
+      {
+        "dynamic": false,
+        "end_secs": 137.993,
+        "ended": "expired",
+        "id": "nahut_k_r_p2_sw",
+        "moves": [],
+        "name": "Railgun",
+        "show_at_secs": 0.0,
+        "start_secs": 133.493,
+        "stop_secs": 137.993
+      },
+      {
+        "dynamic": false,
+        "end_secs": 150.453,
+        "ended": "canceled",
+        "id": "nahut_k_p3_adds_1st",
+        "moves": [],
+        "name": "Turrets",
+        "show_at_secs": 0.0,
+        "start_secs": 140.453,
+        "stop_secs": 142.157
+      },
+      {
+        "dynamic": false,
+        "end_secs": 155.453,
+        "ended": "canceled",
+        "id": "nahut_k_p3_gsw_1st",
+        "moves": [],
+        "name": "Gravitic Shockwave",
+        "show_at_secs": 0.0,
+        "start_secs": 140.453,
+        "stop_secs": 142.157
+      },
+      {
+        "dynamic": false,
+        "end_secs": 152.453,
+        "ended": "canceled",
+        "id": "nahut_k_p3_md_1st",
+        "moves": [],
+        "name": "Mass Distortion",
+        "show_at_secs": 0.0,
+        "start_secs": 140.453,
+        "stop_secs": 142.157
+      },
+      {
+        "dynamic": false,
+        "end_secs": 149.071,
+        "ended": "canceled",
+        "id": "nahut_k_r_p2_c",
+        "moves": [],
+        "name": "Railgun",
+        "show_at_secs": 0.0,
+        "start_secs": 141.071,
+        "stop_secs": 142.157
+      }
+    ]
+  }
+]

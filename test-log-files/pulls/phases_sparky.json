@@ -1,0 +1,409 @@
+[
+  {
+    "alerts": [
+      {
+        "at_secs": 102.835,
+        "id": "sparky_brutalize",
+        "text": "Brutalize"
+      }
+    ],
+    "changes": [
+      {
+        "at_secs": 0.862,
+        "id": "sparky_p1",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 29.294,
+        "id": "sparky_p2",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 75.753,
+        "id": "sparky_p3",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 130.153,
+        "id": "sparky_burn",
+        "kind": "phase"
+      }
+    ],
+    "cues": [
+      {
+        "at_secs": 17.167,
+        "id": "sparky_shoulder_throw"
+      },
+      {
+        "at_secs": 18.633,
+        "id": "sparky_roar_adds"
+      },
+      {
+        "at_secs": 35.048,
+        "id": "sparky_shoulder_throw"
+      },
+      {
+        "at_secs": 35.744,
+        "id": "sparky_rampage_first"
+      },
+      {
+        "at_secs": 51.063,
+        "id": "sparky_rampage_end"
+      },
+      {
+        "at_secs": 53.063,
+        "id": "sparky_forceful_roar_adds"
+      },
+      {
+        "at_secs": 69.492,
+        "id": "sparky_shoulder_throw"
+      },
+      {
+        "at_secs": 82.541,
+        "id": "sparky_shoulder_throw"
+      },
+      {
+        "at_secs": 87.177,
+        "id": "sparky_rampage_p2"
+      },
+      {
+        "at_secs": 102.834,
+        "id": "sparky_rampage_end"
+      },
+      {
+        "at_secs": 102.835,
+        "id": "sparky_brutalize"
+      },
+      {
+        "at_secs": 124.953,
+        "id": "sparky_shoulder_throw"
+      },
+      {
+        "at_secs": 136.153,
+        "id": "sparky_desperate_roar_first"
+      },
+      {
+        "at_secs": 138.128,
+        "id": "sparky_shoulder_throw"
+      },
+      {
+        "at_secs": 147.227,
+        "id": "sparky_desperate_roar"
+      },
+      {
+        "at_secs": 151.145,
+        "id": "sparky_shoulder_throw"
+      },
+      {
+        "at_secs": 153.981,
+        "id": "sparky_desperate_roar"
+      },
+      {
+        "at_secs": 161.157,
+        "id": "sparky_desperate_roar"
+      },
+      {
+        "at_secs": 165.564,
+        "id": "sparky_shoulder_throw"
+      },
+      {
+        "at_secs": 167.868,
+        "id": "sparky_desperate_roar"
+      }
+    ],
+    "duration_secs": 174.042,
+    "fight_id": 0,
+    "name": "Sparky - 1",
+    "rules_version": 1,
+    "schema_version": 1,
+    "start": "2026-01-26T23:02:26",
+    "timers": [
+      {
+        "dynamic": false,
+        "end_secs": 375.0,
+        "ended": "canceled",
+        "id": "sparky_enrage",
+        "moves": [],
+        "name": "Enrage",
+        "show_at_secs": 60.0,
+        "start_secs": 0.0,
+        "stop_secs": 174.042
+      },
+      {
+        "dynamic": false,
+        "end_secs": 18.633,
+        "ended": "expired",
+        "id": "sparky_roar_adds",
+        "moves": [],
+        "name": "Roar (Adds)",
+        "show_at_secs": 0.0,
+        "start_secs": 1.133,
+        "stop_secs": 18.633
+      },
+      {
+        "dynamic": false,
+        "end_secs": 17.167,
+        "ended": "expired",
+        "id": "sparky_shoulder_throw",
+        "moves": [],
+        "name": "Shoulder Throw",
+        "show_at_secs": 0.0,
+        "start_secs": 4.167,
+        "stop_secs": 17.167
+      },
+      {
+        "dynamic": false,
+        "end_secs": 36.454,
+        "ended": "canceled",
+        "id": "sparky_roar_adds",
+        "moves": [],
+        "name": "Roar (Adds)",
+        "show_at_secs": 0.0,
+        "start_secs": 18.954,
+        "stop_secs": 29.744
+      },
+      {
+        "dynamic": false,
+        "end_secs": 35.048,
+        "ended": "expired",
+        "id": "sparky_shoulder_throw",
+        "moves": [],
+        "name": "Shoulder Throw",
+        "show_at_secs": 0.0,
+        "start_secs": 22.048,
+        "stop_secs": 35.048
+      },
+      {
+        "dynamic": false,
+        "end_secs": 35.744,
+        "ended": "expired",
+        "id": "sparky_rampage_first",
+        "moves": [],
+        "name": "Rampage",
+        "show_at_secs": 0.0,
+        "start_secs": 29.744,
+        "stop_secs": 35.744
+      },
+      {
+        "dynamic": false,
+        "end_secs": 53.063,
+        "ended": "expired",
+        "id": "sparky_forceful_roar_adds",
+        "moves": [],
+        "name": "Forceful Roar (Adds)",
+        "show_at_secs": 0.0,
+        "start_secs": 36.063,
+        "stop_secs": 53.063
+      },
+      {
+        "dynamic": false,
+        "end_secs": 51.063,
+        "ended": "expired",
+        "id": "sparky_rampage_end",
+        "moves": [],
+        "name": "Rampage End",
+        "show_at_secs": 0.0,
+        "start_secs": 36.063,
+        "stop_secs": 51.063
+      },
+      {
+        "dynamic": false,
+        "end_secs": 87.177,
+        "ended": "expired",
+        "id": "sparky_rampage_p2",
+        "moves": [],
+        "name": "Rampage",
+        "show_at_secs": 0.0,
+        "start_secs": 51.177,
+        "stop_secs": 87.177
+      },
+      {
+        "dynamic": false,
+        "end_secs": 69.492,
+        "ended": "expired",
+        "id": "sparky_shoulder_throw",
+        "moves": [],
+        "name": "Shoulder Throw",
+        "show_at_secs": 0.0,
+        "start_secs": 56.492,
+        "stop_secs": 69.492
+      },
+      {
+        "dynamic": false,
+        "end_secs": 82.541,
+        "ended": "expired",
+        "id": "sparky_shoulder_throw",
+        "moves": [],
+        "name": "Shoulder Throw",
+        "show_at_secs": 0.0,
+        "start_secs": 69.541,
+        "stop_secs": 82.541
+      },
+      {
+        "dynamic": false,
+        "end_secs": 96.045,
+        "ended": "canceled",
+        "id": "sparky_shoulder_throw",
+        "moves": [],
+        "name": "Shoulder Throw",
+        "show_at_secs": 0.0,
+        "start_secs": 83.045,
+        "stop_secs": 87.834
+      },
+      {
+        "dynamic": false,
+        "end_secs": 102.834,
+        "ended": "expired",
+        "id": "sparky_rampage_end",
+        "moves": [],
+        "name": "Rampage End",
+        "show_at_secs": 0.0,
+        "start_secs": 87.834,
+        "stop_secs": 102.834
+      },
+      {
+        "dynamic": false,
+        "end_secs": 148.835,
+        "ended": "canceled",
+        "id": "sparky_rampage_p3",
+        "moves": [],
+        "name": "Rampage",
+        "show_at_secs": 0.0,
+        "start_secs": 102.835,
+        "stop_secs": 130.153
+      },
+      {
+        "dynamic": false,
+        "end_secs": 124.953,
+        "ended": "expired",
+        "id": "sparky_shoulder_throw",
+        "moves": [],
+        "name": "Shoulder Throw",
+        "show_at_secs": 0.0,
+        "start_secs": 111.953,
+        "stop_secs": 124.953
+      },
+      {
+        "dynamic": false,
+        "end_secs": 138.128,
+        "ended": "expired",
+        "id": "sparky_shoulder_throw",
+        "moves": [],
+        "name": "Shoulder Throw",
+        "show_at_secs": 0.0,
+        "start_secs": 125.128,
+        "stop_secs": 138.128
+      },
+      {
+        "dynamic": false,
+        "end_secs": 136.153,
+        "ended": "expired",
+        "id": "sparky_desperate_roar_first",
+        "moves": [],
+        "name": "Desperate Roar (Adds)",
+        "show_at_secs": 0.0,
+        "start_secs": 130.153,
+        "stop_secs": 136.153
+      },
+      {
+        "dynamic": false,
+        "end_secs": 141.456,
+        "ended": "restarted",
+        "id": "sparky_desperate_roar",
+        "moves": [],
+        "name": "Desperate Roar (Adds)",
+        "show_at_secs": 0.0,
+        "start_secs": 135.456,
+        "stop_secs": 141.227
+      },
+      {
+        "dynamic": false,
+        "end_secs": 151.145,
+        "ended": "expired",
+        "id": "sparky_shoulder_throw",
+        "moves": [],
+        "name": "Shoulder Throw",
+        "show_at_secs": 0.0,
+        "start_secs": 138.145,
+        "stop_secs": 151.145
+      },
+      {
+        "dynamic": false,
+        "end_secs": 147.227,
+        "ended": "expired",
+        "id": "sparky_desperate_roar",
+        "moves": [],
+        "name": "Desperate Roar (Adds)",
+        "show_at_secs": 0.0,
+        "start_secs": 141.227,
+        "stop_secs": 147.227
+      },
+      {
+        "dynamic": false,
+        "end_secs": 153.981,
+        "ended": "expired",
+        "id": "sparky_desperate_roar",
+        "moves": [],
+        "name": "Desperate Roar (Adds)",
+        "show_at_secs": 0.0,
+        "start_secs": 147.981,
+        "stop_secs": 153.981
+      },
+      {
+        "dynamic": false,
+        "end_secs": 165.564,
+        "ended": "expired",
+        "id": "sparky_shoulder_throw",
+        "moves": [],
+        "name": "Shoulder Throw",
+        "show_at_secs": 0.0,
+        "start_secs": 152.564,
+        "stop_secs": 165.564
+      },
+      {
+        "dynamic": false,
+        "end_secs": 161.157,
+        "ended": "expired",
+        "id": "sparky_desperate_roar",
+        "moves": [],
+        "name": "Desperate Roar (Adds)",
+        "show_at_secs": 0.0,
+        "start_secs": 155.157,
+        "stop_secs": 161.157
+      },
+      {
+        "dynamic": false,
+        "end_secs": 167.868,
+        "ended": "expired",
+        "id": "sparky_desperate_roar",
+        "moves": [],
+        "name": "Desperate Roar (Adds)",
+        "show_at_secs": 0.0,
+        "start_secs": 161.868,
+        "stop_secs": 167.868
+      },
+      {
+        "dynamic": false,
+        "end_secs": 179.608,
+        "ended": "canceled",
+        "id": "sparky_shoulder_throw",
+        "moves": [],
+        "name": "Shoulder Throw",
+        "show_at_secs": 0.0,
+        "start_secs": 166.608,
+        "stop_secs": 174.042
+      },
+      {
+        "dynamic": false,
+        "end_secs": 175.185,
+        "ended": "canceled",
+        "id": "sparky_desperate_roar",
+        "moves": [],
+        "name": "Desperate Roar (Adds)",
+        "show_at_secs": 0.0,
+        "start_secs": 169.185,
+        "stop_secs": 174.042
+      }
+    ]
+  }
+]

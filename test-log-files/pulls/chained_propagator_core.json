@@ -1,0 +1,1011 @@
+[
+  {
+    "alerts": [
+      {
+        "at_secs": 26.435,
+        "id": "propagator_core_xr53_hungering_bite_alert",
+        "text": "Hungering Bite"
+      },
+      {
+        "at_secs": 30.0,
+        "id": "propagator_core_xr53_prey_seeker_soon",
+        "text": "Prey Seeker Soon"
+      },
+      {
+        "at_secs": 58.537,
+        "id": "propagator_core_xr53_hungering_bite_alert",
+        "text": "Hungering Bite"
+      },
+      {
+        "at_secs": 89.659,
+        "id": "propagator_core_xr53_hungering_bite_alert",
+        "text": "Hungering Bite"
+      },
+      {
+        "at_secs": 113.167,
+        "id": "propagator_core_xr53_hungering_bite_alert",
+        "text": "Hungering Bite"
+      },
+      {
+        "at_secs": 191.326,
+        "id": "propagator_core_xr53_hungering_bite_alert",
+        "text": "Hungering Bite"
+      },
+      {
+        "at_secs": 192.492,
+        "id": "propagator_core_xr53_prey_seeker_soon",
+        "text": "Prey Seeker Soon"
+      },
+      {
+        "at_secs": 221.647,
+        "id": "propagator_core_xr53_hungering_bite_alert",
+        "text": "Hungering Bite"
+      },
+      {
+        "at_secs": 253.586,
+        "id": "propagator_core_xr53_hungering_bite_alert",
+        "text": "Hungering Bite"
+      }
+    ],
+    "changes": [
+      {
+        "at_secs": 0.031,
+        "id": "propagator_core_xr53_intro",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 133.279,
+        "id": "propagator_core_xr53_prime_directive",
+        "kind": "phase"
+      },
+      {
+        "at_secs": 164.835,
+        "id": "propagator_core_xr53_main_phase",
+        "kind": "phase"
+      }
+    ],
+    "cues": [
+      {
+        "at_secs": 15.0,
+        "id": "propagator_core_xr53_hunting_grounds_cs"
+      },
+      {
+        "at_secs": 19.71,
+        "id": "propagator_core_xr53_prepare_for_harvest"
+      },
+      {
+        "at_secs": 24.0,
+        "id": "propagator_core_xr53_acidic_rocketry_cs"
+      },
+      {
+        "at_secs": 25.0,
+        "id": "propagator_core_xr53_hungering_bite_cs"
+      },
+      {
+        "at_secs": 26.435,
+        "id": "propagator_core_xr53_hungering_bite_alert"
+      },
+      {
+        "at_secs": 30.031,
+        "id": "propagator_core_xr53_prey_seeker_soon"
+      },
+      {
+        "at_secs": 33.714,
+        "id": "propagator_core_xr53_lethal_strike"
+      },
+      {
+        "at_secs": 34.484,
+        "id": "propagator_core_xr53_extraneous_expulsion"
+      },
+      {
+        "at_secs": 40.122,
+        "id": "propagator_core_xr53_prepare_for_harvest"
+      },
+      {
+        "at_secs": 45.829,
+        "id": "propagator_core_xr53_hunting_grounds"
+      },
+      {
+        "at_secs": 48.935,
+        "id": "propagator_core_xr53_hungering_bite"
+      },
+      {
+        "at_secs": 53.716,
+        "id": "propagator_core_xr53_acidic_rocketry"
+      },
+      {
+        "at_secs": 58.537,
+        "id": "propagator_core_xr53_hungering_bite_alert"
+      },
+      {
+        "at_secs": 59.416,
+        "id": "propagator_core_xr53_prepare_for_harvest"
+      },
+      {
+        "at_secs": 67.706,
+        "id": "propagator_core_xr53_lethal_strike"
+      },
+      {
+        "at_secs": 75.928,
+        "id": "propagator_core_xr53_acidic_rocketry"
+      },
+      {
+        "at_secs": 76.232,
+        "id": "propagator_core_xr53_extraneous_expulsion"
+      },
+      {
+        "at_secs": 81.037,
+        "id": "propagator_core_xr53_hungering_bite"
+      },
+      {
+        "at_secs": 82.341,
+        "id": "propagator_core_xr53_prepare_for_harvest"
+      },
+      {
+        "at_secs": 89.659,
+        "id": "propagator_core_xr53_hungering_bite_alert"
+      },
+      {
+        "at_secs": 90.538,
+        "id": "propagator_core_xr53_prey_seeker"
+      },
+      {
+        "at_secs": 97.332,
+        "id": "propagator_core_xr53_hunting_grounds"
+      },
+      {
+        "at_secs": 101.346,
+        "id": "propagator_core_xr53_prepare_for_harvest"
+      },
+      {
+        "at_secs": 103.537,
+        "id": "propagator_core_xr53_lethal_strike"
+      },
+      {
+        "at_secs": 104.836,
+        "id": "propagator_core_xr53_extraneous_expulsion"
+      },
+      {
+        "at_secs": 107.163,
+        "id": "propagator_core_xr53_acidic_rocketry"
+      },
+      {
+        "at_secs": 112.159,
+        "id": "propagator_core_xr53_hungering_bite"
+      },
+      {
+        "at_secs": 113.167,
+        "id": "propagator_core_xr53_hungering_bite_alert"
+      },
+      {
+        "at_secs": 120.0,
+        "id": "propagator_core_xr53_1st_prime_directive"
+      },
+      {
+        "at_secs": 162.492,
+        "id": "propagator_core_xr53_recovery_ends"
+      },
+      {
+        "at_secs": 164.492,
+        "id": "propagator_core_xr53_lethal_strike_rc"
+      },
+      {
+        "at_secs": 169.992,
+        "id": "propagator_core_xr53_extraneous_expulsion_cs"
+      },
+      {
+        "at_secs": 177.492,
+        "id": "propagator_core_xr53_hunting_grounds_cs"
+      },
+      {
+        "at_secs": 181.712,
+        "id": "propagator_core_xr53_prepare_for_harvest"
+      },
+      {
+        "at_secs": 186.492,
+        "id": "propagator_core_xr53_acidic_rocketry_cs"
+      },
+      {
+        "at_secs": 187.492,
+        "id": "propagator_core_xr53_hungering_bite_cs"
+      },
+      {
+        "at_secs": 191.326,
+        "id": "propagator_core_xr53_hungering_bite_alert"
+      },
+      {
+        "at_secs": 192.496,
+        "id": "propagator_core_xr53_prey_seeker_soon"
+      },
+      {
+        "at_secs": 196.797,
+        "id": "propagator_core_xr53_lethal_strike"
+      },
+      {
+        "at_secs": 197.503,
+        "id": "propagator_core_xr53_extraneous_expulsion"
+      },
+      {
+        "at_secs": 203.215,
+        "id": "propagator_core_xr53_prepare_for_harvest"
+      },
+      {
+        "at_secs": 208.797,
+        "id": "propagator_core_xr53_acidic_rocketry"
+      },
+      {
+        "at_secs": 208.927,
+        "id": "propagator_core_xr53_hunting_grounds"
+      },
+      {
+        "at_secs": 213.826,
+        "id": "propagator_core_xr53_hungering_bite"
+      },
+      {
+        "at_secs": 221.647,
+        "id": "propagator_core_xr53_hungering_bite_alert"
+      },
+      {
+        "at_secs": 226.54,
+        "id": "propagator_core_xr53_prepare_for_harvest"
+      },
+      {
+        "at_secs": 228.719,
+        "id": "propagator_core_xr53_lethal_strike"
+      },
+      {
+        "at_secs": 229.937,
+        "id": "propagator_core_xr53_extraneous_expulsion"
+      },
+      {
+        "at_secs": 241.34,
+        "id": "propagator_core_xr53_hunting_grounds"
+      },
+      {
+        "at_secs": 244.147,
+        "id": "propagator_core_xr53_hungering_bite"
+      },
+      {
+        "at_secs": 245.953,
+        "id": "propagator_core_xr53_prepare_for_harvest"
+      },
+      {
+        "at_secs": 253.586,
+        "id": "propagator_core_xr53_hungering_bite_alert"
+      },
+      {
+        "at_secs": 261.046,
+        "id": "propagator_core_xr53_lethal_strike"
+      },
+      {
+        "at_secs": 261.973,
+        "id": "propagator_core_xr53_acidic_rocketry"
+      },
+      {
+        "at_secs": 262.262,
+        "id": "propagator_core_xr53_extraneous_expulsion"
+      },
+      {
+        "at_secs": 263.532,
+        "id": "propagator_core_xr53_prey_seeker"
+      },
+      {
+        "at_secs": 268.761,
+        "id": "propagator_core_xr53_prepare_for_harvest"
+      },
+      {
+        "at_secs": 274.461,
+        "id": "propagator_core_xr53_hunting_grounds"
+      },
+      {
+        "at_secs": 276.086,
+        "id": "propagator_core_xr53_hungering_bite"
+      },
+      {
+        "at_secs": 282.492,
+        "id": "propagator_core_xr53_prime_directive"
+      }
+    ],
+    "duration_secs": 294.431,
+    "fight_id": 0,
+    "name": "Propagator Core XR-53 - 1",
+    "rules_version": 1,
+    "schema_version": 1,
+    "start": "2026-01-26T00:14:23",
+    "timers": [
+      {
+        "dynamic": false,
+        "end_secs": 120.0,
+        "ended": "expired",
+        "id": "propagator_core_xr53_1st_prime_directive",
+        "moves": [],
+        "name": "1st Prime Directive",
+        "show_at_secs": 0.0,
+        "start_secs": 0.0,
+        "stop_secs": 120.0
+      },
+      {
+        "dynamic": false,
+        "end_secs": 24.0,
+        "ended": "expired",
+        "id": "propagator_core_xr53_acidic_rocketry_cs",
+        "moves": [],
+        "name": "Acidic Rocketry",
+        "show_at_secs": 0.0,
+        "start_secs": 0.0,
+        "stop_secs": 24.0
+      },
+      {
+        "dynamic": false,
+        "end_secs": 7.5,
+        "ended": "canceled",
+        "id": "propagator_core_xr53_extraneous_expulsion_cs",
+        "moves": [],
+        "name": "Extraneous Expulsion",
+        "show_at_secs": 0.0,
+        "start_secs": 0.0,
+        "stop_secs": 6.984
+      },
+      {
+        "dynamic": false,
+        "end_secs": 25.0,
+        "ended": "expired",
+        "id": "propagator_core_xr53_hungering_bite_cs",
+        "moves": [],
+        "name": "Hungering Bite",
+        "show_at_secs": 0.0,
+        "start_secs": 0.0,
+        "stop_secs": 25.0
+      },
+      {
+        "dynamic": false,
+        "end_secs": 15.0,
+        "ended": "expired",
+        "id": "propagator_core_xr53_hunting_grounds_cs",
+        "moves": [],
+        "name": "Hunting Grounds",
+        "show_at_secs": 0.0,
+        "start_secs": 0.0,
+        "stop_secs": 15.0
+      },
+      {
+        "dynamic": false,
+        "end_secs": 19.71,
+        "ended": "expired",
+        "id": "propagator_core_xr53_prepare_for_harvest",
+        "moves": [],
+        "name": "Prepare for Harvest",
+        "show_at_secs": 0.0,
+        "start_secs": 1.71,
+        "stop_secs": 19.71
+      },
+      {
+        "dynamic": false,
+        "end_secs": 33.714,
+        "ended": "expired",
+        "id": "propagator_core_xr53_lethal_strike",
+        "moves": [],
+        "name": "Lethal Strike",
+        "show_at_secs": 0.0,
+        "start_secs": 2.214,
+        "stop_secs": 33.714
+      },
+      {
+        "dynamic": false,
+        "end_secs": 34.484,
+        "ended": "expired",
+        "id": "propagator_core_xr53_extraneous_expulsion",
+        "moves": [],
+        "name": "Extraneous Expulsion",
+        "show_at_secs": 0.0,
+        "start_secs": 6.984,
+        "stop_secs": 34.484
+      },
+      {
+        "dynamic": false,
+        "end_secs": 45.829,
+        "ended": "expired",
+        "id": "propagator_core_xr53_hunting_grounds",
+        "moves": [],
+        "name": "Hunting Grounds",
+        "show_at_secs": 0.0,
+        "start_secs": 15.829,
+        "stop_secs": 45.829
+      },
+      {
+        "dynamic": false,
+        "end_secs": 40.122,
+        "ended": "expired",
+        "id": "propagator_core_xr53_prepare_for_harvest",
+        "moves": [],
+        "name": "Prepare for Harvest",
+        "show_at_secs": 0.0,
+        "start_secs": 22.122,
+        "stop_secs": 40.122
+      },
+      {
+        "dynamic": false,
+        "end_secs": 48.935,
+        "ended": "expired",
+        "id": "propagator_core_xr53_hungering_bite",
+        "moves": [],
+        "name": "Hungering Bite",
+        "show_at_secs": 0.0,
+        "start_secs": 26.435,
+        "stop_secs": 48.935
+      },
+      {
+        "dynamic": false,
+        "end_secs": 53.716,
+        "ended": "expired",
+        "id": "propagator_core_xr53_acidic_rocketry",
+        "moves": [],
+        "name": "Acidic Rocketry",
+        "show_at_secs": 0.0,
+        "start_secs": 32.716,
+        "stop_secs": 53.716
+      },
+      {
+        "dynamic": false,
+        "end_secs": 67.706,
+        "ended": "expired",
+        "id": "propagator_core_xr53_lethal_strike",
+        "moves": [],
+        "name": "Lethal Strike",
+        "show_at_secs": 0.0,
+        "start_secs": 36.206,
+        "stop_secs": 67.706
+      },
+      {
+        "dynamic": false,
+        "end_secs": 59.416,
+        "ended": "expired",
+        "id": "propagator_core_xr53_prepare_for_harvest",
+        "moves": [],
+        "name": "Prepare for Harvest",
+        "show_at_secs": 0.0,
+        "start_secs": 41.416,
+        "stop_secs": 59.416
+      },
+      {
+        "dynamic": false,
+        "end_secs": 90.538,
+        "ended": "expired",
+        "id": "propagator_core_xr53_prey_seeker",
+        "moves": [],
+        "name": "Prey Seeker",
+        "show_at_secs": 0.0,
+        "start_secs": 44.538,
+        "stop_secs": 90.538
+      },
+      {
+        "dynamic": false,
+        "end_secs": 76.232,
+        "ended": "expired",
+        "id": "propagator_core_xr53_extraneous_expulsion",
+        "moves": [],
+        "name": "Extraneous Expulsion",
+        "show_at_secs": 0.0,
+        "start_secs": 48.732,
+        "stop_secs": 76.232
+      },
+      {
+        "dynamic": false,
+        "end_secs": 75.928,
+        "ended": "expired",
+        "id": "propagator_core_xr53_acidic_rocketry",
+        "moves": [],
+        "name": "Acidic Rocketry",
+        "show_at_secs": 0.0,
+        "start_secs": 54.928,
+        "stop_secs": 75.928
+      },
+      {
+        "dynamic": false,
+        "end_secs": 81.037,
+        "ended": "expired",
+        "id": "propagator_core_xr53_hungering_bite",
+        "moves": [],
+        "name": "Hungering Bite",
+        "show_at_secs": 0.0,
+        "start_secs": 58.537,
+        "stop_secs": 81.037
+      },
+      {
+        "dynamic": false,
+        "end_secs": 82.341,
+        "ended": "expired",
+        "id": "propagator_core_xr53_prepare_for_harvest",
+        "moves": [],
+        "name": "Prepare for Harvest",
+        "show_at_secs": 0.0,
+        "start_secs": 64.341,
+        "stop_secs": 82.341
+      },
+      {
+        "dynamic": false,
+        "end_secs": 97.332,
+        "ended": "expired",
+        "id": "propagator_core_xr53_hunting_grounds",
+        "moves": [],
+        "name": "Hunting Grounds",
+        "show_at_secs": 0.0,
+        "start_secs": 67.332,
+        "stop_secs": 97.332
+      },
+      {
+        "dynamic": false,
+        "end_secs": 103.537,
+        "ended": "expired",
+        "id": "propagator_core_xr53_lethal_strike",
+        "moves": [],
+        "name": "Lethal Strike",
+        "show_at_secs": 0.0,
+        "start_secs": 72.037,
+        "stop_secs": 103.537
+      },
+      {
+        "dynamic": false,
+        "end_secs": 104.836,
+        "ended": "expired",
+        "id": "propagator_core_xr53_extraneous_expulsion",
+        "moves": [],
+        "name": "Extraneous Expulsion",
+        "show_at_secs": 0.0,
+        "start_secs": 77.336,
+        "stop_secs": 104.836
+      },
+      {
+        "dynamic": false,
+        "end_secs": 101.346,
+        "ended": "expired",
+        "id": "propagator_core_xr53_prepare_for_harvest",
+        "moves": [],
+        "name": "Prepare for Harvest",
+        "show_at_secs": 0.0,
+        "start_secs": 83.346,
+        "stop_secs": 101.346
+      },
+      {
+        "dynamic": false,
+        "end_secs": 107.163,
+        "ended": "expired",
+        "id": "propagator_core_xr53_acidic_rocketry",
+        "moves": [],
+        "name": "Acidic Rocketry",
+        "show_at_secs": 0.0,
+        "start_secs": 86.163,
+        "stop_secs": 107.163
+      },
+      {
+        "dynamic": false,
+        "end_secs": 112.159,
+        "ended": "expired",
+        "id": "propagator_core_xr53_hungering_bite",
+        "moves": [],
+        "name": "Hungering Bite",
+        "show_at_secs": 0.0,
+        "start_secs": 89.659,
+        "stop_secs": 112.159
+      },
+      {
+        "dynamic": false,
+        "end_secs": 142.07,
+        "ended": "canceled",
+        "id": "propagator_core_xr53_prey_seeker",
+        "moves": [],
+        "name": "Prey Seeker",
+        "show_at_secs": 0.0,
+        "start_secs": 96.07,
+        "stop_secs": 120.0
+      },
+      {
+        "dynamic": false,
+        "end_secs": 130.15,
+        "ended": "canceled",
+        "id": "propagator_core_xr53_hunting_grounds",
+        "moves": [],
+        "name": "Hunting Grounds",
+        "show_at_secs": 0.0,
+        "start_secs": 100.15,
+        "stop_secs": 120.0
+      },
+      {
+        "dynamic": false,
+        "end_secs": 136.371,
+        "ended": "canceled",
+        "id": "propagator_core_xr53_lethal_strike",
+        "moves": [],
+        "name": "Lethal Strike",
+        "show_at_secs": 0.0,
+        "start_secs": 104.871,
+        "stop_secs": 120.0
+      },
+      {
+        "dynamic": false,
+        "end_secs": 128.07,
+        "ended": "canceled",
+        "id": "propagator_core_xr53_prepare_for_harvest",
+        "moves": [],
+        "name": "Prepare for Harvest",
+        "show_at_secs": 0.0,
+        "start_secs": 110.07,
+        "stop_secs": 120.0
+      },
+      {
+        "dynamic": false,
+        "end_secs": 135.667,
+        "ended": "canceled",
+        "id": "propagator_core_xr53_hungering_bite",
+        "moves": [],
+        "name": "Hungering Bite",
+        "show_at_secs": 0.0,
+        "start_secs": 113.167,
+        "stop_secs": 120.0
+      },
+      {
+        "dynamic": false,
+        "end_secs": 146.589,
+        "ended": "canceled",
+        "id": "propagator_core_xr53_extraneous_expulsion",
+        "moves": [],
+        "name": "Extraneous Expulsion",
+        "show_at_secs": 0.0,
+        "start_secs": 119.089,
+        "stop_secs": 120.0
+      },
+      {
+        "dynamic": false,
+        "end_secs": 164.492,
+        "ended": "expired",
+        "id": "propagator_core_xr53_lethal_strike_rc",
+        "moves": [],
+        "name": "Lethal Strike",
+        "show_at_secs": 0.0,
+        "start_secs": 132.492,
+        "stop_secs": 164.492
+      },
+      {
+        "dynamic": false,
+        "end_secs": 162.492,
+        "ended": "expired",
+        "id": "propagator_core_xr53_recovery_ends",
+        "moves": [],
+        "name": "Recovery Ends",
+        "show_at_secs": 0.0,
+        "start_secs": 132.492,
+        "stop_secs": 162.492
+      },
+      {
+        "dynamic": false,
+        "end_secs": 186.492,
+        "ended": "expired",
+        "id": "propagator_core_xr53_acidic_rocketry_cs",
+        "moves": [],
+        "name": "Acidic Rocketry",
+        "show_at_secs": 0.0,
+        "start_secs": 162.492,
+        "stop_secs": 186.492
+      },
+      {
+        "dynamic": false,
+        "end_secs": 169.992,
+        "ended": "expired",
+        "id": "propagator_core_xr53_extraneous_expulsion_cs",
+        "moves": [],
+        "name": "Extraneous Expulsion",
+        "show_at_secs": 0.0,
+        "start_secs": 162.492,
+        "stop_secs": 169.992
+      },
+      {
+        "dynamic": false,
+        "end_secs": 187.492,
+        "ended": "expired",
+        "id": "propagator_core_xr53_hungering_bite_cs",
+        "moves": [],
+        "name": "Hungering Bite",
+        "show_at_secs": 0.0,
+        "start_secs": 162.492,
+        "stop_secs": 187.492
+      },
+      {
+        "dynamic": false,
+        "end_secs": 177.492,
+        "ended": "expired",
+        "id": "propagator_core_xr53_hunting_grounds_cs",
+        "moves": [],
+        "name": "Hunting Grounds",
+        "show_at_secs": 0.0,
+        "start_secs": 162.492,
+        "stop_secs": 177.492
+      },
+      {
+        "dynamic": false,
+        "end_secs": 181.712,
+        "ended": "expired",
+        "id": "propagator_core_xr53_prepare_for_harvest",
+        "moves": [],
+        "name": "Prepare for Harvest",
+        "show_at_secs": 0.0,
+        "start_secs": 163.712,
+        "stop_secs": 181.712
+      },
+      {
+        "dynamic": false,
+        "end_secs": 282.492,
+        "ended": "expired",
+        "id": "propagator_core_xr53_prime_directive",
+        "moves": [],
+        "name": "Prime Directive",
+        "show_at_secs": 0.0,
+        "start_secs": 164.492,
+        "stop_secs": 282.492
+      },
+      {
+        "dynamic": false,
+        "end_secs": 196.797,
+        "ended": "expired",
+        "id": "propagator_core_xr53_lethal_strike",
+        "moves": [],
+        "name": "Lethal Strike",
+        "show_at_secs": 0.0,
+        "start_secs": 165.297,
+        "stop_secs": 196.797
+      },
+      {
+        "dynamic": false,
+        "end_secs": 197.503,
+        "ended": "expired",
+        "id": "propagator_core_xr53_extraneous_expulsion",
+        "moves": [],
+        "name": "Extraneous Expulsion",
+        "show_at_secs": 0.0,
+        "start_secs": 170.003,
+        "stop_secs": 197.503
+      },
+      {
+        "dynamic": false,
+        "end_secs": 208.927,
+        "ended": "expired",
+        "id": "propagator_core_xr53_hunting_grounds",
+        "moves": [],
+        "name": "Hunting Grounds",
+        "show_at_secs": 0.0,
+        "start_secs": 178.927,
+        "stop_secs": 208.927
+      },
+      {
+        "dynamic": false,
+        "end_secs": 203.215,
+        "ended": "expired",
+        "id": "propagator_core_xr53_prepare_for_harvest",
+        "moves": [],
+        "name": "Prepare for Harvest",
+        "show_at_secs": 0.0,
+        "start_secs": 185.215,
+        "stop_secs": 203.215
+      },
+      {
+        "dynamic": false,
+        "end_secs": 208.797,
+        "ended": "expired",
+        "id": "propagator_core_xr53_acidic_rocketry",
+        "moves": [],
+        "name": "Acidic Rocketry",
+        "show_at_secs": 0.0,
+        "start_secs": 187.797,
+        "stop_secs": 208.797
+      },
+      {
+        "dynamic": false,
+        "end_secs": 213.826,
+        "ended": "expired",
+        "id": "propagator_core_xr53_hungering_bite",
+        "moves": [],
+        "name": "Hungering Bite",
+        "show_at_secs": 0.0,
+        "start_secs": 191.326,
+        "stop_secs": 213.826
+      },
+      {
+        "dynamic": false,
+        "end_secs": 228.719,
+        "ended": "expired",
+        "id": "propagator_core_xr53_lethal_strike",
+        "moves": [],
+        "name": "Lethal Strike",
+        "show_at_secs": 0.0,
+        "start_secs": 197.219,
+        "stop_secs": 228.719
+      },
+      {
+        "dynamic": false,
+        "end_secs": 229.937,
+        "ended": "expired",
+        "id": "propagator_core_xr53_extraneous_expulsion",
+        "moves": [],
+        "name": "Extraneous Expulsion",
+        "show_at_secs": 0.0,
+        "start_secs": 202.437,
+        "stop_secs": 229.937
+      },
+      {
+        "dynamic": false,
+        "end_secs": 226.54,
+        "ended": "expired",
+        "id": "propagator_core_xr53_prepare_for_harvest",
+        "moves": [],
+        "name": "Prepare for Harvest",
+        "show_at_secs": 0.0,
+        "start_secs": 208.54,
+        "stop_secs": 226.54
+      },
+      {
+        "dynamic": false,
+        "end_secs": 241.34,
+        "ended": "expired",
+        "id": "propagator_core_xr53_hunting_grounds",
+        "moves": [],
+        "name": "Hunting Grounds",
+        "show_at_secs": 0.0,
+        "start_secs": 211.34,
+        "stop_secs": 241.34
+      },
+      {
+        "dynamic": false,
+        "end_secs": 263.532,
+        "ended": "expired",
+        "id": "propagator_core_xr53_prey_seeker",
+        "moves": [],
+        "name": "Prey Seeker",
+        "show_at_secs": 0.0,
+        "start_secs": 217.532,
+        "stop_secs": 263.532
+      },
+      {
+        "dynamic": false,
+        "end_secs": 244.147,
+        "ended": "expired",
+        "id": "propagator_core_xr53_hungering_bite",
+        "moves": [],
+        "name": "Hungering Bite",
+        "show_at_secs": 0.0,
+        "start_secs": 221.647,
+        "stop_secs": 244.147
+      },
+      {
+        "dynamic": false,
+        "end_secs": 245.953,
+        "ended": "expired",
+        "id": "propagator_core_xr53_prepare_for_harvest",
+        "moves": [],
+        "name": "Prepare for Harvest",
+        "show_at_secs": 0.0,
+        "start_secs": 227.953,
+        "stop_secs": 245.953
+      },
+      {
+        "dynamic": false,
+        "end_secs": 261.046,
+        "ended": "expired",
+        "id": "propagator_core_xr53_lethal_strike",
+        "moves": [],
+        "name": "Lethal Strike",
+        "show_at_secs": 0.0,
+        "start_secs": 229.546,
+        "stop_secs": 261.046
+      },
+      {
+        "dynamic": false,
+        "end_secs": 262.262,
+        "ended": "expired",
+        "id": "propagator_core_xr53_extraneous_expulsion",
+        "moves": [],
+        "name": "Extraneous Expulsion",
+        "show_at_secs": 0.0,
+        "start_secs": 234.762,
+        "stop_secs": 262.262
+      },
+      {
+        "dynamic": false,
+        "end_secs": 261.973,
+        "ended": "expired",
+        "id": "propagator_core_xr53_acidic_rocketry",
+        "moves": [],
+        "name": "Acidic Rocketry",
+        "show_at_secs": 0.0,
+        "start_secs": 240.973,
+        "stop_secs": 261.973
+      },
+      {
+        "dynamic": false,
+        "end_secs": 274.461,
+        "ended": "expired",
+        "id": "propagator_core_xr53_hunting_grounds",
+        "moves": [],
+        "name": "Hunting Grounds",
+        "show_at_secs": 0.0,
+        "start_secs": 244.461,
+        "stop_secs": 274.461
+      },
+      {
+        "dynamic": false,
+        "end_secs": 268.761,
+        "ended": "expired",
+        "id": "propagator_core_xr53_prepare_for_harvest",
+        "moves": [],
+        "name": "Prepare for Harvest",
+        "show_at_secs": 0.0,
+        "start_secs": 250.761,
+        "stop_secs": 268.761
+      },
+      {
+        "dynamic": false,
+        "end_secs": 276.086,
+        "ended": "expired",
+        "id": "propagator_core_xr53_hungering_bite",
+        "moves": [],
+        "name": "Hungering Bite",
+        "show_at_secs": 0.0,
+        "start_secs": 253.586,
+        "stop_secs": 276.086
+      },
+      {
+        "dynamic": false,
+        "end_secs": 294.079,
+        "ended": "canceled",
+        "id": "propagator_core_xr53_lethal_strike",
+        "moves": [],
+        "name": "Lethal Strike",
+        "show_at_secs": 0.0,
+        "start_secs": 262.579,
+        "stop_secs": 282.492
+      },
+      {
+        "dynamic": false,
+        "end_secs": 313.779,
+        "ended": "canceled",
+        "id": "propagator_core_xr53_prey_seeker",
+        "moves": [],
+        "name": "Prey Seeker",
+        "show_at_secs": 0.0,
+        "start_secs": 267.779,
+        "stop_secs": 282.492
+      },
+      {
+        "dynamic": false,
+        "end_secs": 289.961,
+        "ended": "canceled",
+        "id": "propagator_core_xr53_prepare_for_harvest",
+        "moves": [],
+        "name": "Prepare for Harvest",
+        "show_at_secs": 0.0,
+        "start_secs": 271.961,
+        "stop_secs": 282.492
+      },
+      {
+        "dynamic": false,
+        "end_secs": 302.183,
+        "ended": "canceled",
+        "id": "propagator_core_xr53_extraneous_expulsion",
+        "moves": [],
+        "name": "Extraneous Expulsion",
+        "show_at_secs": 0.0,
+        "start_secs": 274.683,
+        "stop_secs": 282.492
+      },
+      {
+        "dynamic": false,
+        "end_secs": 302.58,
+        "ended": "canceled",
+        "id": "propagator_core_xr53_acidic_rocketry",
+        "moves": [],
+        "name": "Acidic Rocketry",
+        "show_at_secs": 0.0,
+        "start_secs": 281.58,
+        "stop_secs": 282.492
+      }
+    ]
+  }
+]
