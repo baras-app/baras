@@ -1,6 +1,6 @@
 [package]
 name = "app"
-version = "0.1.0"
+version.workspace = true
 description = "Combat log parser and overlays for Star Wars: The Old Republic"
 authors = ["apdubs"]
 edition = "2024"

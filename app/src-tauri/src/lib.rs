@@ -264,7 +264,7 @@ pub fn run() {
     let environment = baras_core::log_folder::environment::init(std::env::args().skip(1));
 
     let context = tauri::generate_context!();
-    logging::start(context.config().version.as_deref());
+    logging::start(&context.package_info().version.to_string());
     #[cfg(target_os = "macos")]
     for problem in problems {
         tracing::warn!(reason = problem, "Old BARAS folder not brought over completely");

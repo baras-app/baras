@@ -22,7 +22,7 @@ be working on it, and it is easier to agree on the shape of a feature before it 
 
 Install these first:
 
-- [Rust](https://rustup.rs/) (stable), then `rustup target add wasm32-unknown-unknown`
+- [Rust](https://rustup.rs/): it installs the version in `rust-toolchain.toml` by itself
 - [Dioxus CLI](https://dioxuslabs.com/): `cargo install dioxus-cli` (use the latest release; older ones can fail to build)
 - [Tauri CLI](https://v2.tauri.app/): `cargo install tauri-cli`
 - [just](https://github.com/casey/just), which runs the commands below

@@ -1,7 +1,7 @@
 use baras_engine::shown;
 
 /// What a bug report needs to know first. A log without "BARAS closed" before the next start ended in a crash or was killed
-pub fn start(version: Option<&str>) {
+pub fn start(version: &str) {
     baras_core::app_log::init_app();
     tracing::info!(
         version,

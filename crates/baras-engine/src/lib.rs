@@ -40,7 +40,7 @@ pub use shown_path::{ShownPath, shown};
 pub use signal::{EntityRef, Party, Signal};
 
 /// Of the BARAS release this engine is from
-pub const VERSION: &str = env!("BARAS_VERSION");
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Of what other programs read, files and messages: raised when a field is renamed, removed or changes meaning. A new
 /// field does not raise it

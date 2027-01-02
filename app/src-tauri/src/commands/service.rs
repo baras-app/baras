@@ -612,7 +612,7 @@ pub async fn get_changelog(
     history: bool,
 ) -> Result<ChangelogResponse, String> {
     let config = handle.config().await;
-    let current_version = app.config().version.clone().unwrap_or_default();
+    let current_version = app.package_info().version.to_string();
     let current = version_key(&current_version);
     let viewed = config.last_viewed_changelog_version.as_deref().map(version_key);
 
@@ -634,7 +634,7 @@ pub async fn get_changelog(
 
 #[tauri::command]
 pub async fn mark_changelog_viewed(app: AppHandle, handle: State<'_, ServiceHandle>) -> Result<(), String> {
-    let current_version = app.config().version.clone().unwrap_or_default();
+    let current_version = app.package_info().version.to_string();
     handle
         .set_config(|config| config.last_viewed_changelog_version = Some(current_version))
         .await

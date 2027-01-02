@@ -12,7 +12,7 @@ license: MIT
 
 For a draft, identify the last published app release with `gh release list` and verify its tag.
 Exclude unrelated CLI tags. Compare `git log <release-tag>..HEAD` with the current tree.
-Read the version in `app/src-tauri/tauri.conf.json` and check whether its changelog is already published.
+Read the version in `Cargo.toml` and check whether its changelog is already published.
 
 Draft in chat unless a file is requested. Preserve existing entries in an unreleased draft.
 If the current version shipped, keep its notes intact. A version bump changes more than Markdown.

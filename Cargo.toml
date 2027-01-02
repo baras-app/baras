@@ -3,6 +3,8 @@ resolver = "2"
 members = ["app", "app/src-tauri", "crates/*"]
 
 [workspace.package]
+# The release's: the app, the installers and the updater go by it. `just new-version` sets it
+version = "2026.12.30"
 publish = false
 license = "GPL-3.0-or-later"
 

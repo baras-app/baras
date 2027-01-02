@@ -222,32 +222,32 @@ timer-history:
 changelog-check:
   #!/usr/bin/env bash
   set -euo pipefail
-  version=$(jq -r .version app/src-tauri/tauri.conf.json)
+  version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)
   exec python3 tools/changelog_check.py "changelogs/v${version}.md"
 
 # ─────────────────────────────────────────────────────────────────────────
 # Releasing
 # ─────────────────────────────────────────────────────────────────────────
 
-# Start the next version: bump tauri.conf.json to today's date and open its changelogs/ file
+# Start the next version: bump Cargo.toml to today's date and open its changelogs/ file
 new-version:
   #!/usr/bin/env bash
   set -euo pipefail
-  CONF=app/src-tauri/tauri.conf.json
-  OLD=$(jq -r '.version' "$CONF")
+  OLD=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)
   NEW=$(date +%Y.%-m.%-d)
   [[ "$OLD" != "$NEW" ]] || { echo "Version is already $NEW"; exit 1; }
   [[ ! -e "changelogs/v$NEW.md" ]] || { echo "changelogs/v$NEW.md already exists"; exit 1; }
   printf '# v%s\n\n' "$NEW" > "changelogs/v$NEW.md"
-  sed -i "s|\"version\": \"$OLD\"|\"version\": \"$NEW\"|" "$CONF"
+  sed -i "s|^version = \"$OLD\"$|version = \"$NEW\"|" Cargo.toml
+  cargo update --workspace --offline --quiet
   just timer-history
   echo "✓ $OLD → $NEW; write the notes in changelogs/v$NEW.md"
 
-# Publish the version in tauri.conf.json from master via the Build workflow
+# Publish the version in Cargo.toml from master via the Build workflow
 release:
   #!/usr/bin/env bash
   set -euo pipefail
-  VERSION=$(jq -r '.version' app/src-tauri/tauri.conf.json)
+  VERSION=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)
   [[ "$(git branch --show-current)" == master ]] || { echo "Releases are cut from master"; exit 1; }
   [[ -z "$(git status --porcelain)" ]] || { echo "Working tree is not clean"; exit 1; }
   git fetch -q origin master

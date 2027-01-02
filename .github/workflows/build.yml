@@ -81,7 +81,7 @@ jobs:
             exit 1
           fi
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
-          echo "version=$(jq -r '.version' app/src-tauri/tauri.conf.json)" >> "$GITHUB_OUTPUT"
+          echo "version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)" >> "$GITHUB_OUTPUT"
 
       - name: Check version and open draft release
         id: release
@@ -98,7 +98,7 @@ jobs:
           [[ "$(head -n 1 "$CHANGELOG" 2> /dev/null)" == "# v$VERSION" ]] \
             || fail "$CHANGELOG is missing or does not start with '# v$VERSION'"
           if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
-            fail "v$VERSION is already released; bump the version in tauri.conf.json"
+            fail "v$VERSION is already released; bump the version in Cargo.toml"
           fi
 
           # Changelog without its version header is the release body; its
@@ -133,11 +133,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
-        with:
-          toolchain: stable
-          targets: wasm32-unknown-unknown
+      - name: Setup Rust (rust-toolchain.toml)
+        run: rustup toolchain install --no-self-update
 
       - name: Rust cache
         uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -202,11 +199,8 @@ jobs:
             libpipewire-0.3-dev \
             libasound2-dev
 
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
-        with:
-          toolchain: stable
-          targets: ${{ matrix.target }}
+      - name: Setup Rust (rust-toolchain.toml)
+        run: rustup toolchain install --no-self-update
 
       # Only master saves, so branch builds cannot evict master's cache from
       # the 10 GB repository quota.
@@ -298,7 +292,7 @@ jobs:
       # The release's updater manifest is written by the publish job, after the
       # Linux AppImage below has been repacked and re-signed.
       - name: Build Tauri app
-        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -314,7 +308,7 @@ jobs:
             --config ${{ github.workspace }}/app/src-tauri/tauri.ci.conf.json
             ${{ !inputs.release && format('--config {0}/app/src-tauri/tauri.unsigned.conf.json', github.workspace) || '' }}
           releaseId: ${{ needs.preflight.outputs.release_id }}
-          includeUpdaterJson: false
+          uploadUpdaterJson: false
           # macOS runners intermittently fail dmg creation with "hdiutil:
           # create failed - Resource busy"; the retry reuses the compiled app.
           retryAttempts: 1
@@ -417,7 +411,7 @@ jobs:
           linux_sig=$(cat "$RUNNER_TEMP/sigs/BARAS_${VERSION}_amd64.AppImage.sig")
           deb_sig=$(cat "$RUNNER_TEMP/sigs/BARAS_${VERSION}_amd64.deb.sig")
           windows_sig=$(cat "$RUNNER_TEMP/sigs/BARAS_${VERSION}_x64-setup.exe.sig")
-          macos_sig=$(cat "$RUNNER_TEMP/sigs/BARAS_aarch64.app.tar.gz.sig")
+          macos_sig=$(cat "$RUNNER_TEMP/sigs/BARAS_${VERSION}_aarch64.app.tar.gz.sig")
 
           jq -n \
             --arg version "$VERSION" \
@@ -436,7 +430,7 @@ jobs:
                 "linux-x86_64": { signature: $linux_sig, url: "\($base)/BARAS_\($version)_amd64.AppImage" },
                 "linux-x86_64-deb": { signature: $deb_sig, url: "\($base)/BARAS_\($version)_amd64.deb" },
                 "windows-x86_64": { signature: $windows_sig, url: "\($base)/BARAS_\($version)_x64-setup.exe" },
-                "darwin-aarch64": { signature: $macos_sig, url: "\($base)/BARAS_aarch64.app.tar.gz" }
+                "darwin-aarch64": { signature: $macos_sig, url: "\($base)/BARAS_\($version)_aarch64.app.tar.gz" }
               }
             }' > latest.json
           cat latest.json
@@ -482,7 +476,7 @@ jobs:
       - name: Post announcement
         run: |
           set -euo pipefail
-          export VERSION=$(jq -r '.version' app/src-tauri/tauri.conf.json)
+          export VERSION=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)
           # The public channel only hears about versions people can download
           if [[ "$RELEASE_CHANNEL" == true
             && "$(gh release view "v$VERSION" --json isDraft --jq '.isDraft' 2> /dev/null)" != false ]]; then
