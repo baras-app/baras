@@ -1,3 +1,4 @@
+mod anonymize;
 mod check;
 mod cut;
 mod definitions;
@@ -64,6 +65,8 @@ enum Command {
     Effects(effects::EffectsArgs),
     /// Write one fight of a log as a log of its own
     Cut(cut::CutArgs),
+    /// Copy a log, or a folder of logs, with Player 1, Player 2, … for the names and ids of players
+    Anonymize(anonymize::AnonymizeArgs),
     /// Print what is in a folder of logs: who played, when and where
     Logs {
         /// Where the game writes its logs, or a copy of it: only names as the game gives them are listed
@@ -183,6 +186,7 @@ fn run(command: Command) -> Result<(), CliError> {
         Command::Timers(args) => timers::run(&args),
         Command::Effects(args) => effects::run(&args),
         Command::Cut(args) => cut::run(&args),
+        Command::Anonymize(args) => anonymize::run(&args),
         Command::Logs { folder, hide_names } => logs::run(&folder, hide_names),
         Command::Check(args) => check::run(&args),
         Command::Schema { kind } => {

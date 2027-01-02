@@ -39,8 +39,12 @@ pub enum CliError {
     NotOurs(PathBuf),
     #[error("{} is a file: --out has to be a folder", shown(.0))]
     OutIsFile(PathBuf),
-    #[error("{} is already there, and cut never writes over a file. Pass another one with --out", shown(.0))]
-    CutExists(PathBuf),
+    #[error("{} is already there, and is never written over. Pass another one with --out", shown(.0))]
+    AlreadyThere(PathBuf),
+    #[error("line {line} was not written by the game, so a player's name in it would be missed")]
+    NotFromGame { line: usize },
+    #[error("logs that still name players: {0}. Copy them without names with --out")]
+    NamesPlayers(usize),
     #[error("no .txt logs in {}", shown(.0))]
     NoLogs(PathBuf),
     #[error("{} is {size} bytes, over the --max-bytes of {max}", shown(.path))]

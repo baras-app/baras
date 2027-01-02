@@ -48,6 +48,7 @@ The examples are damage per player, healing with shields, a death recap and an a
 | `timers <log> --fight <n>` | Prints every boss timer of one fight as JSON, see [One fight's timers and effects](#one-fights-timers-and-effects) |
 | `effects <log> --fight <n>` | Prints every tracked effect of one fight as JSON |
 | `cut <log> --fight <n> --out <file or folder>` | Writes one fight as a log of its own |
+| `anonymize <log or folder> --out <folder>` | Copies whole logs without player names, see [Hiding names](#hiding-names) |
 | `logs <folder>` | Prints who played, when and where in each log of a folder, see [Listing a folder](#listing-a-folder) |
 | `live` | Follows the log the game is writing and prints what happens, see [Live](#live) |
 | `check <file or folder>` | Reports mistakes in definition files |
@@ -186,6 +187,11 @@ somebody during the fight in `effects`, one entry for each time, by start.
 id becomes the same number, because an id identifies a player too. A player keeps the number through the whole log, and
 `parse` and `cut` agree on it. `--names hide-others` leaves the player who logged as is, and hides everyone if the log
 does not say who that is.
+
+`anonymize` does the same to whole logs, for example before you attach one to a bug report. A folder is read with its
+subfolders. Each log is numbered on its own, so a player can have another number in the next one. File and folder names
+stay as they are, and you get a note for each file the game did not name itself. A file with lines the game did not write
+is skipped. `anonymize <log or folder> --check` writes nothing, and fails if a log still names a player.
 
 With either, `live --replay` leaves out the `path` of the log, because a file name can have a name in it.
 

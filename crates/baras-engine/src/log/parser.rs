@@ -15,7 +15,7 @@ mod names;
 #[cfg(test)]
 mod tests;
 
-pub use names::{HiddenNames, HideNames, player_ids};
+pub use names::{HiddenNames, HideNames, named_players, player_ids};
 
 /// The longest seen in 13.5 million lines, German and French ones among them, has 453
 pub(crate) const MAX_LINE_BYTES: usize = 4096;

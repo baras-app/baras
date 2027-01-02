@@ -47,7 +47,7 @@ pub fn run(args: &CutArgs) -> Result<(), CliError> {
         false => args.out.clone(),
     };
     write_new(&out, &cut).map_err(|e| match e.kind() {
-        ErrorKind::AlreadyExists => CliError::CutExists(out.clone()),
+        ErrorKind::AlreadyExists => CliError::AlreadyThere(out.clone()),
         _ => CliError::write(&out)(e),
     })?;
     stderr::note(format_args!("wrote {}", shown(&out)));
@@ -55,6 +55,6 @@ pub fn run(args: &CutArgs) -> Result<(), CliError> {
 }
 
 /// Never over an existing file: the folder can be the one the game logs to
-fn write_new(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+pub fn write_new(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     File::create_new(path)?.write_all(bytes)
 }

@@ -98,6 +98,18 @@ pub fn player_ids(lines: &[u8]) -> impl Iterator<Item = i64> {
     players(lines).filter_map(|player| player.id)
 }
 
+/// The mentions of players that `HiddenNames::rewrite` would still change
+pub fn named_players(lines: &[u8]) -> impl Iterator<Item = &[u8]> {
+    players(lines).filter_map(|player| {
+        let mention = &lines[player.start..player.end];
+        let is_hidden = player.id.is_some_and(|id| match id {
+            0 => mention == b"Player#0",
+            _ => mention == format!("Player {id}#{id}").as_bytes(),
+        });
+        (!is_hidden).then_some(mention)
+    })
+}
+
 /// A `[@` inside a name is part of it, so every byte is read once
 fn players(lines: &[u8]) -> impl Iterator<Item = PlayerRef> {
     let mut read_to = 0;
@@ -209,6 +221,8 @@ mod tests {
         let cut = String::from_utf8(everyone.rewrite(LOG.as_bytes())).unwrap();
         assert_eq!(entities(LOG, Some(everyone)), expected);
         assert_eq!(entities(&cut, None), expected);
+        assert_eq!(named_players(LOG.as_bytes()).count(), 5);
+        assert_eq!(named_players(cut.as_bytes()).count(), 0);
         for private in [
             "Vexa",
             "Oru",
@@ -241,5 +255,7 @@ mod tests {
         let line = b"[@Vexa [@Oru#5|] [@Vexa#5|]";
         let hidden = HiddenNames::scan(line, HideNames::Everyone);
         assert_eq!(hidden.rewrite(line), b"[@Player 1#1|] [@Player 1#1|]");
+        let named = named_players(b"[@Player 1#2|] [@Player#0|] [@Vexa|] [@Player 3");
+        assert_eq!(named.collect::<Vec<_>>(), [&b"Player 1#2"[..], b"Vexa", b"Player 3"]);
     }
 }
