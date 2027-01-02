@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use dioxus::prelude::*;
 
 use crate::api;
-use crate::types::{OverlaySettings, OverlayStatus};
+use crate::types::{OverlaySettings, OverlayStatus, OverlayType};
 
 #[derive(Clone, Copy, PartialEq)]
 pub struct OverlayStatusSignals {
@@ -17,6 +17,11 @@ pub struct OverlayStatusSignals {
 }
 
 impl OverlayStatusSignals {
+    pub fn any_enabled(&self) -> bool {
+        let enabled = self.enabled.read();
+        OverlayType::all().any(|kind| enabled.contains(kind.config_key()))
+    }
+
     pub fn apply(mut self, status: OverlayStatus) {
         // try_write: also called from Tauri event callbacks, outside the Dioxus runtime
         let _ = self.visible.try_write().map(|mut w| *w = status.overlays_visible);

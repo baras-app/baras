@@ -56,6 +56,12 @@ pub fn use_session() -> Session {
 }
 
 impl Session {
+    /// Not the log that is being played
+    pub fn is_historical(self) -> bool {
+        let is_stale = || self.info.read().as_ref().is_some_and(|info| info.stale_session);
+        !(self.live_tailing)() || (self.ended)() || is_stale()
+    }
+
     /// Everything a `session-updated` can change
     pub async fn refresh(mut self) {
         let info = api::get_session_info().await;

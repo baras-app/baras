@@ -1,6 +1,5 @@
 #![allow(non_snake_case)]
 
-use baras_types::FolderProblem;
 use baras_types::events;
 use dioxus::prelude::*;
 use std::collections::HashSet;
@@ -8,33 +7,30 @@ use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
 use crate::api;
-use crate::components::class_icons::{get_class_icon, get_role_icon};
-use crate::components::history::scroll::use_paged;
 use crate::components::modal::Modal;
-use crate::components::toggle_switch::ToggleSwitch;
 use crate::components::{
-    AlacrityPill, BossNotesMenu, CharactersPanel, ContributorsModal, DataExplorerPanel, EffectEditorPanel,
-    EncounterEditorPanel, FileOpenBanner, HistoryPanel, NavMenu, OpTimerControl, OverlayStatusSignals, OverlayToggle,
-    ParselyUploadModal, ProfileSync, SessionStatusChip, SettingsPanel, SettingsSection, TipCard, ToastFrame,
-    ToastSeverity, use_file_opener_provider, use_parsely_upload, use_parsely_upload_provider, use_profile_switch_guard,
-    use_toast_provider,
+    CharactersPanel, ContributorsModal, DataExplorerPanel, EffectEditorPanel, EncounterEditorPanel, FileOpenBanner,
+    HistoryPanel, NavMenu, OverlayStatusSignals, ParselyUploadModal, ProfileSync, SettingsPanel, SettingsSection,
+    TipCard, ToastFrame, ToastSeverity, use_file_opener_provider, use_parsely_upload_provider,
+    use_profile_switch_guard, use_toast_provider,
 };
-use crate::types::{AreaVisitInfo, MainTab, OverlaySettings, OverlayStepPatch, OverlayType, UiSessionState};
+use crate::types::{MainTab, OverlaySettings, OverlayStepPatch, UiSessionState};
 
+mod file_browser;
 pub(crate) mod helpers;
+mod overlay_controls;
 mod recommended_setup;
+mod session_bar;
 mod settings;
 
-use crate::overlay_catalog;
 use crate::state::{
-    Config, HistoryStateStoreExt, Session, UiSessionStateStoreExt, use_backend_events, use_config_provider,
-    use_session_provider,
+    HistoryStateStoreExt, UiSessionStateStoreExt, use_backend_events, use_config_provider, use_session_provider,
 };
-use helpers::{is_macos, set_overlay_enabled};
-use recommended_setup::RecommendedSetup;
+use file_browser::FileBrowser;
+use overlay_controls::OverlaysTab;
+use session_bar::StatusRow;
 use settings::SettingsPage;
 
-const FILE_LIST: &str = "file-browser-list";
 const NO_DATA_HELP_URL: &str = "https://baras-app.github.io/#no-data";
 const STATS_TABS: [MainTab; 4] = [
     MainTab::BossStats,
@@ -73,24 +69,16 @@ fn header_logo() -> Asset {
 pub fn App() -> Element {
     use_hook(crate::install_panic_hook);
     let toast = use_toast_provider();
-    let _parsely_upload_manager = use_parsely_upload_provider();
-    let mut parsely_upload = use_parsely_upload();
+    use_parsely_upload_provider();
 
-    let mut overlays_enabled = use_signal(HashSet::<String>::new);
-    let mut overlays_visible = use_signal(|| true);
-    let mut move_mode = use_signal(|| false);
-    let mut rearrange_mode = use_signal(|| false);
-    let auto_hidden = use_signal(|| false);
-    let raid_auto_hidden = use_signal(|| false);
-    let mut offscreen = use_signal(Vec::<String>::new);
     let overlay_status = OverlayStatusSignals {
-        enabled: overlays_enabled,
-        visible: overlays_visible,
-        move_mode,
-        rearrange_mode,
-        auto_hidden,
-        raid_auto_hidden,
-        offscreen,
+        enabled: use_signal(HashSet::new),
+        visible: use_signal(|| true),
+        move_mode: use_signal(|| false),
+        rearrange_mode: use_signal(|| false),
+        auto_hidden: use_signal(|| false),
+        raid_auto_hidden: use_signal(|| false),
+        offscreen: use_signal(Vec::new),
     };
     let profile_guard = use_profile_switch_guard();
 
@@ -98,28 +86,11 @@ pub fn App() -> Element {
     let game_env = use_resource(|| async { api::get_game_environments().await.active });
     let sess = use_session_provider();
     let config = use_config_provider();
-    let Session {
-        info: session_info,
-        watching: is_watching,
-        folder_problem,
-        live_tailing: mut is_live_tailing,
-        active_file,
-        ended: session_ended,
-        update: update_available,
-        log_files: files,
-        ..
-    } = sess;
     let ui_state = use_store(UiSessionState::default);
     let opener = use_file_opener_provider(ui_state);
     use_backend_events(sess, config, overlay_status, ui_state, opener);
-    let selected_boss_id = use_signal(|| None::<String>);
 
     let mut file_browser_open = use_signal(|| false);
-    let log_files = move || files.read().clone().unwrap_or_default();
-    let upload_status = parsely_upload.file_results;
-    let mut file_browser_filter = use_signal(String::new);
-    // Hundreds of rows built in one go held up the drawer's first paint past its slide-in
-    let file_paged = use_paged("");
 
     let theme = crate::theme::use_theme();
     let display = crate::display::use_display();
@@ -152,21 +123,8 @@ pub fn App() -> Element {
     };
 
     let mut overlay_settings = use_signal(OverlaySettings::default);
-    let mut selected_overlay_tab = use_signal(|| crate::components::ALL_OVERLAYS_KEY.to_string());
-    let mut settings_section = use_signal(|| SettingsSection::Overlays);
-    let open_overlay_settings = move |key: &'static str| {
-        selected_overlay_tab.set(key.to_string());
-        settings_section.set(SettingsSection::Overlays);
-    };
-    let drawer_overlay = if settings_section() == SettingsSection::Overlays {
-        selected_overlay_tab()
-    } else {
-        String::new()
-    };
-
-    // Never available on macOS
-    let ocr_enabled = use_memo(move || config.value.read().ocr_enabled && !is_macos());
-    let hide_small_log_files = use_memo(move || config.value.read().hide_small_log_files);
+    let selected_overlay_tab = use_signal(|| crate::components::ALL_OVERLAYS_KEY.to_string());
+    let settings_section = use_signal(|| SettingsSection::Overlays);
     crate::components::compare::use_compare_provider();
     let mut pending_steps = use_context_provider(|| Signal::new(Vec::<OverlayStepPatch>::new()));
     // The backend already saved a move-mode step change
@@ -349,74 +307,7 @@ pub fn App() -> Element {
         }
     });
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Computed Values
-    // ─────────────────────────────────────────────────────────────────────────
-
-    let enabled_set = overlays_enabled();
-    let is_on = |key: &str| enabled_set.contains(key);
-    let raid_on = is_on("raid");
-    let any_enabled = OverlayType::all().any(|kind| is_on(kind.config_key()));
-    let is_visible = overlays_visible();
-    let is_move_mode = move_mode();
-    let is_rearrange = rearrange_mode();
-    let watching = is_watching();
-    // A missing one is what the hints about combat logging and the log directory are for
-    let is_folder_unreadable = folder_problem().is_some_and(|p| p != FolderProblem::Missing);
-    let live_tailing = is_live_tailing();
-    let current_file = active_file();
-
-    let session = session_info();
-    let has_player = session
-        .as_ref()
-        .map(|s| s.player_name.as_ref().is_some_and(|n| !n.is_empty()))
-        .unwrap_or(false);
-    let show_empty_state = !has_player;
-
-    // Auto-hide state is provided by the backend as the single source of truth
-    let overlays_auto_hidden = auto_hidden();
-    let status_historical = !live_tailing || session_ended() || session.as_ref().is_some_and(|s| s.stale_session);
-    let h12 = crate::display::clock_12h();
-    let session_time_text = session.as_ref().and_then(|s| {
-        let start = s.session_start.as_deref()?;
-        Some(if session_ended() || s.stale_session {
-            crate::display::date_clock(h12, start)
-        } else if live_tailing {
-            format!("since {}", crate::display::clock_iso(h12, start, false))
-        } else {
-            match &s.session_end {
-                Some(end) => format!(
-                    "{} – {}",
-                    crate::display::date_clock(h12, start),
-                    crate::display::date_clock(h12, end)
-                ),
-                None => crate::display::date_clock(h12, start),
-            }
-        })
-    });
-
-    let restart_watcher = move |_| {
-        let mut toast = toast;
-        spawn(async move {
-            match api::restart_watcher().await {
-                Ok(()) => is_live_tailing.set(true),
-                Err(err) => toast.show(
-                    format!("Couldn't restart the log watcher: {err}"),
-                    ToastSeverity::Normal,
-                ),
-            }
-        });
-    };
-    let resume_live = move |_| {
-        let mut toast = toast;
-        spawn(async move {
-            if let Err(err) = api::resume_live_tailing().await {
-                toast.show(format!("Failed to resume live tailing: {}", err), ToastSeverity::Normal);
-            } else {
-                is_live_tailing.set(true);
-            }
-        });
-    };
+    let any_enabled = use_memo(move || overlay_status.any_enabled());
 
     // ─────────────────────────────────────────────────────────────────────────
     // Render
@@ -509,7 +400,7 @@ pub fn App() -> Element {
                         div { class: "header-version-group",
                             // Only an available update earns header space; the version and
                             // changelog live in the More menu
-                            if let Some(ref update) = update_available() {
+                            if let Some(ref update) = (sess.update)() {
                                 button {
                                     class: if update_installing() { "header-version update-available updating" } else { "header-version update-available" },
                                     title: update.notes.as_deref().unwrap_or("Update available"),
@@ -598,322 +489,7 @@ pub fn App() -> Element {
                     }
                 }
 
-                div {
-                    class: if status_historical { "status-row historical" } else { "status-row" },
-                        div { class: "header-actions",
-                            div { class: "header-overlay-controls",
-                                button {
-                                    class: if is_visible { "btn btn-header-overlay active" } else { "btn btn-header-overlay" },
-                                    title: if is_visible { "Hide overlays" } else { "Show overlays" },
-                                    disabled: !any_enabled,
-                                    onclick: move |_| {
-                                        let mut toast = toast;
-                                        spawn(async move {
-                                            if api::toggle_visibility(is_visible).await {
-                                                overlays_visible.set(!is_visible);
-                                                if is_visible { move_mode.set(false); }
-                                                if !is_visible && auto_hidden() {
-                                                    toast.show("Overlays are currently auto-hidden".to_string(), ToastSeverity::Info);
-                                                }
-                                            }
-                                        });
-                                    },
-                                    i { class: if is_visible { "fa-solid fa-eye" } else { "fa-solid fa-eye-slash" } }
-                                }
-                                if is_visible && !offscreen.read().is_empty() {
-                                    button {
-                                        class: "offscreen-alert",
-                                        title: "Some overlays are off screen. Click to move them back to their default positions.",
-                                        onclick: move |_| {
-                                            spawn(async move {
-                                                if toast.ok(api::reset_offscreen_overlays().await, "Couldn't move overlays").is_some() {
-                                                    offscreen.set(Vec::new());
-                                                }
-                                            });
-                                        },
-                                        i { class: "fa-solid fa-display" }
-                                        " Off screen"
-                                    }
-                                }
-                                if overlays_auto_hidden {
-                                    span {
-                                        class: "auto-hide-indicator",
-                                        title: "Overlays auto-hidden",
-                                        i { class: "fa-solid fa-eye-slash" }
-                                        " Auto"
-                                    }
-                                }
-                                button {
-                                    class: if is_move_mode { "btn btn-header-overlay active" } else { "btn btn-header-overlay" },
-                                    title: if is_move_mode { "Lock overlays" } else { "Unlock overlays (move/resize)" },
-                                    disabled: !is_visible || !any_enabled || is_rearrange,
-                                    onclick: move |_| { spawn(async move {
-                                        if let Some(new_mode) = toast.ok(api::toggle_move_mode().await, "Couldn't unlock overlays") {
-                                            move_mode.set(new_mode);
-                                            if new_mode { rearrange_mode.set(false); }
-                                        }
-                                    }); },
-                                    i { class: if is_move_mode { "fa-solid fa-lock-open" } else { "fa-solid fa-lock" } }
-                                }
-                                if raid_on {
-                                    span { class: "header-controls-divider" }
-                                    button {
-                                        class: if is_rearrange { "btn btn-header-overlay active" } else { "btn btn-header-overlay" },
-                                        title: "Rearrange raid frames",
-                                        disabled: !is_visible || is_move_mode || raid_auto_hidden(),
-                                        onclick: move |_| {
-                                            spawn(async move {
-                                                if let Some(new_mode) = toast.ok(api::toggle_raid_rearrange().await, "Couldn't rearrange raid frames") {
-                                                    rearrange_mode.set(new_mode);
-                                                }
-                                            });
-                                        },
-                                        i { class: "fa-solid fa-grip" }
-                                    }
-                                    if ocr_enabled() {
-                                        button {
-                                            class: "btn btn-header-overlay",
-                                            title: "Read player names off the game's raid frames (OCR)",
-                                            disabled: !is_visible || raid_auto_hidden(),
-                                            onclick: move |_| {
-                                                let mut toast = toast;
-                                                spawn(async move {
-                                                    if let Err(err) = api::detect_raid_names().await {
-                                                        toast.show(format!("Couldn't run name recognition: {err}"), ToastSeverity::Normal);
-                                                    }
-                                                });
-                                            },
-                                            i { class: "fa-solid fa-users-viewfinder" }
-                                        }
-                                    }
-                                    button {
-                                        class: "btn btn-header-overlay",
-                                        title: "Clear raid frame assignments",
-                                        onclick: move |_| { spawn(async move { api::clear_raid_registry().await; }); },
-                                        i { class: "fa-solid fa-eraser" }
-                                    }
-                                    span { class: "header-controls-divider" }
-                                }
-                                // Re-keyed when a switch is held or settled, so the
-                                // select shows the active profile, not the pick
-                                for held in [profile_guard.is_pending()] {
-                                select {
-                                    key: "{held}",
-                                    class: "header-profile-dropdown",
-                                    title: "Switch overlay profile",
-                                    value: active_profile().unwrap_or_default(),
-                                    onchange: move |e| {
-                                        let selected = e.value();
-                                        if selected.is_empty() { return; }
-                                        profile_guard.confirm(move |_| {
-                                        let selected = selected.clone();
-                                        let previous = active_profile();
-                                        active_profile.set(Some(selected.clone()));
-                                        let mut toast = toast;
-                                        spawn(async move {
-                                            if let Err(err) = api::load_profile(&selected).await {
-                                                active_profile.set(previous);
-                                                toast.show(format!("Failed to load profile: {}", err), ToastSeverity::Normal);
-                                            } else {
-                                                profile_sync.reload().await;
-                                            }
-                                        });
-                                        });
-                                    },
-                                    for name in profile_names().iter() {
-                                        option {
-                                            value: "{name}",
-                                            selected: active_profile().as_deref() == Some(name.as_str()),
-                                            "{name}"
-                                        }
-                                    }
-                                }
-                                }
-                            }
-                        }
-                    div { class: "status-row-session",
-                        // ─────────────────────────────────────────────────────────────
-                        // Collapsible Session Dashboard Bar (visible on all tabs)
-                        // ─────────────────────────────────────────────────────────────
-
-                        if show_empty_state && !session.as_ref().is_some_and(|s| s.missing_area) {
-                            div { class: "session-dashboard-bar",
-                            div { class: "dashboard-toggle-row dashboard-empty-state",
-                                if !live_tailing {
-                                    i { class: "fa-solid fa-spinner fa-spin dashboard-status-icon" }
-                                    span { class: "text-muted", "Loading file…" }
-                                } else if is_folder_unreadable {
-                                    i { class: "fa-solid fa-triangle-exclamation dashboard-status-icon warning" }
-                                    span { class: "text-muted", "BARAS can't read the " }
-                                    span {
-                                        class: "settings-link",
-                                        onclick: move |_| ui_state.active_tab().set(MainTab::Settings),
-                                        "log folder"
-                                    }
-                                } else if log_files().is_empty() {
-                                    i { class: "fa-solid fa-triangle-exclamation dashboard-status-icon" }
-                                    span { class: "text-muted", "Ensure " }
-                                    span {
-                                        class: "settings-link",
-                                        onclick: move |_| { spawn(api::open_url(NO_DATA_HELP_URL)); },
-                                        "combat logging is enabled"
-                                    }
-                                    span { class: "text-muted", " and " }
-                                    span {
-                                        class: "settings-link",
-                                        onclick: move |_| ui_state.active_tab().set(MainTab::Settings),
-                                        "log directory is set"
-                                    }
-                                } else if watching {
-                                    i { class: "fa-solid fa-hourglass-half dashboard-status-icon" }
-                                    span { class: "text-muted", "Waiting for player..." }
-                                } else {
-                                    i { class: "fa-solid fa-inbox dashboard-status-icon" }
-                                    span { class: "text-muted", "No active session" }
-                                }
-                                SessionStatusChip { live_tailing, watching, prior: false, on_restart: restart_watcher, on_resume: resume_live }
-                            }
-                            }
-                        }
-
-                        if session.as_ref().is_some_and(|s| s.missing_area) {
-                            div { class: "session-dashboard-bar",
-                                div { class: "dashboard-toggle-row dashboard-empty-state",
-                                    i { class: "fa-solid fa-triangle-exclamation dashboard-status-icon warning" }
-                                    if session.as_ref().is_some_and(|s| s.area_resume_pending) {
-                                        span { class: "text-muted", "Log resumed after a disconnect: engage an NPC to restore the area, boss encounters and timers" }
-                                    } else {
-                                        span { class: "text-muted", "Incomplete log file: boss encounters and timers unavailable" }
-                                    }
-                                    SessionStatusChip { live_tailing, watching, prior: false, on_restart: restart_watcher, on_resume: resume_live }
-                                }
-                            }
-                        }
-
-                        if let Some(ref info) = session {
-                            if has_player && !info.missing_area {
-                            {
-                            let is_historical = session_ended() || info.stale_session || !live_tailing;
-                            rsx! {
-                            div {
-                                class: {
-                                    let mut cls = String::from("session-dashboard-bar");
-                                    if is_historical { cls.push_str(" historical"); }
-                                    cls
-                                },
-                                if info.character_mismatch {
-                                    div { class: "session-mismatch-warning",
-                                        i { class: "fa-solid fa-triangle-exclamation" }
-                                        " This log file contains multiple characters. Data may be inaccurate: relog to start a new session."
-                                    }
-                                }
-
-                                // ── Always-visible header row (clickable to toggle collapse) ──
-                                div {
-                                    class: "dashboard-toggle-row",
-                                    div { class: "dashboard-summary",
-                                        AlacrityPill {
-                                            player_name: session_info().and_then(|s| s.player_name),
-                                            player_discipline: session_info().and_then(|s| s.player_discipline),
-                                        }
-                                        OpTimerControl { live: live_tailing }
-                                        if is_on("notes") {
-                                            BossNotesMenu { selected_boss_id }
-                                        }
-
-                                        if !current_file.is_empty() {
-                                            {
-                                                let path = current_file.clone();
-                                                let upload_result = upload_status().get(&path).cloned().or_else(|| {
-                                                    log_files().iter().find(|f| f.path == path).and_then(|f| f.parsely.clone()).map(|link| (true, link))
-                                                });
-                                                rsx! {
-                                                    div { class: "session-upload-group",
-                                                        button {
-                                                            class: "btn btn-session-upload",
-                                                            title: "Upload session to Parsely",
-                                                            onclick: {
-                                                                let p = path.clone();
-                                                                move |e| {
-                                                                    e.stop_propagation();
-                                                                    let filename = p.split('/').next_back()
-                                                                        .or_else(|| p.split('\\').next_back())
-                                                                        .unwrap_or("combat.txt")
-                                                                        .to_string();
-                                                                    parsely_upload.open_file(p.clone(), filename);
-                                                                }
-                                                            },
-                                                            i { class: "fa-solid fa-cloud-arrow-up" }
-                                                        }
-                                                        if let Some((success, ref msg)) = upload_result {
-                                                            if success {
-                                                                button {
-                                                                    class: "btn btn-session-upload-result",
-                                                                    title: "Open in browser",
-                                                                    onclick: {
-                                                                        let url = msg.clone();
-                                                                        move |e| {
-                                                                            e.stop_propagation();
-                                                                            let u = url.clone();
-                                                                            spawn(async move { api::open_url(&u).await; });
-                                                                        }
-                                                                    },
-                                                                    i { class: "fa-solid fa-external-link-alt" }
-                                                                }
-                                                            } else {
-                                                                span { class: "upload-error", title: "{msg}",
-                                                                    i { class: "fa-solid fa-triangle-exclamation" }
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-
-
-                                        span { class: "dashboard-identity",
-                                            if let Some(ref role_name) = info.role_icon {
-                                                if let Some(role_asset) = get_role_icon(role_name) {
-                                                    img { class: "dashboard-role-icon", src: *role_asset }
-                                                }
-                                            }
-                                            if let Some(ref icon_name) = info.class_icon {
-                                                if let Some(icon_asset) = get_class_icon(icon_name) {
-                                                    img { class: "dashboard-class-icon", src: *icon_asset }
-                                                }
-                                            }
-
-                                            if let Some(ref name) = info.player_name {
-                                                span { class: "dashboard-player-name", "{name}" }
-                                            }
-
-                                            if let Some(ref duration) = info.duration_formatted {
-                                                span { class: "session-duration-badge",
-                                                    title: session_time_text.as_deref().map(|t| format!("Session: {t}")).unwrap_or_default(),
-                                                    i { class: "fa-regular fa-clock" }
-                                                    " {duration}"
-                                                }
-                                            }
-                                        }
-                                        span { class: "header-controls-divider" }
-                                        SessionStatusChip {
-                                            live_tailing,
-                                            watching,
-                                            prior: session_ended() || info.stale_session,
-                                            on_restart: restart_watcher,
-                                            on_resume: resume_live,
-                                        }
-                                    }
-                                }
-
-                            }
-                            }
-                            }
-                            }
-                        }
-                    }
-                }
+                StatusRow { ui_state, profile_guard }
 
             }
 
@@ -922,131 +498,7 @@ pub fn App() -> Element {
                 // Overlays Tab
                 // ─────────────────────────────────────────────────────────────
                 if active_tab() == MainTab::Overlays {
-                    section { class: "overlay-controls",
-                        div { class: "overlay-toolbar",
-                            span { class: "overlay-toolbar-label", "Controls:" }
-                            button {
-                                class: if is_visible && any_enabled { "btn btn-control btn-visible" } else { "btn btn-control btn-hidden" },
-                                title: if is_visible { "Hide all overlays" } else { "Show enabled overlays" },
-                                disabled: !any_enabled,
-                                onclick: move |_| {
-                                    let mut toast = toast;
-                                    spawn(async move {
-                                        if api::toggle_visibility(is_visible).await {
-                                            overlays_visible.set(!is_visible);
-                                            if is_visible { move_mode.set(false); }
-                                            if !is_visible && auto_hidden() {
-                                                toast.show("Overlays are currently auto-hidden".to_string(), ToastSeverity::Info);
-                                            }
-                                        }
-                                    });
-                                },
-                                if is_visible { i { class: "fa-solid fa-eye" } span { " Visible" } }
-                                else { i { class: "fa-solid fa-eye-slash" } span { " Hidden" } }
-                            }
-                            button {
-                                class: if is_move_mode { "btn btn-control btn-unlocked" } else { "btn btn-control btn-locked" },
-                                title: if is_move_mode { "Lock overlays in place" } else { "Unlock overlays to move and resize them" },
-                                disabled: !is_visible || !any_enabled || is_rearrange,
-                                onclick: move |_| { spawn(async move {
-                                    if let Some(new_mode) = toast.ok(api::toggle_move_mode().await, "Couldn't unlock overlays") {
-                                        move_mode.set(new_mode);
-                                        if new_mode { rearrange_mode.set(false); }
-                                    }
-                                }); },
-                                if is_move_mode { i { class: "fa-solid fa-lock-open" } span { " Unlocked" } }
-                                else { i { class: "fa-solid fa-lock" } span { " Locked" } }
-                            }
-                            button {
-                                class: if is_rearrange { "btn btn-control btn-rearrange btn-active" } else { "btn btn-control btn-rearrange" },
-                                title: "Drag raid frames into a new order",
-                                disabled: !is_visible || !raid_on || is_move_mode || raid_auto_hidden(),
-                                onclick: move |_| { spawn(async move {
-                                    if let Some(new_mode) = toast.ok(api::toggle_raid_rearrange().await, "Couldn't rearrange raid frames") {
-                                        rearrange_mode.set(new_mode);
-                                    }
-                                }); },
-                                i { class: "fa-solid fa-grip" }
-                                span { " Rearrange" }
-                            }
-                            if ocr_enabled() {
-                                button {
-                                    class: "btn btn-control",
-                                    title: "Read player names off the game's raid frames (OCR)",
-                                    disabled: !is_visible || !raid_on || raid_auto_hidden(),
-                                    onclick: move |_| {
-                                    let mut toast = toast;
-                                    spawn(async move {
-                                        if let Err(err) = api::detect_raid_names().await {
-                                            toast.show(format!("Couldn't run name recognition: {err}"), ToastSeverity::Normal);
-                                        }
-                                    });
-                                },
-                                    i { class: "fa-solid fa-users-viewfinder" }
-                                    span { " Detect Names" }
-                                }
-                            }
-                            button {
-                                class: "btn btn-control btn-clear-frames",
-                                title: "Clear raid frame assignments",
-                                disabled: !is_visible || !raid_on,
-                                onclick: move |_| { spawn(async move { api::clear_raid_registry().await; }); },
-                                i { class: "fa-solid fa-eraser" }
-                                span { " Clear" }
-                            }
-                            if !any_enabled {
-                                span { class: "overlay-toolbar-hint",
-                                    i { class: "fa-solid fa-circle-info" }
-                                    " Enable at least one overlay to toggle visibility and movement modes."
-                                }
-                            }
-                        }
-
-                        // Every install has a Default profile, so no overlay on is the new-install sign
-                        if !any_enabled {
-                            RecommendedSetup { overlays_enabled, move_mode }
-                        }
-
-                        div { class: "overlay-categories",
-                            for (category, defs) in overlay_catalog::categories() {
-                                div { class: "overlay-category",
-                                    div { class: "category-header",
-                                        h4 { class: "category-title", "{category}" }
-                                        span { class: "category-count",
-                                            "{defs.iter().filter(|d| is_on(d.kind.config_key())).count()} of {defs.len()}"
-                                        }
-                                    }
-                                    div { class: "category-buttons",
-                                        for def in defs {
-                                            {
-                                                let (kind, key) = (def.kind, def.kind.config_key());
-                                                let on = is_on(key);
-                                                rsx! {
-                                                    OverlayToggle {
-                                                        key: "{key}",
-                                                        label: kind.label(),
-                                                        icon: def.icon,
-                                                        title: def.title,
-                                                        active: on,
-                                                        tab_key: key,
-                                                        on_toggle: move |_| { spawn(async move {
-                                                            if api::toggle_overlay(kind, on).await {
-                                                                set_overlay_enabled(&mut overlays_enabled, key, !on);
-                                                                if on && kind == OverlayType::Raid { rearrange_mode.set(false); }
-                                                            }
-                                                        }); },
-                                                        on_settings: open_overlay_settings,
-                                                        drawer_overlay: drawer_overlay.clone(),
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                    }
+                    OverlaysTab { selected_overlay: selected_overlay_tab, section: settings_section }
                 }
 
                 // ─────────────────────────────────────────────────────────────
@@ -1067,7 +519,7 @@ pub fn App() -> Element {
                     div { class: "kept-page", style: shown(MainTab::Effects),
                         EffectEditorPanel {
                             state: ui_state,
-                            player_discipline: session_info().and_then(|s| s.player_discipline),
+                            player_discipline: (sess.info)().and_then(|s| s.player_discipline),
                         }
                     }
                 }
@@ -1120,7 +572,7 @@ pub fn App() -> Element {
                         },
                         DataExplorerPanel {
                             state: ui_state,
-                            no_overlays: !any_enabled,
+                            no_overlays: !any_enabled(),
                         }
                     }
                 }
@@ -1132,8 +584,8 @@ pub fn App() -> Element {
                     settings: overlay_settings,
                     selected_tab: selected_overlay_tab,
                     active_profile: active_profile,
-                    overlays_enabled,
-                    move_mode,
+                    overlays_enabled: overlay_status.enabled,
+                    move_mode: overlay_status.move_mode,
                     section: settings_section,
                     on_settings_saved: move |_| {},
                     on_return: move |_| ui_state.active_tab().set(MainTab::Overlays),
@@ -1142,271 +594,7 @@ pub fn App() -> Element {
                 }
             }
 
-            if file_browser_open() {
-                section { class: "drawer file-browser-drawer",
-
-                    div { class: "file-browser-header",
-                        div { class: "file-browser-header-top",
-                            h3 {
-                                i { class: "fa-solid fa-folder-open" }
-                                " Log Files"
-                            }
-                            ToggleSwitch {
-                                label: "Hide <1MB",
-                                class: "file-browser-filter-toggle",
-                                title: "Hide files smaller than 1MB",
-                                checked: hide_small_log_files(),
-                                on_change: move |checked: bool| {
-                                    Config::save("settings", move |cfg| cfg.hide_small_log_files = checked);
-                                },
-                            }
-                            button {
-                                class: "btn btn-close",
-                                title: "Close (Esc)",
-                                "data-esc-close": true,
-                                onclick: move |_| file_browser_open.set(false),
-                                i { class: "fa-solid fa-xmark" }
-                            }
-                        }
-                        div { class: "file-browser-search-wrap",
-                            input {
-                                class: "file-browser-search",
-                                r#type: "text",
-                                title: "Comma = AND. Besides names and dates: nim, hm, sm, fp, pvp, arena, warzone, dc",
-                                placeholder: "Filter by name, date, day, area or tag (comma = AND, e.g. \"ToonName,Dxun\")...",
-                                value: "{file_browser_filter}",
-                                oninput: move |e| file_browser_filter.set(e.value()),
-                            }
-                            if !file_browser_filter().is_empty() {
-                                button {
-                                    class: "file-browser-search-clear",
-                                    title: "Clear filter",
-                                    onclick: move |_| file_browser_filter.set(String::new()),
-                                    i { class: "fa-solid fa-xmark" }
-                                }
-                            }
-                        }
-                    }
-
-                    div { id: FILE_LIST, class: "file-browser-list",
-                        onscroll: move |_| {
-                            let key = format!("{}|{}", file_browser_filter().to_lowercase(), hide_small_log_files());
-                            file_paged.on_scroll(FILE_LIST, &key, files.read().as_ref().map_or(0, Vec::len));
-                        },
-                        if files.read().is_none() {
-                            div { class: "empty-state",
-                                i { class: "fa-solid fa-spinner fa-spin" }
-                                " Loading files…"
-                            }
-                        } else if is_folder_unreadable && log_files().is_empty() {
-                            div { class: "empty-state",
-                                "BARAS can't read the "
-                                span {
-                                    class: "settings-link",
-                                    onclick: move |_| {
-                                        file_browser_open.set(false);
-                                        ui_state.active_tab().set(MainTab::Settings);
-                                    },
-                                    "log folder"
-                                }
-                            }
-                        } else if log_files().is_empty() {
-                            div { class: "empty-state",
-                                "Ensure "
-                                span {
-                                    class: "settings-link",
-                                    onclick: move |_| { spawn(api::open_url(NO_DATA_HELP_URL)); },
-                                    "combat logging is enabled"
-                                }
-                                " and "
-                                span {
-                                    class: "settings-link",
-                                    onclick: move |_| {
-                                        file_browser_open.set(false);
-                                        ui_state.active_tab().set(MainTab::Settings);
-                                    },
-                                    "log directory is set"
-                                }
-                            }
-                        } else {
-                            {
-                                let filter = file_browser_filter().to_lowercase();
-                                let hide_small = hide_small_log_files();
-                                let filtered: Vec<_> = log_files().iter().filter(|f| {
-                                    if hide_small && f.file_size < 1024 * 1024 {
-                                        return false;
-                                    }
-                                    // Comma-separated terms are ANDed
-                                    let terms: Vec<&str> = filter
-                                        .split(',')
-                                        .map(|t| t.trim())
-                                        .filter(|t| !t.is_empty())
-                                        .collect();
-                                    if terms.is_empty() {
-                                        return true;
-                                    }
-                                    let name = f.character_name.as_deref().unwrap_or("").to_lowercase();
-                                    let date = f.date.to_lowercase();
-                                    let day = f.day_of_week.to_lowercase();
-                                    terms.iter().all(|term| {
-                                        // The badge tier counts as a keyword too ("pvp" covers both PvP tiers)
-                                        let areas_match = f.areas.as_ref().is_some_and(|areas| {
-                                            areas.iter().any(|a| {
-                                                let tier = a.difficulty_tier.as_deref();
-                                                a.display.to_lowercase().contains(term)
-                                                    || a.area_name.to_lowercase().contains(term)
-                                                    || tier == Some(*term)
-                                                    || (*term == "pvp" && matches!(tier, Some("arena" | "warzone")))
-                                            })
-                                        });
-                                        let dc_match = matches!(*term, "dc" | "d/c") && !f.link.tags().is_empty();
-                                        name.contains(term) || date.contains(term) || day.contains(term) || areas_match || dc_match
-                                    })
-                                }).cloned().collect();
-                                let shown = file_paged.limit(&format!("{filter}|{hide_small}"));
-                                rsx! {
-                                    if filtered.is_empty() {
-                                        div { class: "empty-state",
-                                            if filter.trim().is_empty() {
-                                                "Every log is under 1MB: turn off \"Hide <1MB\" to see them"
-                                            } else {
-                                                "No logs match this filter"
-                                            }
-                                        }
-                                    }
-                                    for file in filtered.iter().take(shown) {
-                                {
-                                    let path = file.path.clone();
-                                    let path_for_upload = file.path.clone();
-                                    let char_name = file.character_name.clone().unwrap_or_else(|| "Unknown".to_string());
-                                    let date = file.date.clone();
-                                    let day_of_week = file.day_of_week.clone();
-                                    let size_str = if file.file_size >= 1024 * 1024 {
-                                        format!("{:.1}mb", file.file_size as f64 / (1024.0 * 1024.0))
-                                    } else {
-                                        format!("{}kb", file.file_size / 1024)
-                                    };
-                                    let is_empty = file.is_empty;
-                                    let is_current = path == current_file;
-                                    let upload_result = upload_status().get(&path).cloned()
-                                        .or_else(|| file.parsely.clone().map(|link| (true, link)));
-                                    rsx! {
-                                        div {
-                                            class: match (is_empty, is_current) {
-                                                (true, true) => "file-item empty current",
-                                                (true, false) => "file-item empty",
-                                                (false, true) => "file-item current",
-                                                (false, false) => "file-item",
-                                            },
-                                            div { class: "file-info",
-                                                span { class: "file-date",
-                                                    "{date}"
-                                                    if !day_of_week.is_empty() {
-                                                        span { class: "file-day", " - {day_of_week}" }
-                                                    }
-                                                }
-                                                div { class: "file-meta",
-                                                    if file.in_cloud && file.character_name.is_none() {
-                                                        span { class: "file-char", title: "Open it to download it and see whose log it is", "In iCloud" }
-                                                    } else {
-                                                        span { class: "file-char", "{char_name}" }
-                                                    }
-                                                    span { class: "file-sep", " • " }
-                                                    span { class: "file-size", "{size_str}" }
-                                                    for (label, tip) in file.link.tags() {
-                                                        span { class: "file-dc", title: "{tip}", "{label}" }
-                                                    }
-                                                }
-                                                // Only instances and PvP maps, not open world
-                                                {
-                                                    fn difficulty_class(area: &AreaVisitInfo) -> &'static str {
-                                                        match area.difficulty_tier.as_deref() {
-                                                            Some("arena" | "warzone") => "area-tag diff-pvp",
-                                                            Some("fp") => "area-tag diff-fp",
-                                                            Some("nim") => "area-tag diff-nim",
-                                                            Some("hm") => "area-tag diff-hm",
-                                                            Some("sm") => "area-tag diff-sm",
-                                                            _ => "area-tag",
-                                                        }
-                                                    }
-
-                                                    let instanced_areas: Vec<_> = file.areas.as_ref()
-                                                        .map(|areas| areas.iter().filter(|a| !a.difficulty.is_empty() || a.difficulty_tier.is_some()).collect())
-                                                        .unwrap_or_default();
-                                                    let area_count = instanced_areas.len();
-                                                    rsx! {
-                                                        if !instanced_areas.is_empty() {
-                                                            details { class: "file-areas",
-                                                                summary {
-                                                                    for area in instanced_areas.iter().take(3) {
-                                                                        span { class: "{difficulty_class(area)}", "{area.display}" }
-                                                                    }
-                                                                    if area_count > 3 {
-                                                                        span { class: "area-tag area-more", "+{area_count - 3} more" }
-                                                                    }
-                                                                }
-                                                                if area_count > 3 {
-                                                                    ul { class: "area-list",
-                                                                        for area in instanced_areas.iter() {
-                                                                            li { class: "{difficulty_class(area)}", "{area.display}" }
-                                                                        }
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                                // Failed upload this run; a link gets its own button
-                                                if let Some((false, ref msg)) = upload_result {
-                                                    span { class: "upload-status error", "{msg}" }
-                                                }
-                                            }
-                                            div { class: "file-actions",
-                                                button {
-                                                    class: "btn btn-open",
-                                                    disabled: is_empty || opener.busy(),
-                                                    onclick: move |_| {
-                                                        file_browser_open.set(false);
-                                                        opener.open(path.clone(), None);
-                                                    },
-                                                    i { class: "fa-solid fa-eye" }
-                                                    " Open"
-                                                }
-                                                button {
-                                                    class: "btn btn-upload",
-                                                    disabled: is_empty,
-                                                    title: "Upload to Parsely.io",
-                                                    onclick: {
-                                                        let p = path_for_upload.clone();
-                                                        let display_name = format!("{} - {}", char_name, date);
-                                                        move |_| {
-                                                            parsely_upload.open_file(p.clone(), display_name.clone());
-                                                        }
-                                                    },
-                                                    i { class: "fa-solid fa-cloud-arrow-up" }
-                                                }
-                                                if let Some((true, url)) = upload_result.clone() {
-                                                    button {
-                                                        class: "btn btn-upload",
-                                                        title: "Open on Parsely: {url}",
-                                                        onclick: move |_| {
-                                                            let u = url.clone();
-                                                            spawn(async move { api::open_url(&u).await });
-                                                        },
-                                                        i { class: "fa-solid fa-up-right-from-square" }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            FileBrowser { open: file_browser_open, ui_state }
 
             if changelog_open() {
                 Modal {
