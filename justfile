@@ -247,7 +247,7 @@ release:
   gh workflow run build.yml --ref master -f release=true
   echo "✓ Release v$VERSION started; follow it with: gh run watch"
 
-# Run the Check workflow on the current branch including the macOS lint job, which pushes skip (pre-release)
+# Run the Check workflow on the current branch including the macOS lint job, which pushes run only for changes to macOS code (pre-release)
 ci-platform:
   gh workflow run check.yml --ref "$(git branch --show-current)"
 

@@ -1,0 +1,340 @@
+name: macOS GUI
+
+# Runs BARAS on real macOS desktops, over a stand-in for the game in each of the ways Wine shows it, and checks that
+# its overlays can be seen, clicked through, dragged and resized (.github/scripts/macos/gui_check.py). The page of the
+# run has a table per macOS version; the artifacts have a screenshot and the window list of every case.
+#
+# GitHub offers "Run workflow" only for a workflow that is on master. Pushing to a branch named macos-gui/<anything>
+# runs it for that branch's code without that.
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Test a published release (v2026.12.30) instead of building this branch"
+        type: string
+        default: ""
+  push:
+    branches: ["macos-gui/**"]
+
+concurrency:
+  group: macos-gui-${{ github.ref }}-${{ inputs.release_tag }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # Apart from the build, so that a mistake in them shows within a minute
+  helpers:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Compile the stand-in and the desktop helper
+        working-directory: .github/scripts/macos
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/helpers"
+          for name in standin desktop; do
+            swiftc -O -swift-version 5 -parse-as-library -target arm64-apple-macos13 \
+              "$name.swift" -o "$RUNNER_TEMP/helpers/$name"
+          done
+          # Packed, as artifacts lose the executable bit
+          tar -czf "$RUNNER_TEMP/helpers.tar.gz" -C "$RUNNER_TEMP" helpers
+
+      - name: Upload helpers
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: helpers
+          path: ${{ runner.temp }}/helpers.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # The app as build.yml makes it, without the disk image. Both jobs carry the
+  # names they have there: the Rust cache is found by job name, so they start
+  # from the cache of master's last build. Neither saves one.
+  # ───────────────────────────────────────────────────────────────────────────
+  frontend-bundle:
+    if: ${{ !inputs.release_tag }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Use the CLI versions of build.yml
+        run: |
+          grep -E '^  (DIOXUS|TAURI)_CLI_VERSION:' .github/workflows/build.yml | sed 's/^ *//; s/: */=/' >> "$GITHUB_ENV"
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: false
+
+      - name: Install cargo-binstall
+        uses: cargo-bins/cargo-binstall@61bf47cba4e290bf1ba43faad383b29f44f7e5c6 # v1.30.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Dioxus CLI
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cargo binstall "dioxus-cli@$DIOXUS_CLI_VERSION" \
+            --no-confirm --locked --disable-strategies compile
+
+      - name: Bundle frontend
+        working-directory: app
+        run: dx bundle --release
+
+      - name: Upload frontend bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-bundle
+          path: app/dist/public
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    needs: frontend-bundle
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Use the CLI versions of build.yml
+        run: |
+          grep -E '^  (DIOXUS|TAURI)_CLI_VERSION:' .github/workflows/build.yml | sed 's/^ *//; s/: */=/' >> "$GITHUB_ENV"
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: ". -> target"
+          save-if: false
+
+      - name: Install cargo-binstall
+        uses: cargo-bins/cargo-binstall@61bf47cba4e290bf1ba43faad383b29f44f7e5c6 # v1.30.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Tauri CLI
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cargo binstall "tauri-cli@$TAURI_CLI_VERSION" \
+            --no-confirm --locked --disable-strategies compile
+
+      # See build.yml: without it the C dependencies and DataFusion are rebuilt
+      - name: Pin macOS deployment target
+        run: |
+          echo "MACOSX_DEPLOYMENT_TARGET=$(jq -r '.bundle.macOS.minimumSystemVersion' app/src-tauri/tauri.conf.json)" >> "$GITHUB_ENV"
+
+      - name: Download frontend bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend-bundle
+          path: app/dist/public
+
+      - name: Build parse-worker sidecar
+        run: |
+          cargo build --release --package baras-parse-worker --target aarch64-apple-darwin
+          mkdir -p app/src-tauri/binaries
+          cp target/aarch64-apple-darwin/release/baras-parse-worker \
+            app/src-tauri/binaries/baras-parse-worker-aarch64-apple-darwin
+
+      - name: Build the app
+        working-directory: app
+        run: |
+          cargo tauri build --target aarch64-apple-darwin --bundles app \
+            --config "$GITHUB_WORKSPACE/app/src-tauri/tauri.release.conf.json" \
+            --config "$GITHUB_WORKSPACE/app/src-tauri/tauri.ci.conf.json" \
+            --config "$GITHUB_WORKSPACE/app/src-tauri/tauri.unsigned.conf.json"
+          tar -czf "$RUNNER_TEMP/app.tar.gz" \
+            -C "$GITHUB_WORKSPACE/target/aarch64-apple-darwin/release/bundle/macos" BARAS.app
+
+      - name: Upload the app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app
+          path: ${{ runner.temp }}/app.tar.gz
+          if-no-files-found: error
+          retention-days: 3
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # One desktop per macOS version. The runners let a job take screenshots and
+  # send clicks and keys, which a Mac at home asks its owner about.
+  # ───────────────────────────────────────────────────────────────────────────
+  gui:
+    name: gui-${{ matrix.os }}
+    needs: [helpers, build]
+    # There is no build when a release is tested
+    if: ${{ !cancelled() && needs.helpers.result == 'success' && (needs.build.result == 'success' || inputs.release_tag) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # xcode-27 is macOS 27, which has no label of its own. macos-15 goes away on 2027-11-29
+        os: [macos-15, macos-26, xcode-27]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download helpers
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: helpers
+          path: ${{ runner.temp }}/download
+
+      - name: Download the app
+        if: ${{ !inputs.release_tag }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app
+          path: ${{ runner.temp }}/download
+
+      - name: Install the app
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/download"
+          tar -xzf helpers.tar.gz -C "$RUNNER_TEMP"
+          if [[ -z "$TAG" ]]; then
+            tar -xzf app.tar.gz -C /Applications
+          else
+            if [[ ! "$TAG" =~ ^v[0-9.]+$ ]]; then
+              echo "::error::'$TAG' is not the tag of a release"
+              exit 1
+            fi
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.dmg' --output baras.dmg
+            hdiutil attach -quiet -nobrowse -readonly -mountpoint "$RUNNER_TEMP/image" baras.dmg
+            cp -R "$RUNNER_TEMP/image/BARAS.app" /Applications/
+            hdiutil detach -quiet -force "$RUNNER_TEMP/image"
+          fi
+
+      # spctl refuses an app without notarization; what it says is worth having
+      - name: Check the app's signature
+        run: |
+          codesign --verify --deep --strict --verbose=2 /Applications/BARAS.app
+          codesign --display --requirements - --verbose=2 /Applications/BARAS.app
+          spctl --assess --verbose=4 /Applications/BARAS.app || true
+
+      - name: Run BARAS over the stand-in
+        timeout-minutes: 20
+        run: |
+          .github/scripts/macos/gui_check.py run \
+            /Applications/BARAS.app "$RUNNER_TEMP/helpers" "$RUNNER_TEMP/results"
+
+      # The step above has already failed the job if something is wrong
+      - name: Write the summary
+        if: ${{ !cancelled() }}
+        run: .github/scripts/macos/gui_check.py summary "$RUNNER_TEMP/results" >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Upload results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results-${{ matrix.os }}
+          path: ${{ runner.temp }}/results
+          retention-days: 7
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # Rehearses what build.yml does once the macOS certificate exists, with a
+  # certificate and an updater key made for this run, so that a release is not
+  # the first time. Bundles the program of the build job again.
+  # ───────────────────────────────────────────────────────────────────────────
+  signing:
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Use the CLI versions of build.yml
+        run: |
+          grep -E '^  (DIOXUS|TAURI)_CLI_VERSION:' .github/workflows/build.yml | sed 's/^ *//; s/: */=/' >> "$GITHUB_ENV"
+
+      - name: Install cargo-binstall
+        uses: cargo-bins/cargo-binstall@61bf47cba4e290bf1ba43faad383b29f44f7e5c6 # v1.30.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Tauri CLI and minisign
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cargo binstall "tauri-cli@$TAURI_CLI_VERSION" \
+            --no-confirm --locked --disable-strategies compile
+          brew install --quiet minisign
+
+      - name: Download the app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app
+          path: ${{ runner.temp }}/download
+
+      - name: Put the built programs where Tauri looks for them
+        run: |
+          set -euo pipefail
+          tar -xzf "$RUNNER_TEMP/download/app.tar.gz" -C "$RUNNER_TEMP/download"
+          mkdir -p target/aarch64-apple-darwin/release app/src-tauri/binaries
+          cp "$RUNNER_TEMP/download/BARAS.app/Contents/MacOS/baras" target/aarch64-apple-darwin/release/
+          cp "$RUNNER_TEMP/download/BARAS.app/Contents/MacOS/baras-parse-worker" \
+            app/src-tauri/binaries/baras-parse-worker-aarch64-apple-darwin
+
+      - name: Make a certificate and import it
+        run: |
+          set -euo pipefail
+          .github/scripts/macos/make-signing-cert.sh "$RUNNER_TEMP/certificate"
+          CERTIFICATE=$(cat "$RUNNER_TEMP/certificate/certificate.p12.base64") \
+            CERTIFICATE_PASSWORD=$(cat "$RUNNER_TEMP/certificate/password.txt") \
+            .github/scripts/macos/import-signing-cert.sh
+
+      - name: Bundle with the certificate and an updater signature
+        working-directory: app
+        run: |
+          set -euo pipefail
+          cargo tauri signer generate --ci --password rehearsal --write-keys "$RUNNER_TEMP/updater.key"
+          TAURI_SIGNING_PRIVATE_KEY=$(cat "$RUNNER_TEMP/updater.key")
+          export TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD=rehearsal
+          cargo tauri bundle --target aarch64-apple-darwin --bundles app,dmg \
+            --config "$GITHUB_WORKSPACE/app/src-tauri/tauri.release.conf.json" \
+            --config "$(jq -nc --arg key "$(cat "$RUNNER_TEMP/updater.key.pub")" '{plugins: {updater: {pubkey: $key}}}')"
+
+      - name: Take the signature off the disk image
+        working-directory: target/aarch64-apple-darwin/release/bundle
+        run: |
+          "$GITHUB_WORKSPACE/.github/scripts/macos/unsign-dmg.sh" \
+            "$APPLE_SIGNING_IDENTITY" dmg/*.dmg macos/BARAS.app.tar.gz
+
+      - name: Check the updater's signature and start the app
+        working-directory: target/aarch64-apple-darwin/release/bundle/macos
+        run: |
+          set -euo pipefail
+          base64 --decode < BARAS.app.tar.gz.sig > "$RUNNER_TEMP/app.minisig"
+          base64 --decode < "$RUNNER_TEMP/updater.key.pub" > "$RUNNER_TEMP/updater.pub"
+          minisign -V -p "$RUNNER_TEMP/updater.pub" -m BARAS.app.tar.gz -x "$RUNNER_TEMP/app.minisig"
+
+          tar -xzf BARAS.app.tar.gz -C "$RUNNER_TEMP"
+          BARAS_CONFIG_DIR="$RUNNER_TEMP/config" "$RUNNER_TEMP/BARAS.app/Contents/MacOS/baras" &
+          app=$!
+          sleep 20
+          # Fails if it is no longer running
+          kill "$app"
