@@ -976,7 +976,7 @@ is_boss = false
 [[boss.phases]]
 id = "cz_melee"
 name = "Melee Mode"
-trigger = { type = "any_of", conditions = [
+start_trigger = { type = "any_of", conditions = [
   { type = "combat_start" },
   { type = "effect_applied", effects = [3284760923209990] },
 ] }
@@ -984,19 +984,19 @@ trigger = { type = "any_of", conditions = [
 [[boss.phases]]
 id = "cz_ranged"
 name = "Ranged Mode"
-trigger = { type = "effect_applied", effects = [3284760923209993] }
+start_trigger = { type = "effect_applied", effects = [3284760923209993] }
 
 [[boss.phases]]
 id = "cz_transition"
 name = "Transition"
-trigger = { type = "effect_applied", effects = [3287793170121044] }
+start_trigger = { type = "effect_applied", effects = [3287793170121044] }
 
 # the invulnerability's end; its cast line is missing in some logs, so also 34.5s after Frenzy
 [[boss.phases]]
 id = "cz_burn"
 name = "Burn"
 preceded_by = "cz_transition"
-trigger = { type = "any_of", conditions = [
+start_trigger = { type = "any_of", conditions = [
   { type = "ability_cast", abilities = [3321903800385536] },
   { type = "timer_expires", timer_id = "corruptor_zero_burn_immune" },
 ] }
@@ -1675,7 +1675,7 @@ icon_ability_id = 3308868574642455
 difficulties = ["story", "veteran", "master"]
 enabled = true
 can_be_refreshed = true
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "ability_cast"

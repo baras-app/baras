@@ -72,7 +72,7 @@ id = "golden_fury_satellite_strike"
 name = "Satellite Strike"
 duration_secs = 12.0
 color = [129, 61, 156, 255]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -86,7 +86,7 @@ name = "Isotope Release"
 duration_secs = 33.0
 color = [133, 19, 32, 255]
 icon_ability_id = 3258853680480256
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -100,7 +100,7 @@ name = "Isotope-5 Shielding"
 duration_secs = 45.0
 color = [255, 128, 0, 255]
 icon_ability_id = 3258922399957254
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "effect_applied"
@@ -133,7 +133,7 @@ name = "Massive Lasers"
 duration_secs = 3.0
 color = [246, 211, 45, 255]
 icon_ability_id = 3258935284858880
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "effect_applied"
@@ -146,7 +146,7 @@ id = "golden_fury_1st_add_spawn"
 name = "Add Spawn"
 duration_secs = 13.5
 color = [51, 200, 237, 255]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "effect_applied"
@@ -166,7 +166,7 @@ name = "Add Spawn"
 duration_secs = 45.0
 color = [51, 200, 237, 255]
 difficulties = ["story"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -190,7 +190,7 @@ name = "Add Spawn"
 duration_secs = 44.5
 color = [51, 200, 237, 255]
 difficulties = ["veteran"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger] 
 type = "ability_cast"
@@ -214,7 +214,7 @@ name = "Add Spawn"
 duration_secs = 45.0
 color = [51, 200, 237, 255]
 difficulties = ["veteran"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "ability_cast"

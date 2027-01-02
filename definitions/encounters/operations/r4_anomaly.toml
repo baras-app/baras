@@ -175,7 +175,7 @@ duration_secs = 8.5
 color = [255, 128, 0, 255]
 icon_ability_id = 4471271408533778
 difficulties = ["veteran"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [[boss.timer]]
 id = "ip_cpt_side_wall_not_safe"
@@ -189,7 +189,7 @@ duration_secs = 8.5
 color = [255, 128, 0, 255]
 icon_ability_id = 4471271408533778
 difficulties = ["veteran"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [[boss.timer]]
 id = "ip_cpt_exit_not_safe"
@@ -199,7 +199,7 @@ duration_secs = 8.5
 color = [255, 128, 0, 255]
 icon_ability_id = 4471271408533778
 difficulties = ["veteran"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [[boss.timer]]
 id = "ip_cpt_entrance_not_safe"
@@ -209,7 +209,7 @@ duration_secs = 8.5
 color = [255, 128, 0, 255]
 icon_ability_id = 4471271408533778
 difficulties = ["veteran"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [[boss.timer]]
 id = "ip_cpt_at_4_stacks"
@@ -1498,7 +1498,7 @@ alert_text = "Orange On You"
 color = [224, 112, 0, 255]
 icon_ability_id = 4574715695857998
 difficulties = ["story", "veteran"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "effect_applied"
@@ -1516,7 +1516,7 @@ alert_text = "Yellow On You"
 color = [255, 234, 0, 255]
 icon_ability_id = 4574698515988786
 difficulties = ["story", "veteran"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "effect_applied"

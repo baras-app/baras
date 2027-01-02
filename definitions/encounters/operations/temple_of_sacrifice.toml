@@ -574,7 +574,7 @@ conditions = [{ type = "phase_active", phase_ids = ["rc_kurse_down"] }]
 [[boss.phases]]
 id = "rc_adds"
 name = "Adds"
-trigger = { type = "any_of", conditions = [
+start_trigger = { type = "any_of", conditions = [
   { type = "combat_start" },
   { type = "ability_cast", abilities = [3476930644934656] },
   { type = "effect_applied", effects = [3460038538559745] },
@@ -587,7 +587,7 @@ condition = { type = "phase_active", phase_ids = ["rc_burn"] }
 [[boss.phases]]
 id = "rc_kurse_down"
 name = "Kurse Down"
-trigger = { type = "any_of", conditions = [
+start_trigger = { type = "any_of", conditions = [
   { type = "ability_cast", abilities = [3461713575804928], source = { selector = [3456898917466112] } },
   { type = "effect_removed", effects = [3460038538559745], target = { selector = [3456898917466112] } },
 ] }
@@ -599,7 +599,7 @@ condition = { type = "phase_active", phase_ids = ["rc_burn"] }
 [[boss.phases]]
 id = "rc_sano_down"
 name = "Sano Down"
-trigger = { type = "any_of", conditions = [
+start_trigger = { type = "any_of", conditions = [
   { type = "ability_cast", abilities = [3461713575804928], source = { selector = [3456894622498816] } },
   { type = "effect_removed", effects = [3460038538559745], target = { selector = [3456894622498816] } },
 ] }
@@ -611,7 +611,7 @@ condition = { type = "phase_active", phase_ids = ["rc_burn"] }
 [[boss.phases]]
 id = "rc_deron_down"
 name = "Deron Down"
-trigger = { type = "any_of", conditions = [
+start_trigger = { type = "any_of", conditions = [
   { type = "ability_cast", abilities = [3461713575804928], source = { selector = [3456890327531520] } },
   { type = "effect_removed", effects = [3460038538559745], target = { selector = [3456890327531520] } },
 ] }
@@ -623,7 +623,7 @@ condition = { type = "phase_active", phase_ids = ["rc_burn"] }
 [[boss.phases]]
 id = "rc_burn"
 name = "Burn"
-trigger = { type = "ability_cast", abilities = [3462744367955968] }
+start_trigger = { type = "ability_cast", abilities = [3462744367955968] }
 
 # -- Counters --
 [[boss.counters]]
@@ -779,14 +779,14 @@ initial_value = 0
 [[boss.phases]]
 id = "revan_p1"
 name = "Floor 1 - Revan"
-trigger = { type = "combat_start" }
+start_trigger = { type = "combat_start" }
 
 # -- Phase 2: HK-47 --
 [[boss.phases]]
 id = "revan_hk47"
 name = "HK-47"
 preceded_by = "revan_p1"
-trigger = { type = "any_of", conditions = [
+start_trigger = { type = "any_of", conditions = [
   { type = "ability_cast", abilities = [3447437104513024] },
   { type = "boss_hp_below", hp_percent = 64.5, selector = ["Revan"] },
 ] }
@@ -796,21 +796,21 @@ trigger = { type = "any_of", conditions = [
 id = "revan_foci"
 name = "Foci"
 preceded_by = "revan_hk47"
-trigger = { type = "boss_hp_below", hp_percent = 10.0, selector = ["HK-47"] }
+start_trigger = { type = "boss_hp_below", hp_percent = 10.0, selector = ["HK-47"] }
 
 # -- Phase 3: Second Floor - Revan 64% to 28% --
 # Triggers when all 4 Machine Foci are destroyed
 [[boss.phases]]
 id = "revan_p3"
 name = "Floor 2 - Revan"
-trigger = { type = "counter_reaches", counter_id = "foci_deaths", value = 4 }
+start_trigger = { type = "counter_reaches", counter_id = "foci_deaths", value = 4 }
 
 # -- Resonance Transition (Revan channels for 120s) --
 [[boss.phases]]
 id = "revan_resonance"
 name = "Resonance"
 preceded_by = "revan_p3"
-trigger = { type = "any_of", conditions = [
+start_trigger = { type = "any_of", conditions = [
   { type = "ability_cast", abilities = [3447574543466496] },
   { type = "boss_hp_below", hp_percent = 29.0, selector = ["Revan"] },
 ] }
@@ -822,7 +822,7 @@ trigger = { type = "any_of", conditions = [
 id = "revan_p4"
 name = "Floor 3 - Revan"
 preceded_by = "revan_resonance"
-trigger = { type = "any_of", conditions = [
+start_trigger = { type = "any_of", conditions = [
   { type = "effect_removed", effects = [3447578838433792] },
   { type = "effect_applied", effects = [3443275281203200] },
 ] }
@@ -833,7 +833,7 @@ trigger = { type = "any_of", conditions = [
 id = "revan_core"
 name = "Core"
 preceded_by = "revan_p4"
-trigger = { type = "npc_appears", selector = [3447583133401088] }
+start_trigger = { type = "npc_appears", selector = [3447583133401088] }
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Timers - Phase 1 (Floor 1 - Revan)

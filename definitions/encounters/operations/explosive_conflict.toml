@@ -820,7 +820,7 @@ name = "Tanks"
 conditions = [
   { type = "counter_compare", counter_id = "fs_defensive_systems_ct", operator = "lte", value = 3 },
 ]
-trigger = { type = "any_of", conditions = [
+start_trigger = { type = "any_of", conditions = [
   { type = "combat_start" },
   { type = "phase_ended", phase_id = "fs_shield" },
 ] }
@@ -829,7 +829,7 @@ trigger = { type = "any_of", conditions = [
 id = "fs_shield"
 name = "Defensive Systems"
 conditions = [{ type = "not", condition = { type = "phase_active", phase_ids = ["fs_soft_enrage"] } }]
-trigger = { type = "effect_applied", effects = [
+start_trigger = { type = "effect_applied", effects = [
   2816089796902912,
   2876958073421824,
   2876962368389120,
@@ -848,12 +848,12 @@ name = "Burn"
 conditions = [
   { type = "counter_compare", counter_id = "fs_defensive_systems_ct", operator = "eq", value = 4 },
 ]
-trigger = { type = "phase_ended", phase_id = "fs_shield" }
+start_trigger = { type = "phase_ended", phase_id = "fs_shield" }
 
 [[boss.phases]]
 id = "fs_soft_enrage"
 name = "Soft Enrage"
-trigger = { type = "entity_death", selector = ["Firebrand", "Stormcaller"] }
+start_trigger = { type = "entity_death", selector = ["Firebrand", "Stormcaller"] }
 
 [[boss.timer]]
 id = "firebrand_stormcaller_enrage"
@@ -1653,7 +1653,7 @@ name = "Minefield"
 conditions = [
   { type = "counter_compare", counter_id = "cv_vorgath_seen", operator = "eq", value = 0 },
 ]
-trigger = { type = "any_of", conditions = [
+start_trigger = { type = "any_of", conditions = [
   { type = "combat_start" },
   { type = "phase_ended", phase_id = "cv_demo_droid" },
 ] }
@@ -1664,7 +1664,7 @@ name = "Demolitions Probe"
 conditions = [
   { type = "counter_compare", counter_id = "cv_vorgath_seen", operator = "eq", value = 0 },
 ]
-trigger = { type = "npc_appears", selector = ["Imperial Demolitions Probe"] }
+start_trigger = { type = "npc_appears", selector = ["Imperial Demolitions Probe"] }
 end_trigger = { type = "entity_death", selector = [
   "Imperial Demolitions Probe",
 ] }
@@ -1672,7 +1672,7 @@ end_trigger = { type = "entity_death", selector = [
 [[boss.phases]]
 id = "cv_vorgath"
 name = "Vorgath"
-trigger = { type = "any_of", conditions = [
+start_trigger = { type = "any_of", conditions = [
   { type = "npc_appears", selector = ["Colonel Vorgath"] },
   { type = "boss_hp_below", hp_percent = 99.9, selector = ["Colonel Vorgath"] },
 ] }
@@ -1899,14 +1899,14 @@ initial_value = 0
 [[boss.phases]]
 id = "wk_droids"
 name = "Siege Droids"
-trigger = { type = "combat_start" }
+start_trigger = { type = "combat_start" }
 
 # The Walker's "Damaged" from the Baradium Explosive Pack, one ID per
 # difficulty. Logged for everyone, unlike the Walker's own War Machine buff.
 [[boss.phases]]
 id = "walker_burn"
 name = "Walker Burn"
-trigger = { type = "effect_applied", effects = [
+start_trigger = { type = "effect_applied", effects = [
   2794005075067141,
   2877026792898822,
   2877142757015814,
@@ -1930,7 +1930,7 @@ name = "Trandoshans"
 conditions = [
   { type = "counter_compare", counter_id = "walker_burns", operator = "eq", value = 1 },
 ]
-trigger = { type = "phase_ended", phase_id = "walker_burn" }
+start_trigger = { type = "phase_ended", phase_id = "walker_burn" }
 end_trigger = { type = "entity_death", selector = ["Baradium Bomber"] }
 
 [[boss.phases]]
@@ -1939,7 +1939,7 @@ name = "Pulsar Droids"
 conditions = [
   { type = "counter_compare", counter_id = "walker_burns", operator = "eq", value = 2 },
 ]
-trigger = { type = "phase_ended", phase_id = "walker_burn" }
+start_trigger = { type = "phase_ended", phase_id = "walker_burn" }
 end_trigger = { type = "entity_death", selector = ["Baradium Bomber"] }
 
 # Kephess lands about 5s after both Pulsar Droids die.
@@ -1952,7 +1952,7 @@ conditions = [
     { type = "counter_compare", counter_id = "wk_kephess_seen", operator = "gte", value = 1 },
   ] },
 ]
-trigger = { type = "any_of", conditions = [
+start_trigger = { type = "any_of", conditions = [
   { type = "npc_appears", selector = ["Warlord Kephess"] },
   { type = "phase_ended", phase_id = "walker_burn" },
 ] }
@@ -1966,7 +1966,7 @@ end_trigger = { type = "effect_applied", effects = [
 [[boss.phases]]
 id = "wk_kephess_burn"
 name = "Kephess Burn"
-trigger = { type = "boss_hp_below", hp_percent = 59.0, selector = [
+start_trigger = { type = "boss_hp_below", hp_percent = 59.0, selector = [
   "Warlord Kephess",
 ] }
 

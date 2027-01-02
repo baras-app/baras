@@ -176,7 +176,7 @@ duration_secs = 31.5
 color = [28, 113, 216, 255]
 icon_ability_id = 4826160261234688
 difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -203,7 +203,7 @@ duration_secs = 32.0
 color = [28, 113, 216, 255]
 icon_ability_id = 4826160261234688
 difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -218,7 +218,7 @@ duration_secs = 28.0
 color = [51, 200, 237, 255]
 icon_ability_id = 4857616601710592
 difficulties = ["master"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "timer_expires"
@@ -263,7 +263,7 @@ duration_secs = 120.0
 color = [129, 61, 156, 255]
 icon_ability_id = 4859643826274304
 difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "combat_start"
@@ -275,7 +275,7 @@ duration_secs = 118.0
 color = [129, 61, 156, 255]
 icon_ability_id = 4859643826274304
 difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "timer_expires"
@@ -288,7 +288,7 @@ duration_secs = 18.0
 color = [134, 94, 60, 255]
 icon_ability_id = 4824914720718848
 difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -314,7 +314,7 @@ duration_secs = 22.5
 color = [237, 23, 93, 255]
 icon_ability_id = 4825876793393152
 difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -340,7 +340,7 @@ duration_secs = 21.0
 color = [246, 211, 45, 255]
 icon_ability_id = 4827160988614656
 difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -366,7 +366,7 @@ duration_secs = 27.5
 color = [255, 128, 0, 255]
 icon_ability_id = 4825717879603200
 difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -392,7 +392,7 @@ duration_secs = 30.0
 color = [133, 19, 32, 255]
 icon_ability_id = 4828045751877632
 difficulties = ["veteran", "master"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -418,7 +418,7 @@ duration_secs = 46.0
 color = [46, 194, 126, 255]
 icon_ability_id = 4829463091085312
 difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -446,7 +446,7 @@ duration_secs = 30.0
 color = [154, 153, 150, 255]
 icon_ability_id = 4832241934925824
 difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -462,7 +462,7 @@ duration_secs = 7.5
 color = [255, 128, 0, 255]
 icon_ability_id = 4825717879603200
 difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 note = "First cast after combat start or Recovery Protocol. Earliest possible."
 
 [boss.timer.trigger]
@@ -500,7 +500,7 @@ duration_secs = 15.0
 color = [133, 19, 32, 255]
 icon_ability_id = 4828045751877632
 difficulties = ["veteran", "master"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 note = "First cast after combat start or Recovery Protocol. Earliest possible."
 
 [boss.timer.trigger]
@@ -538,7 +538,7 @@ duration_secs = 24.0
 color = [246, 211, 45, 255]
 icon_ability_id = 4827160988614656
 difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 note = "First cast after combat start or Recovery Protocol. Earliest possible."
 
 [boss.timer.trigger]
@@ -576,7 +576,7 @@ duration_secs = 25.0
 color = [237, 23, 93, 255]
 icon_ability_id = 4825876793393152
 difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 note = "First cast after combat start or Recovery Protocol. Earliest possible."
 
 [boss.timer.trigger]
@@ -613,7 +613,7 @@ duration_secs = 30.0
 color = [46, 194, 126, 255]
 icon_ability_id = 4829463091085312
 difficulties = ["story", "veteran", "master"]
-display_target = "none"
+display_targets = []
 alert_on = "on_expire"
 alert_text = "Prey Seeker Soon"
 note = "No bar: the first cast after a cycle start varies by about 10s."

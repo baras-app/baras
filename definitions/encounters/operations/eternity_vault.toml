@@ -420,6 +420,10 @@ label = "Transition"
 hp_percent = 30.0
 label = "Transition"
 
+[[boss.entities]]
+name = "Ball Lightning"
+ids = [2076036867031040, 2289827454124032, 2289483856740352, 2290089447129088]
+
 
 # ─── Phases ───────────────────────────────────────────────────────────────────
 # Each phase has a trigger every player logs (boss health, an add appearing) beside Soa's own
@@ -435,7 +439,7 @@ name = "Transition"
 preceded_by = "p1"
 start_trigger = { type = "any_of", conditions = [
   { type = "ability_cast", abilities = [2137966000472064] },
-  { type = "boss_hp_below", hp_percent = 75.0 },
+  { type = "boss_hp_below", hp_percent = 75.0, selector = ["Soa"] },
 ] }
 
 [[boss.phases]]
@@ -453,7 +457,7 @@ name = "Transition"
 preceded_by = "p4"
 start_trigger = { type = "any_of", conditions = [
   { type = "ability_cast", abilities = [2138051899817984] },
-  { type = "boss_hp_below", hp_percent = 30.0 },
+  { type = "boss_hp_below", hp_percent = 30.0, selector = ["Soa"] },
 ] }
 
 [[boss.phases]]
@@ -529,9 +533,7 @@ cancel_trigger = { type = "phase_ended", phase_id = "p4" }
 [[boss.timer]]
 id = "soa_ball_target"
 name = "Ball Target"
-trigger = { type = "target_set", selector = [
-  "Ball Lightning",
-], target = "local_player" }
+trigger = { type = "target_set", selector = ["Ball Lightning"], target = "local_player" }
 is_alert = true
 alert_text = "Ball Lightning Targeting You"
 color = [224, 176, 33, 255]
@@ -584,7 +586,7 @@ icon_ability_id = 2514067696648192
 id = "soa_hp_75"
 name = "Floor Collapse"
 is_alert = true
-trigger = { type = "boss_hp_below", hp_percent = 75.0 }
+trigger = { type = "boss_hp_below", hp_percent = 75.0, selector = ["Soa"] }
 color = [46, 32, 219, 255]
 icon_ability_id = 1999869917003776
 
@@ -592,6 +594,6 @@ icon_ability_id = 1999869917003776
 id = "soa_hp_30"
 name = "Floor Collapse"
 is_alert = true
-trigger = { type = "boss_hp_below", hp_percent = 30.0 }
+trigger = { type = "boss_hp_below", hp_percent = 30.0, selector = ["Soa"] }
 color = [29, 24, 224, 255]
 icon_ability_id = 1999869917003776
