@@ -39,13 +39,13 @@ label = "Burn"
 [[boss.phases]]
 id = "wh_main"
 name = "Main"
-trigger = { type = "combat_start" }
+start_trigger = { type = "combat_start" }
 
 [[boss.phases]]
 id = "wh_burn"
 name = "Burn"
 preceded_by = "wh_main"
-trigger = { type = "boss_hp_below", hp_percent = 15.0, selector = [
+start_trigger = { type = "boss_hp_below", hp_percent = 15.0, selector = [
   "The Writhing Horror",
 ] }
 
@@ -72,7 +72,7 @@ color = [200, 0, 0, 255]
 difficulties = ["veteran", "master"]
 enabled = true
 show_at_secs = 60.0
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "combat_start"
@@ -269,19 +269,19 @@ label = "Adds"
 [[boss.phases]]
 id = "dg_heirad"
 name = "Heirad"
-trigger = { type = "combat_start" }
+start_trigger = { type = "combat_start" }
 
 [[boss.phases]]
 id = "dg_ciphas"
 name = "Ciphas"
 preceded_by = "dg_heirad"
-trigger = { type = "entity_death", selector = ["Heirad"] }
+start_trigger = { type = "entity_death", selector = ["Heirad"] }
 
 [[boss.phases]]
 id = "dg_kelsara"
 name = "Kel'sara"
 preceded_by = "dg_ciphas"
-trigger = { type = "entity_death", selector = ["Ciphas"] }
+start_trigger = { type = "entity_death", selector = ["Ciphas"] }
 
 [[boss.timer]]
 id = "dg_enrage"
@@ -501,7 +501,7 @@ duration_secs = 10.0
 color = [0, 100, 0, 255]
 difficulties = ["master"]
 can_be_refreshed = true
-display_target = "none"
+display_targets = []
 
 [boss.timer.trigger]
 type = "effect_applied"
@@ -714,7 +714,7 @@ reset_on = { type = "combat_end" }
 [[boss.phases]]
 id = "op_ix_intermission"
 name = "Intermission"
-trigger = { type = "any_of", conditions = [
+start_trigger = { type = "any_of", conditions = [
   { type = "combat_start" },
   { type = "counter_reaches", counter_id = "op_ix_core_deaths", value = 8 },
 ] }
@@ -722,28 +722,28 @@ trigger = { type = "any_of", conditions = [
 [[boss.phases]]
 id = "op_ix_blue"
 name = "Blue"
-trigger = { type = "ability_cast", abilities = [2979491827679232] }
+start_trigger = { type = "ability_cast", abilities = [2979491827679232] }
 
 [[boss.phases]]
 id = "op_ix_orange"
 name = "Orange"
-trigger = { type = "counter_reaches", counter_id = "op_ix_core_deaths", value = 2 }
+start_trigger = { type = "counter_reaches", counter_id = "op_ix_core_deaths", value = 2 }
 
 [[boss.phases]]
 id = "op_ix_purple"
 name = "Purple"
-trigger = { type = "counter_reaches", counter_id = "op_ix_core_deaths", value = 4 }
+start_trigger = { type = "counter_reaches", counter_id = "op_ix_core_deaths", value = 4 }
 
 [[boss.phases]]
 id = "op_ix_yellow"
 name = "Yellow"
-trigger = { type = "counter_reaches", counter_id = "op_ix_core_deaths", value = 6 }
+start_trigger = { type = "counter_reaches", counter_id = "op_ix_core_deaths", value = 6 }
 end_trigger = { type = "counter_reaches", counter_id = "op_ix_core_deaths", value = 8 }
 
 [[boss.phases]]
 id = "op_ix_main"
 name = "Operator IX"
-trigger = { type = "npc_appears", selector = ["Operator IX"] }
+start_trigger = { type = "npc_appears", selector = ["Operator IX"] }
 
 [[boss.timer]]
 id = "op_ix_blue_cd"
@@ -1009,19 +1009,19 @@ is_boss = false
 [[boss.phases]]
 id = "kephess_main"
 name = "Main"
-trigger = { type = "combat_start" }
+start_trigger = { type = "combat_start" }
 
 [[boss.phases]]
 id = "kephess_cascade"
 name = "Cascade"
 preceded_by = "kephess_main"
-trigger = { type = "boss_hp_below", hp_percent = 50.0, selector = ["Kephess"] }
+start_trigger = { type = "boss_hp_below", hp_percent = 50.0, selector = ["Kephess"] }
 
 [[boss.phases]]
 id = "kephess_burn"
 name = "Burn"
 preceded_by = "kephess_cascade"
-trigger = { type = "boss_hp_below", hp_percent = 10.0, selector = ["Kephess"] }
+start_trigger = { type = "boss_hp_below", hp_percent = 10.0, selector = ["Kephess"] }
 
 # ─── Counters ───────────────────────────────────────────────────────────────────
 
@@ -1794,7 +1794,7 @@ duration_secs = 10.0
 color = [37, 230, 244, 255]
 icon_ability_id = 3246243656499200
 difficulties = ["story", "veteran", "master"]
-display_target = "none"
+display_targets = []
 
 [boss.timer.trigger]
 type = "any_of"

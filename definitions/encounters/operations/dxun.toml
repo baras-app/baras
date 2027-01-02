@@ -1748,25 +1748,25 @@ reset_on = { type = "any_of", conditions = [
 [[boss.phases]]
 id = "apex_start"
 name = "Opening"
-trigger = { type = "combat_start" }
+start_trigger = { type = "combat_start" }
 
 [[boss.phases]]
 id = "apex_transformer"
 name = "Transformer"
 preceded_by = "apex_start"
-trigger = { type = "boss_hp_below", hp_percent = 94.0, selector = ["Apex Vanguard"] }
+start_trigger = { type = "boss_hp_below", hp_percent = 94.0, selector = ["Apex Vanguard"] }
 
 [[boss.phases]]
 id = "apex_phase_1"
 name = "Phase 1"
 preceded_by = "apex_transformer"
-trigger = { type = "ability_cast", abilities = [4297819154284544] }
+start_trigger = { type = "ability_cast", abilities = [4297819154284544] }
 
 [[boss.phases]]
 id = "apex_main_2"
 name = "Phase 2"
 preceded_by = "apex_phase_1"
-trigger = { type = "any_of", conditions = [
+start_trigger = { type = "any_of", conditions = [
   { type = "boss_hp_below", hp_percent = 59.0, selector = ["Apex Vanguard"] },
   { type = "timer_expires", timer_id = "apex_vanguard_p1_clock" },
 ] }
@@ -1775,7 +1775,7 @@ trigger = { type = "any_of", conditions = [
 id = "apex_p3"
 name = "Phase 3"
 preceded_by = "apex_main_2"
-trigger = { type = "any_of", conditions = [
+start_trigger = { type = "any_of", conditions = [
   { type = "boss_hp_below", hp_percent = 27.5, selector = ["Apex Vanguard"] },
   { type = "timer_expires", timer_id = "apex_vanguard_p2_clock" },
 ] }
@@ -1784,7 +1784,7 @@ trigger = { type = "any_of", conditions = [
 id = "apex_p3b"
 name = "Phase 4"
 preceded_by = "apex_p3"
-trigger = { type = "any_of", conditions = [
+start_trigger = { type = "any_of", conditions = [
   { type = "boss_hp_below", hp_percent = 16.0, selector = ["Apex Vanguard"] },
   { type = "timer_expires", timer_id = "apex_vanguard_p3_clock" },
 ] }
@@ -1792,7 +1792,7 @@ trigger = { type = "any_of", conditions = [
 [[boss.phases]]
 id = "apex_burn"
 name = "Burn"
-trigger = { type = "ability_cast", abilities = [4329997049266176] }
+start_trigger = { type = "ability_cast", abilities = [4329997049266176] }
 
 [[boss.timer]]
 id = "apex_photo_hp"
@@ -1804,7 +1804,7 @@ retrigger_lockout_secs = 120.0
 color = [53, 211, 214, 255]
 difficulties = ["veteran", "master"]
 enabled = true
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "boss_hp_below"
@@ -1826,7 +1826,7 @@ icon_ability_id = 4330254747303936
 difficulties = ["story", "veteran", "master"]
 enabled = true
 show_at_secs = 60.0
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -1849,7 +1849,7 @@ color = [200, 0, 250, 255]
 icon_ability_id = 4306151390838784
 difficulties = ["story", "veteran"]
 enabled = true
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -1872,7 +1872,7 @@ color = [200, 0, 250, 255]
 icon_ability_id = 4306151390838784
 difficulties = ["master"]
 enabled = true
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -2073,7 +2073,7 @@ color = [255, 0, 150, 255]
 icon_ability_id = 4296410405011456
 difficulties = ["veteran", "master"]
 enabled = true
-display_target = "timers_a"
+display_targets = ["timers_a"]
 can_be_refreshed = true
 
 [boss.timer.trigger]
@@ -2099,7 +2099,7 @@ icon_ability_id = 4296410405011456
 difficulties = ["story", "veteran", "master"]
 enabled = true
 can_be_refreshed = true
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -2121,7 +2121,7 @@ color = [0, 150, 250, 255]
 icon_ability_id = 4308951709515776
 difficulties = ["story", "veteran", "master"]
 enabled = true
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "effect_applied"
@@ -2223,7 +2223,7 @@ color = [230, 60, 60, 255]
 difficulties = ["veteran", "master"]
 enabled = true
 show_at_secs = 60.0
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "phase_entered", phase_id = "apex_phase_1" }
 cancel_trigger = { type = "any_of", conditions = [{ type = "phase_ended", phase_id = "apex_phase_1" }, { type = "ability_cast", abilities = [4308938824613888] }] }
 
@@ -2237,7 +2237,7 @@ color = [80, 140, 255, 255]
 difficulties = ["veteran", "master"]
 enabled = true
 show_at_secs = 60.0
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "phase_entered", phase_id = "apex_phase_1" }
 cancel_trigger = { type = "any_of", conditions = [{ type = "phase_ended", phase_id = "apex_phase_1" }, { type = "ability_cast", abilities = [4310493602775040] }] }
 
@@ -2251,7 +2251,7 @@ color = [180, 120, 220, 255]
 difficulties = ["veteran", "master"]
 enabled = true
 show_at_secs = 60.0
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "phase_entered", phase_id = "apex_phase_1" }
 cancel_trigger = { type = "phase_ended", phase_id = "apex_phase_1" }
 
@@ -2265,7 +2265,7 @@ show_at_secs = 28.0
 color = [60, 200, 80, 255]
 difficulties = ["veteran", "master"]
 enabled = true
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "phase_entered", phase_id = "apex_main_2" }
 cancel_trigger = { type = "any_of", conditions = [{ type = "phase_ended", phase_id = "apex_main_2" }, { type = "ability_cast", abilities = [4306151390838784] }] }
 
@@ -2279,7 +2279,7 @@ show_at_secs = 28.0
 color = [230, 60, 60, 255]
 difficulties = ["veteran", "master"]
 enabled = true
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "phase_entered", phase_id = "apex_main_2" }
 cancel_trigger = { type = "any_of", conditions = [{ type = "phase_ended", phase_id = "apex_main_2" }, { type = "ability_cast", abilities = [4308938824613888] }] }
 
@@ -2293,7 +2293,7 @@ color = [180, 120, 220, 255]
 difficulties = ["veteran", "master"]
 enabled = true
 show_at_secs = 60.0
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "phase_entered", phase_id = "apex_main_2" }
 cancel_trigger = { type = "phase_ended", phase_id = "apex_main_2" }
 
@@ -2307,7 +2307,7 @@ show_at_secs = 27.0
 color = [60, 200, 80, 255]
 difficulties = ["veteran", "master"]
 enabled = true
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "timer_expires", timer_id = "apex_vanguard_p2_t85" }
 cancel_trigger = { type = "any_of", conditions = [{ type = "phase_ended", phase_id = "apex_main_2" }, { type = "ability_cast", abilities = [4306151390838784] }] }
 
@@ -2321,7 +2321,7 @@ show_at_secs = 27.0
 color = [80, 140, 255, 255]
 difficulties = ["veteran", "master"]
 enabled = true
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "timer_expires", timer_id = "apex_vanguard_p2_t85" }
 cancel_trigger = { type = "any_of", conditions = [{ type = "phase_ended", phase_id = "apex_main_2" }, { type = "ability_cast", abilities = [4310493602775040] }] }
 
@@ -2335,7 +2335,7 @@ color = [180, 120, 220, 255]
 difficulties = ["veteran", "master"]
 enabled = true
 show_at_secs = 60.0
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "phase_entered", phase_id = "apex_main_2" }
 cancel_trigger = { type = "phase_ended", phase_id = "apex_main_2" }
 
@@ -2349,7 +2349,7 @@ show_at_secs = 20.0
 color = [230, 60, 60, 255]
 difficulties = ["veteran", "master"]
 enabled = true
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "timer_expires", timer_id = "apex_vanguard_p2_t175" }
 cancel_trigger = { type = "any_of", conditions = [{ type = "phase_ended", phase_id = "apex_main_2" }, { type = "ability_cast", abilities = [4308938824613888] }] }
 
@@ -2363,7 +2363,7 @@ show_at_secs = 20.0
 color = [80, 140, 255, 255]
 difficulties = ["veteran", "master"]
 enabled = true
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "timer_expires", timer_id = "apex_vanguard_p2_t175" }
 cancel_trigger = { type = "any_of", conditions = [{ type = "phase_ended", phase_id = "apex_main_2" }, { type = "ability_cast", abilities = [4310493602775040] }] }
 
@@ -2377,7 +2377,7 @@ color = [150, 220, 60, 255]
 difficulties = ["veteran", "master"]
 enabled = true
 show_at_secs = 60.0
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "phase_entered", phase_id = "apex_main_2" }
 cancel_trigger = { type = "phase_ended", phase_id = "apex_main_2" }
 
@@ -2391,7 +2391,7 @@ color = [60, 200, 80, 255]
 difficulties = ["veteran", "master"]
 enabled = true
 conditions = [{ type = "phase_active", phase_ids = ["apex_p3"] }]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "ability_cast", abilities = [4330254747303936] }
 cancel_trigger = { type = "any_of", conditions = [{ type = "phase_ended", phase_id = "apex_p3" }, { type = "ability_cast", abilities = [4306151390838784] }] }
 
@@ -2404,7 +2404,7 @@ duration_secs = 30.0
 color = [230, 60, 60, 255]
 difficulties = ["veteran", "master"]
 enabled = true
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "phase_entered", phase_id = "apex_p3" }
 cancel_trigger = { type = "any_of", conditions = [{ type = "phase_ended", phase_id = "apex_p3" }, { type = "ability_cast", abilities = [4308938824613888] }] }
 
@@ -2417,7 +2417,7 @@ duration_secs = 60.0
 color = [80, 140, 255, 255]
 difficulties = ["veteran", "master"]
 enabled = true
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "phase_entered", phase_id = "apex_p3" }
 cancel_trigger = { type = "any_of", conditions = [{ type = "phase_ended", phase_id = "apex_p3" }, { type = "ability_cast", abilities = [4310493602775040] }] }
 
@@ -2431,7 +2431,7 @@ color = [60, 200, 80, 255]
 difficulties = ["veteran", "master"]
 enabled = true
 show_at_secs = 60.0
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "phase_entered", phase_id = "apex_p3" }
 cancel_trigger = { type = "any_of", conditions = [
   { type = "phase_ended", phase_id = "apex_p3" },
@@ -2447,7 +2447,7 @@ duration_secs = 30.0
 color = [230, 60, 60, 255]
 difficulties = ["veteran", "master"]
 enabled = true
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "phase_entered", phase_id = "apex_p3b" }
 cancel_trigger = { type = "any_of", conditions = [
   { type = "phase_ended", phase_id = "apex_p3b" },
@@ -2464,7 +2464,7 @@ show_at_secs = 30.0
 color = [60, 200, 80, 255]
 difficulties = ["master"]
 enabled = true
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "phase_entered", phase_id = "apex_p3b" }
 cancel_trigger = { type = "any_of", conditions = [
   { type = "phase_ended", phase_id = "apex_p3b" },
@@ -2481,7 +2481,7 @@ show_at_secs = 30.0
 color = [230, 60, 60, 255]
 difficulties = ["veteran", "master"]
 enabled = true
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "phase_entered", phase_id = "apex_p3b" }
 cancel_trigger = { type = "any_of", conditions = [
   { type = "phase_ended", phase_id = "apex_p3b" },
@@ -2498,7 +2498,7 @@ show_at_secs = 55.0
 color = [60, 200, 80, 255]
 difficulties = ["veteran", "master"]
 enabled = true
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "phase_entered", phase_id = "apex_p3b" }
 cancel_trigger = { type = "any_of", conditions = [
   { type = "phase_ended", phase_id = "apex_p3b" },
@@ -2515,7 +2515,7 @@ color = [230, 60, 60, 255]
 difficulties = ["veteran", "master"]
 enabled = true
 show_at_secs = 60.0
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "phase_entered", phase_id = "apex_p3b" }
 cancel_trigger = { type = "any_of", conditions = [
   { type = "phase_ended", phase_id = "apex_p3b" },
@@ -2532,7 +2532,7 @@ color = [60, 200, 80, 255]
 difficulties = ["veteran", "master"]
 enabled = true
 show_at_secs = 60.0
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "phase_entered", phase_id = "apex_p3b" }
 cancel_trigger = { type = "any_of", conditions = [
   { type = "phase_ended", phase_id = "apex_p3b" },
@@ -2548,7 +2548,7 @@ duration_secs = 21.0
 color = [80, 140, 255, 255]
 difficulties = ["veteran", "master"]
 enabled = true
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "ability_cast", abilities = [4310755595780096] }
 cancel_trigger = { type = "effect_removed", effects = [4310755595780426, 4310755595780354, 4310755595780404, 4310755595780434] }
 
@@ -2562,7 +2562,7 @@ color = [150, 150, 255, 255]
 difficulties = ["master"]
 enabled = true
 repeats = 60
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "ability_cast", abilities = [4297819154284544] }
 cancel_trigger = { type = "phase_entered", phase_id = "apex_burn" }
 
@@ -2575,7 +2575,7 @@ icon_ability_id = 4306151390838784
 difficulties = ["master"]
 enabled = true
 audio = { enabled = false, file = "mechanic-sounds/Redvenom.mp3" }
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "ability_cast", abilities = [4385835919081472] }
 conditions = [
   { type = "phase_active", phase_ids = ["apex_phase_1"] },
@@ -2637,7 +2637,7 @@ icon_ability_id = 4306151390838784
 difficulties = ["veteran", "master"]
 enabled = true
 audio = { enabled = false, file = "mechanic-sounds/Redvenom.mp3" }
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
 cancel_trigger = { type = "any_phase_change" }
 conditions = [
@@ -2653,7 +2653,7 @@ icon_ability_id = 4308938824613888
 difficulties = ["veteran", "master"]
 enabled = true
 audio = { enabled = false, file = "mechanic-sounds/Targetlock.mp3" }
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
 cancel_trigger = { type = "any_phase_change" }
 conditions = [
@@ -2669,7 +2669,7 @@ icon_ability_id = 4310755595780096
 difficulties = ["veteran", "master"]
 enabled = true
 audio = { enabled = false, file = "mechanic-sounds/Voltinator.mp3" }
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "ability_cast", abilities = [4385835919081472, 4409239195877376] }
 cancel_trigger = { type = "any_phase_change" }
 conditions = [
@@ -2686,7 +2686,7 @@ icon_ability_id = 4310755595780096
 difficulties = ["veteran", "master"]
 enabled = true
 audio = { enabled = false, file = "mechanic-sounds/Voltinator.mp3" }
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "ability_cast", abilities = [4310493602775040] }
 cancel_trigger = { type = "any_of", conditions = [
   { type = "ability_cast", abilities = [4308938824613888] },
@@ -2709,7 +2709,7 @@ difficulties = ["story", "veteran", "master"]
 enabled = true
 can_be_refreshed = true
 wait_for_ability = [4305094828883968]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "any_of", conditions = [
   { type = "combat_start" },
   { type = "ability_cast", abilities = [4305094828883968] },
@@ -2728,7 +2728,7 @@ difficulties = ["veteran", "master"]
 enabled = true
 can_be_refreshed = true
 wait_for_ability = [4308741256118272]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "any_of", conditions = [
   { type = "combat_start" },
   { type = "ability_cast", abilities = [4308741256118272, 4297819154284544, 4333050771013632] },
@@ -2748,7 +2748,7 @@ difficulties = ["veteran", "master"]
 enabled = true
 can_be_refreshed = true
 wait_for_ability = [4306117031100416]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "any_of", conditions = [
   { type = "combat_start" },
   { type = "ability_cast", abilities = [4306117031100416, 4297819154284544] },
@@ -2766,7 +2766,7 @@ difficulties = ["master"]
 enabled = true
 can_be_refreshed = true
 wait_for_ability = [4385835919081472]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "any_of", conditions = [
   { type = "ability_cast", abilities = [4385835919081472, 4297819154284544] },
   { type = "effect_removed", effects = [4310755595780426, 4310755595780354, 4310755595780404, 4310755595780434] },
@@ -2784,7 +2784,7 @@ difficulties = ["master"]
 enabled = true
 can_be_refreshed = true
 wait_for_ability = [4409239195877376]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 trigger = { type = "any_of", conditions = [
   { type = "ability_cast", abilities = [4409239195877376, 4330254747303936] },
   { type = "effect_removed", effects = [4310755595780426, 4310755595780354, 4310755595780404, 4310755595780434] },

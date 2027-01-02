@@ -40,7 +40,7 @@ ids = [4197626157203456]
 [[boss.phases]]
 id = "queen_p1"
 name = "Phase 1"
-trigger = { type = "any_of", conditions = [
+start_trigger = { type = "any_of", conditions = [
   { type = "combat_start" },
   { type = "effect_removed", effects = [4202509535019277], source = "any", target = "boss" },
 ] }
@@ -49,18 +49,18 @@ conditions = [{ type = "counter_compare", counter_id = "queen_rallying_calls", o
 [[boss.phases]]
 id = "queen_burn"
 name = "Burn"
-trigger = { type = "effect_applied", effects = [4202509535019277], source = "any", target = "boss" }
+start_trigger = { type = "effect_applied", effects = [4202509535019277], source = "any", target = "boss" }
 
 [[boss.phases]]
 id = "queen_p2"
 name = "Phase 2"
-trigger = { type = "effect_removed", effects = [4202509535019277], source = "any", target = "boss" }
+start_trigger = { type = "effect_removed", effects = [4202509535019277], source = "any", target = "boss" }
 conditions = [{ type = "counter_compare", counter_id = "queen_rallying_calls", operator = "eq", value = 2 }]
 
 [[boss.phases]]
 id = "queen_p3"
 name = "Phase 3"
-trigger = { type = "effect_removed", effects = [4202509535019277], source = "any", target = "boss" }
+start_trigger = { type = "effect_removed", effects = [4202509535019277], source = "any", target = "boss" }
 conditions = [{ type = "counter_compare", counter_id = "queen_rallying_calls", operator = "gte", value = 3 }]
 
 [[boss.counters]]

@@ -1320,7 +1320,7 @@ name = "Repository Cache p4 initial GCD"
 duration_secs = 7.0
 color = [255, 255, 255, 255]
 difficulties = ["master"]
-display_target = "none"
+display_targets = []
 roles = []
 
 [boss.timer.trigger]
@@ -1333,7 +1333,7 @@ name = "Purification GCD"
 duration_secs = 27.0
 color = [255, 255, 255, 255]
 difficulties = ["master", "veteran"]
-display_target = "none"
+display_targets = []
 roles = []
 
 [boss.timer.trigger]
@@ -1373,7 +1373,7 @@ name = "Purification Cooldown"
 duration_secs = 9.0
 color = [255, 255, 255, 255]
 difficulties = ["master", "veteran"]
-display_target = "none"
+display_targets = []
 roles = []
 
 [boss.timer.trigger]
@@ -1457,7 +1457,7 @@ name = "GCD check p5 1st trigger"
 duration_secs = 12.0
 color = [255, 255, 255, 255]
 difficulties = ["master", "veteran"]
-display_target = "none"
+display_targets = []
 roles = []
 
 [boss.timer.trigger]
@@ -1479,7 +1479,7 @@ name = "GCD check p5 2nd trigger"
 duration_secs = 10.0
 color = [255, 255, 255, 255]
 difficulties = ["master", "veteran"]
-display_target = "none"
+display_targets = []
 roles = []
 
 [boss.timer.trigger]
@@ -1502,7 +1502,7 @@ name = "Purification Cooldown"
 duration_secs = 3.0
 color = [255, 255, 255, 255]
 difficulties = ["master"]
-display_target = "none"
+display_targets = []
 roles = []
 
 [boss.timer.trigger]
@@ -1540,7 +1540,7 @@ name = "Repository Cache p4 initial GCD"
 duration_secs = 12.0
 color = [255, 255, 255, 255]
 difficulties = ["veteran"]
-display_target = "none"
+display_targets = []
 roles = []
 
 [boss.timer.trigger]
@@ -1598,7 +1598,7 @@ name = "Purification Cooldown"
 duration_secs = 9.0
 color = [255, 255, 255, 255]
 difficulties = ["veteran"]
-display_target = "none"
+display_targets = []
 roles = []
 
 [boss.timer.trigger]
@@ -2197,7 +2197,7 @@ name = "Railgun"
 duration_secs = 5.0
 color = [255, 255, 255, 255]
 difficulties = ["story", "veteran", "master"]
-display_target = "none"
+display_targets = []
 
 [boss.timer.trigger]
 type = "damage_taken"
@@ -2328,7 +2328,7 @@ alert_text = "Gravitic Shockwave Incoming"
 color = [255, 128, 0, 255]
 icon_ability_id = 4132991194366212
 difficulties = ["story", "veteran", "master"]
-display_target = "none"
+display_targets = []
 
 [boss.timer.trigger]
 type = "timer_expires"
@@ -2706,7 +2706,7 @@ name = "Railgun GCD"
 duration_secs = 5.5
 color = [255, 255, 255, 255]
 difficulties = ["story", "veteran", "master"]
-display_target = "none"
+display_targets = []
 
 [boss.timer.trigger]
 type = "effect_applied"
@@ -2720,7 +2720,7 @@ name = "P2 Oppressive Gravity Detection"
 duration_secs = 2.0
 color = [255, 255, 255, 255]
 difficulties = ["story", "veteran", "master"]
-display_target = "none"
+display_targets = []
 
 [boss.timer.trigger]
 type = "effect_applied"
@@ -3794,7 +3794,7 @@ duration_secs = 8.0
 color = [255, 255, 0, 255]
 icon_ability_id = 4144050735153152
 difficulties = ["veteran", "master"]
-display_target = "none"
+display_targets = []
 roles = []
 
 [boss.timer.trigger]

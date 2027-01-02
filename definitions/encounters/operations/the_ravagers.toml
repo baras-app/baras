@@ -48,22 +48,22 @@ difficulties = ["veteran"]
 [[boss.phases]]
 id = "sparky_p1"
 name = "Phase 1"
-trigger = { type = "combat_start" }
+start_trigger = { type = "combat_start" }
 
 [[boss.phases]]
 id = "sparky_p2"
 name = "Phase 2"
-trigger = { type = "boss_hp_below", hp_percent = 90.1, selector = ["Sparky"] }
+start_trigger = { type = "boss_hp_below", hp_percent = 90.1, selector = ["Sparky"] }
 
 [[boss.phases]]
 id = "sparky_p3"
 name = "Phase 3"
-trigger = { type = "boss_hp_below", hp_percent = 60.1, selector = ["Sparky"] }
+start_trigger = { type = "boss_hp_below", hp_percent = 60.1, selector = ["Sparky"] }
 
 [[boss.phases]]
 id = "sparky_burn"
 name = "Burn"
-trigger = { type = "boss_hp_below", hp_percent = 25.1, selector = ["Sparky"] }
+start_trigger = { type = "boss_hp_below", hp_percent = 25.1, selector = ["Sparky"] }
 
 [[boss.timer]]
 id = "sparky_brutalize"
@@ -1810,17 +1810,17 @@ initial_value = 0
 [[boss.phases]]
 id = "coratanni_main"
 name = "Coratanni"
-trigger = { type = "combat_start" }
+start_trigger = { type = "combat_start" }
 
 [[boss.phases]]
 id = "coratanni_transition"
 name = "Transition"
-trigger = { type = "counter_reaches", counter_id = "coratanni_transition_tracker", value = 2 }
+start_trigger = { type = "counter_reaches", counter_id = "coratanni_transition_tracker", value = 2 }
 
 [[boss.phases]]
 id = "coratanni_ruugar"
 name = "Ruugar"
-trigger = { type = "npc_appears", selector = ["Ruugar"] }
+start_trigger = { type = "npc_appears", selector = ["Ruugar"] }
 
 # ─── Coratanni Phase Timers ──────────────────────────────────────────────────
 

@@ -287,12 +287,12 @@ label = "Burn"
 [[boss.phases]]
 id = "titan_6_main"
 name = "Titan 6"
-trigger = { type = "combat_start" }
+start_trigger = { type = "combat_start" }
 
 [[boss.phases]]
 id = "titan_6_burn"
 name = "Burn"
-trigger = { type = "any_of", conditions = [
+start_trigger = { type = "any_of", conditions = [
   { type = "ability_cast", abilities = [3154752263159808] },
   { type = "boss_hp_below", hp_percent = 10.0, selector = ["Titan 6"] },
 ] }
@@ -631,7 +631,7 @@ name = "Stomp"
 duration_secs = 6.0
 color = [246, 211, 45, 255]
 difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -660,7 +660,7 @@ name = "Swipe"
 duration_secs = 10.5
 color = [237, 23, 93, 255]
 difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -680,7 +680,7 @@ name = "Swipe & Stomp"
 duration_secs = 26.5
 color = [129, 61, 156, 255]
 difficulties = ["story", "veteran", "master"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -695,7 +695,7 @@ duration_secs = 38.0
 show_at_secs = 15.0
 color = [246, 211, 45, 255]
 difficulties = ["master"]
-display_target = "timers_a"
+display_targets = ["timers_a"]
 
 [boss.timer.trigger]
 type = "ability_cast"
@@ -1665,7 +1665,7 @@ duration_secs = 1.5
 color = [255, 255, 255, 255]
 difficulties = ["veteran", "master"]
 can_be_refreshed = true
-display_target = "none"
+display_targets = []
 roles = []
 
 [boss.timer.trigger]
