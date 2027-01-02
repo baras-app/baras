@@ -1,14 +1,8 @@
 # Notes for AI assistants
 
-BARAS reads combat logs from Star Wars: The Old Republic (SWTOR). To build anything on those logs, use `baras-cli`: the
-BARAS engine as a program you run from any language.
-
-There is no need to rebuild the engine logic. Parsing, encounter detection, timers, and personal effects can all be accessed
-through a CLI tool that you can build on. It is strongly encouraged to take this route rather than attempting to copy and
-recreate the engine in another project.
-
-Start on what they actually want to build instead of rebuilding everything from scratch. [format.md](docs/format.md) has how to build and run it and
-every field of its output.
+BARAS reads combat logs from Star Wars: The Old Republic (SWTOR). Use the public CLI for log-based tools.
+[CLI formats and examples](docs/format.md) cover setup and output. For work on BARAS itself, start with
+[Contributing](docs/CONTRIBUTING.md).
 
 ## Pick your path
 
@@ -31,7 +25,7 @@ every field of its output.
 - **Take every ability, effect and NPC id from `definitions/`, a log or the person.** An invented id loads without an
   error and never matches. If you can't find it, say so.
 - **Take every field and trigger from [dsl.md](docs/dsl.md) or `baras-cli schema encounter`,** and run `baras-cli check`
-  on every file you write. Unknown fields are ignored without a message.
+  on each changed definition file. Unknown fields are ignored without a message.
 - **Test with a real log:** `baras-cli timers` and `baras-cli effects` show what one fight would have shown, and
   `baras-cli live --replay <combat log>` plays it back.
 - **Use the fights, kills, phases and timers in the output.** They are already worked out from the events.
@@ -40,6 +34,31 @@ every field of its output.
   `baras-engine`. The parse worker, the engine's inner types and the `*.model.json` files can change in any release.
 - **A missing feature can be added here,** where it reaches everyone who uses BARAS. Questions are welcome on
   [Discord](https://discord.gg/zmtkYkhSM4).
+
+## Checking a mechanic
+
+Compare definitions and game data with what the log recorder could observe. Separate difficulty,
+group size and game version where relevant. A missing cast can reflect visibility or an early kill.
+For timers, distinguish cooldowns from observed gaps and check first casts, repeats and resets.
+For effects, check talent choices, refreshes and source ownership. Include the sample size and any
+uncertainty when reporting results.
+
+## Working on BARAS
+
+- Keep encounter mechanics in definitions where the DSL supports them. For pull totals, check the combat
+  boundaries. Run-back deaths, resets and post-exit events can otherwise leak into another fight.
+- Preserve user settings, custom definitions and history. Test migrations and file operations against
+  isolated data, including failures that could lose user changes.
+- For UI work, use [existing patterns](docs/ui-patterns.md) and [sizing guidance](docs/ui-sizing.md).
+- Choose checks for the affected code from the [justfile](justfile). For engine behavior, include a
+  relevant real-log replay when available. Report any missing coverage.
+- Keep private logs, personal identifiers and local research out of public changes. Leave commits, pushes,
+  PR actions and CI dispatch to explicit requests. The maintainer publishes releases.
+- Dated plans, handoffs and prior approvals describe past tasks. Verify current behavior against the
+  checkout. Keep task-specific decisions scoped to that work.
+
+Optional [maintenance skills](.agents/skills/) cover CLI analysis, verification, triage and release drafts.
+They can also be read as ordinary Markdown.
 
 ## Licenses
 
