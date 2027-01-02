@@ -43,65 +43,61 @@ impl AudioService {
     pub async fn run(mut self) {
         while let Some(event) = self.event_rx.recv().await {
             let settings = self.shared.config.read().await.audio.clone();
-            if !settings.enabled {
-                continue;
-            }
-
-            match &event {
-                AudioEvent::Countdown {
-                    timer_name: _,
-                    seconds,
-                    voice_pack,
-                } => {
-                    if !self.play_countdown_voice(voice_pack, *seconds, &settings) && settings.tts_enabled {
-                        self.speaker.speak(&seconds.to_string(), &settings);
-                    }
-                }
-
-                AudioEvent::Alert { text, custom_sound } => {
-                    if let Some(sound_file) = custom_sound {
-                        if sound_file != baras_types::NO_SOUND {
-                            self.play_custom_sound(sound_file, &settings);
-                        }
-                    } else if settings.tts_enabled {
-                        self.speaker.speak(text, &settings);
-                    }
-                }
-
-                AudioEvent::Speak { text } => {
-                    if settings.tts_enabled {
-                        self.speaker.speak(text, &settings);
-                    }
-                }
+            match self.play(&event, &settings) {
+                Ok(plays) => tracing::debug!(cue = event.name(), plays, volume = settings.volume, "Audio cue"),
+                Err(reason) => tracing::debug!(cue = event.name(), reason, "Audio cue not played"),
             }
         }
     }
 
-    /// Voice packs are subfolders of `sounds/` with per-second `1.mp3`, `2.mp3`, ... files.
-    fn play_countdown_voice(&self, voice: &str, seconds: u8, settings: &AudioSettings) -> bool {
-        let filename = format!("{}.mp3", seconds);
-        let user_path = self.user_sounds_dir.join(voice).join(&filename);
-        let bundled_path = self.bundled_sounds_dir.join("sounds").join(voice).join(&filename);
-
-        let path = if user_path.exists() {
-            user_path
-        } else if bundled_path.exists() {
-            bundled_path
-        } else {
-            return false;
-        };
-
-        super::play_file(path, settings.volume, settings.normalize_loudness);
-        true
+    /// What it plays, or why it plays nothing
+    fn play(&mut self, event: &AudioEvent, settings: &AudioSettings) -> Result<String, &'static str> {
+        if !settings.enabled {
+            return Err("audio is off");
+        }
+        match event {
+            AudioEvent::Countdown {
+                seconds, voice_pack, ..
+            } => match self.countdown_voice(voice_pack, *seconds) {
+                Some(path) => {
+                    super::play_file(path, settings.volume, settings.normalize_loudness);
+                    Ok(format!("{voice_pack}/{seconds}.mp3"))
+                }
+                None => self.speak(&seconds.to_string(), settings),
+            },
+            AudioEvent::Alert {
+                custom_sound: Some(file),
+                ..
+            } => {
+                if file == baras_types::NO_SOUND {
+                    return Err("set to no sound");
+                }
+                let path = super::resolve_sound_path(file, &self.user_sounds_dir, &self.bundled_sounds_dir)
+                    .ok_or("sound file not found")?;
+                super::play_file(path, settings.volume, settings.normalize_loudness);
+                Ok(file.clone())
+            }
+            AudioEvent::Alert { text, .. } | AudioEvent::Speak { text } => self.speak(text, settings),
+        }
     }
 
-    /// Folder-relative refs, legacy bare filenames, or absolute paths: see [`super::resolve_sound_path`].
-    fn play_custom_sound(&self, filename: &str, settings: &AudioSettings) {
-        let Some(path) = super::resolve_sound_path(filename, &self.user_sounds_dir, &self.bundled_sounds_dir) else {
-            return;
-        };
+    fn speak(&mut self, text: &str, settings: &AudioSettings) -> Result<String, &'static str> {
+        if !settings.tts_enabled {
+            return Err("speech is off");
+        }
+        self.speaker.speak(text, settings);
+        Ok(format!("speech: {text}"))
+    }
 
-        super::play_file(path, settings.volume, settings.normalize_loudness);
+    /// Voice packs are subfolders of `sounds/` with per-second `1.mp3`, `2.mp3`, ... files.
+    fn countdown_voice(&self, voice: &str, seconds: u8) -> Option<PathBuf> {
+        let file = format!("{voice}/{seconds}.mp3");
+        [
+            self.user_sounds_dir.join(&file),
+            self.bundled_sounds_dir.join("sounds").join(&file),
+        ]
+        .into_iter()
+        .find(|path| path.exists())
     }
 }
 

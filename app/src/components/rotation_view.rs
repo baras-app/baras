@@ -10,7 +10,7 @@ use baras_types::{ChannelOutcome, ChannelPress, GcdSummary, RotationCycle};
 
 #[derive(Props, Clone, PartialEq)]
 pub struct RotationViewProps {
-    pub encounter_idx: Option<u32>,
+    pub fight_id: Option<u32>,
     pub time_range: TimeRange,
     pub selected_source: Option<String>,
     pub selected_anchor: WriteSignal<Option<i64>>,
@@ -47,7 +47,7 @@ pub fn RotationView(props: RotationViewProps) -> Element {
 
     let mut prev_source = use_signal(|| props.selected_source.clone());
 
-    let enc_idx = props.encounter_idx;
+    let enc_idx = props.fight_id;
 
     use_effect(move || {
         let source = tracked_source.read().clone();
@@ -342,7 +342,7 @@ fn cycle_gcd(cycle: &RotationCycle) -> Option<(f32, f32)> {
             n += 1;
         }
     }
-    (n > 0).then(|| ((gaps - downtime) / n as f32, downtime))
+    (n > 0).then_some(((gaps - downtime) / n as f32, downtime))
 }
 
 fn weave_title(name: &str, time_secs: f32, gcd_time: f32, eu: bool) -> String {
@@ -383,7 +383,7 @@ fn GcdSummaryLine(summary: GcdSummary, eu: bool) -> Element {
             SummaryBox {
                 label: "Expected GCD",
                 value: secs(summary.expected_gcd_secs, 3),
-                hint: "Your GCD as measured: where gaps between instant on-GCD presses pile up (pressing on time), not their average",
+                hint: "Measured from your instant presses: the gap they cluster at when you press on time.",
             }
             SummaryBox { label: "Median Gap", value: secs(summary.median_gap_secs, 3) }
             SummaryBox {

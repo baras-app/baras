@@ -3,7 +3,6 @@ use dioxus::prelude::*;
 mod appearance;
 mod archive_folder;
 mod audio;
-mod boss_timers;
 mod game_environment;
 mod general;
 mod hotkeys;
@@ -20,7 +19,6 @@ mod streaming;
 
 use appearance::AppearanceSection;
 use audio::AudioSection;
-use boss_timers::BossTimersSection;
 use game_environment::GameEnvironmentSettings;
 use general::GeneralSection;
 use hotkeys::HotkeysSection;
@@ -66,7 +64,6 @@ pub(super) fn SettingsPage(ui_state: Ui) -> Element {
                         AppearanceSection {}
                         HotkeysSection {}
                         AudioSection {}
-                        BossTimersSection {}
                         StatisticsSection { ui_state }
                         div { "data-tip": "log-rules", CleanupRules {} }
                         ParselySettings {}

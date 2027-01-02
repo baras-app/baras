@@ -1,5 +1,4 @@
 use crate::mailbox;
-use baras_core::context::{AppConfig, OverlayAppearanceConfig, OverlayPositionConfig, OverlaySettings};
 use baras_overlay::{OverlayConfigUpdate, OverlayData, RaidGridLayout, platform};
 use std::borrow::Cow;
 use std::sync::atomic::Ordering;
@@ -9,7 +8,9 @@ use super::spawn::{PendingOverlay, spawn_overlay};
 use super::state::{OverlayCommand, OverlayHandle, PositionEvent};
 use super::{SharedOverlayState, get_appearance_for_type, resolved_appearance};
 use crate::service::ServiceHandle;
-use baras_types::{MetricType, OverlayType};
+use baras_types::{
+    AppConfig, MetricType, OverlayAppearanceConfig, OverlayPositionConfig, OverlaySettings, OverlayType,
+};
 
 /// The router waits on overlay threads while hiding and showing: a hung one must not stop the rest
 const UNRESPONSIVE_AFTER: Duration = Duration::from_secs(5);
@@ -182,7 +183,8 @@ impl OverlayManager {
     pub fn frame_commands(kind: OverlayType, settings: &OverlaySettings) -> impl Iterator<Item = OverlayCommand> {
         let key = kind.config_key();
         let scale = settings.list_scale(key).map(OverlayCommand::SetScale);
-        scale.into_iter().chain([
+        let bar_gap = settings.bar_gap_for(key).map(OverlayCommand::SetBarGap);
+        scale.into_iter().chain(bar_gap).chain([
             OverlayCommand::SetFrameStyle(settings.frame_style_for(key)),
             OverlayCommand::SetFontFamily(settings.font_family_for(key).to_string()),
         ])
@@ -285,7 +287,7 @@ impl OverlayManager {
             return Ok(true);
         }
 
-        if service.shared.auto_hide.is_auto_hidden() {
+        if service.shared.auto_hide.is_hidden(kind) {
             return Ok(true);
         }
 
@@ -362,6 +364,12 @@ impl OverlayManager {
         }
     }
 
+    fn unhidden_kinds(settings: &OverlaySettings, service: &ServiceHandle) -> Vec<OverlayType> {
+        let mut kinds = Self::enabled_kinds(settings);
+        kinds.retain(|kind| !service.shared.auto_hide.is_hidden(*kind));
+        kinds
+    }
+
     fn enabled_kinds(settings: &OverlaySettings) -> Vec<OverlayType> {
         let keys = settings.enabled_types();
         keys.iter()
@@ -415,20 +423,15 @@ impl OverlayManager {
         Ok(true)
     }
 
-    /// Always records intent in config; with auto-hide active nothing spawns until it clears.
+    /// Always records intent in config; what auto-hide holds back spawns when it clears.
     pub async fn show_all(state: &SharedOverlayState, service: &ServiceHandle) -> Result<Vec<MetricType>, String> {
         service
             .set_config(|config| config.overlay_behavior.overlays_visible = true)
             .await?;
         let config = service.config().await;
 
-        if service.shared.auto_hide.is_auto_hidden() {
-            service.emit_overlay_status_changed();
-            return Ok(vec![]);
-        }
-
-        let enabled = Self::enabled_kinds(&config.overlay_settings);
-        Self::show_and_save(enabled, state, service, &config).await?;
+        let shown = Self::unhidden_kinds(&config.overlay_settings, service);
+        Self::show_and_save(shown, state, service, &config).await?;
         Self::check_offscreen(state).await;
 
         service.emit_overlay_status_changed();
@@ -460,20 +463,19 @@ impl OverlayManager {
     }
 
     /// Not persisted. Overlays the user is moving stay up: locking them applies the hide.
-    pub async fn temporary_hide_all(state: &SharedOverlayState, service: &ServiceHandle) -> Result<bool, String> {
-        let handles = {
+    async fn close_auto_hidden(state: &SharedOverlayState, service: &ServiceHandle) -> Result<(), String> {
+        let handles: Vec<_> = {
             let mut s = state.lock().map_err(|e| e.to_string())?;
             if s.move_mode {
-                return Ok(false);
+                return Ok(());
             }
-            s.drain()
+            let hidden = OverlayType::all().filter(|kind| service.shared.auto_hide.is_hidden(*kind));
+            let handles = hidden.filter_map(|kind| s.remove(kind)).collect();
+            service.sync_overlay_active(|kind| s.is_running(kind));
+            handles
         };
-
         Self::shutdown_all(handles).await;
-
-        service.sync_overlay_active(|_| false);
-
-        Ok(true)
+        Ok(())
     }
 
     /// Touches windows only when the result differs. Combat shows the overlays whatever the other
@@ -485,17 +487,26 @@ impl OverlayManager {
         let in_combat = shared.in_combat.load(Ordering::SeqCst)
             && shared.is_live_tailing.load(Ordering::SeqCst)
             && shared.game_running.load(Ordering::SeqCst);
-        let hide = !in_combat
+        let out_of_combat = shared.auto_hide.time_out_of_combat(in_combat);
+        // Unsaved settings and raid frames being rearranged are only seen on open overlays
+        let is_editing =
+            shared.rearrange_mode.load(Ordering::SeqCst) || state.lock().is_ok_and(|s| s.preview.is_some());
+        let hides_all = !in_combat
             && ((behavior.hide_during_conversations && shared.auto_hide.is_in_conversation())
                 || (behavior.hide_when_not_live && shared.is_session_not_live().await));
-        if shared.auto_hide.set_hidden(hide) == hide {
+        let hides_idle = !in_combat
+            && behavior.hide_out_of_combat
+            && !is_editing
+            && out_of_combat >= Duration::from_secs(behavior.hide_out_of_combat_secs.into());
+        let is_kept = |kind: &OverlayType| behavior.keep_out_of_combat.iter().any(|key| key == kind.config_key());
+        let hidden = OverlayType::all().filter(|kind| hides_all || (hides_idle && !is_kept(kind)));
+        if !shared.auto_hide.set_hidden(hidden) {
             return;
         }
-        if hide {
-            let _ = Self::temporary_hide_all(state, service).await;
-        } else if behavior.overlays_visible {
-            let enabled = Self::enabled_kinds(&config.overlay_settings);
-            let _ = Self::show_overlays(enabled, state, service, &config).await;
+        let _ = Self::close_auto_hidden(state, service).await;
+        if behavior.overlays_visible {
+            let shown = Self::unhidden_kinds(&config.overlay_settings, service);
+            let _ = Self::show_overlays(shown, state, service, &config).await;
         }
         service.emit_overlay_status_changed();
     }
@@ -541,7 +552,7 @@ impl OverlayManager {
             saved?;
             // An auto-hide that came up while the overlays were being moved
             if service.shared.auto_hide.is_auto_hidden() {
-                Self::temporary_hide_all(state, service).await?;
+                Self::close_auto_hidden(state, service).await?;
             }
         }
 
@@ -589,7 +600,6 @@ impl OverlayManager {
         let settings = &config.overlay_settings;
         let globally_visible = config.overlay_behavior.overlays_visible;
 
-        let can_show = globally_visible && !service.shared.auto_hide.is_auto_hidden();
         let mut disabled = Vec::new();
         let mut to_start = Vec::new();
 
@@ -607,9 +617,7 @@ impl OverlayManager {
         if !settings.is_enabled(OverlayType::BossPriority.config_key()) {
             service.set_board_models(false);
         }
-        if !can_show {
-            to_start.clear();
-        }
+        to_start.retain(|kind| globally_visible && !service.shared.auto_hide.is_hidden(*kind));
         let newly_spawned = Self::start_overlays(to_start, state, service, settings)?;
 
         Self::shutdown_all(disabled).await;

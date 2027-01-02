@@ -93,7 +93,7 @@ pub fn ContributorsModal(open: Signal<bool>) -> Element {
             close_button: true,
             on_close: move |_| open.set(false),
             p { class: "contributors-intro",
-                "Thank you to the community members who contributed their time and energy into providing feedback, timer and effect definitions, or code contributions to this project."
+                "Thanks to the community members who gave feedback, wrote timer and effect definitions, or contributed code."
             }
             ul { class: "contributors-list",
                 for c in CONTRIBUTORS.iter() {

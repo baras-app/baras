@@ -1,3 +1,4 @@
+use baras_engine::GameTime;
 use std::collections::HashMap;
 
 use baras_overlay::Role;
@@ -8,14 +9,11 @@ use baras_overlay::summary_card::{
 use super::ServiceHandle;
 use crate::state::MutexExt;
 
-/// `%Y-%m-%dT%H:%M:%S`, already local
-pub(super) fn card_date(iso: &str) -> Option<String> {
-    chrono::NaiveDateTime::parse_from_str(iso, "%Y-%m-%dT%H:%M:%S")
-        .ok()
-        .map(|t| t.format("%b %-d, %Y").to_string())
+pub(super) fn card_date(at: GameTime) -> String {
+    at.naive().format("%b %-d, %Y").to_string()
 }
 
-fn item_ratings(players: &[baras_core::PlayerMetrics]) -> HashMap<String, u16> {
+fn item_ratings(players: &[baras_engine::fight::metrics::PlayerMetrics]) -> HashMap<String, u16> {
     players
         .iter()
         .filter_map(|p| Some((p.name.clone(), p.item_rating?)))
@@ -37,7 +35,7 @@ impl ServiceHandle {
             .locked()
             .parsely_link_for(&run.filename, run.start_ms)
             .map(str::to_string);
-        let date = card_date(&run.started);
+        let date = GameTime::from_iso(&run.started).map(card_date);
         let subtitle = [Some(run.difficulty.clone()), date]
             .into_iter()
             .flatten()
@@ -99,17 +97,17 @@ impl ServiceHandle {
 
     /// The whole fight, whatever time range the Overview has selected.
     /// `percentiles: false` leaves every rating off, for sharing without ranking people.
-    pub async fn summary_card(&self, encounter_idx: u32, percentiles: bool) -> Result<SummaryCard, String> {
+    pub async fn summary_card(&self, fight_id: u32, percentiles: bool) -> Result<SummaryCard, String> {
         let (boss, subtitle, kill, duration_secs, alive, parsely_link, item_ratings) = self
             .shared
             .read_session(|session| -> Result<_, String> {
-                let summary = session.summary(encounter_idx).ok_or("Encounter not found")?;
+                let summary = session.finished_fight(fight_id.into()).ok_or("Encounter not found")?;
                 let boss = summary.boss_name.clone().ok_or("Not a boss encounter")?;
                 if summary.partial {
                     return Err("Encounter still in progress".to_string());
                 }
-                let date = summary.start_time.as_deref().and_then(card_date);
-                let subtitle = [Some(summary.area_name.clone()), summary.difficulty.clone(), date]
+                let date = Some(card_date(summary.started_at));
+                let subtitle = [Some(summary.area_name.clone()), summary.difficulty_name.clone(), date]
                     .into_iter()
                     .flatten()
                     .filter(|part| !part.is_empty())
@@ -128,8 +126,8 @@ impl ServiceHandle {
                     summary.success,
                     summary.duration_seconds,
                     alive,
-                    summary.parsely_link.clone(),
-                    item_ratings(&summary.player_metrics),
+                    self.shared.parsely_link(session, summary),
+                    item_ratings(&summary.players),
                 ))
             })
             .await
@@ -144,12 +142,12 @@ impl ServiceHandle {
             )
         };
         let rows = self
-            .query_raid_overview(Some(encounter_idx), None, Some(duration_secs as f32))
+            .query_raid_overview(Some(fight_id), None, Some(duration_secs as f32))
             .await?;
         let (ratings, ttk_pct) = if rated {
             (
-                self.parsely_percentiles(encounter_idx, false).await.unwrap_or_default(),
-                self.parsely_ttk_rating(encounter_idx).await.map_or(0, |r| r.pct),
+                self.parsely_percentiles(fight_id, false).await.unwrap_or_default(),
+                self.parsely_ttk_rating(fight_id).await.map_or(0, |r| r.pct),
             )
         } else {
             Default::default()
@@ -198,23 +196,22 @@ impl ServiceHandle {
         let session_guard = self.shared.session.read().await;
         let session = session_guard.as_ref().ok_or("No active session")?.read().await;
         session
-            .session_cache
-            .as_ref()
-            .filter(|cache| cache.player_initialized)
-            .map(|cache| baras_core::context::resolve(cache.player.name).to_string())
+            .player()
+            .filter(|_| session.player_confirmed())
+            .map(|player| player.name.to_string())
             .ok_or_else(|| "Local player unknown".to_string())
     }
 
     pub async fn challenge_card(
         &self,
-        encounter_idx: u32,
+        fight_id: u32,
         challenge: usize,
         occurrence: Option<usize>,
     ) -> Result<ChallengeCard, String> {
         let (mut card, duration_secs, challenge_name, item_ratings) = self
             .shared
             .read_session(|session| -> Result<_, String> {
-                let summary = session.summary(encounter_idx).ok_or("Encounter not found")?;
+                let summary = session.finished_fight(fight_id.into()).ok_or("Encounter not found")?;
                 let c = summary.challenges.get(challenge).ok_or("Challenge not found")?;
                 let windows = c.occurrences.len();
                 let (name, total, per_second, window_secs, by_player) = match occurrence {
@@ -232,7 +229,7 @@ impl ServiceHandle {
                     ),
                 };
                 let time = baras_types::formatting::format_duration(summary.duration_seconds);
-                let date = summary.start_time.as_deref().and_then(card_date);
+                let date = Some(card_date(summary.started_at));
                 let ended = if summary.success {
                     format!("Kill {time}")
                 } else {
@@ -246,21 +243,20 @@ impl ServiceHandle {
                         .collect::<Vec<_>>()
                         .join(" · ")
                 };
-                let columns = c.columns.as_str();
                 let card = ChallengeCard {
                     name,
                     context: join([
-                        summary.boss_name.clone().or_else(|| Some(summary.display_name.clone())),
-                        summary.difficulty.clone(),
+                        summary.boss_name.clone().or_else(|| Some(summary.name.clone())),
+                        summary.difficulty_name.clone(),
                     ]),
                     footer: join([date, Some(ended)]),
-                    parsely_link: summary.parsely_link.clone(),
+                    parsely_link: self.shared.parsely_link(session, summary),
                     total,
                     per_second,
                     duration_secs: window_secs,
-                    show_total: matches!(columns, "TotalPercent" | "TotalPerSecond" | "TotalOnly"),
-                    show_per_second: matches!(columns, "PerSecondPercent" | "TotalPerSecond" | "PerSecondOnly"),
-                    show_percent: matches!(columns, "TotalPercent" | "PerSecondPercent" | "PercentOnly"),
+                    show_total: c.columns.shows_total(),
+                    show_per_second: c.columns.shows_per_second(),
+                    show_percent: c.columns.shows_percent(),
                     color: c.color.map(|[r, g, b, _]| [r, g, b]),
                     players: by_player
                         .iter()
@@ -276,7 +272,7 @@ impl ServiceHandle {
                         .collect(),
                     european: false,
                 };
-                let ratings = item_ratings(&summary.player_metrics);
+                let ratings = item_ratings(&summary.players);
                 Ok((card, summary.duration_seconds, c.name.clone(), ratings))
             })
             .await
@@ -288,7 +284,7 @@ impl ServiceHandle {
             config.display.show_item_rating
         };
         let ratings = self
-            .parsely_percentiles(encounter_idx, false)
+            .parsely_percentiles(fight_id, false)
             .await
             .and_then(|r| r.challenges.get(&challenge_name).cloned())
             .and_then(|r| match occurrence {
@@ -301,7 +297,7 @@ impl ServiceHandle {
             player.item_rating = item_ratings.get(&player.name).copied().filter(|_| show_rating);
         }
         let rows = self
-            .query_raid_overview(Some(encounter_idx), None, Some(duration_secs as f32))
+            .query_raid_overview(Some(fight_id), None, Some(duration_secs as f32))
             .await
             .unwrap_or_default();
         for player in &mut card.players {

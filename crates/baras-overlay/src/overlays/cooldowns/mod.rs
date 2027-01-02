@@ -1,0 +1,348 @@
+mod data;
+mod samples;
+
+use baras_types::{CooldownTrackerConfig, EFFECTS_ICON_SIZE};
+
+pub use data::{CooldownData, CooldownEntry};
+use samples::sample_cooldowns;
+
+use super::samples::rows_that_fit;
+use super::{Overlay, OverlayConfigUpdate, OverlayData};
+use crate::frame::OverlayFrame;
+use crate::platform::{OverlayConfig, PlatformError};
+use crate::utils::{color_from_rgba, visible_time};
+use crate::widgets::{
+    INLINE_GAP, IconBarRow, IconBorder, IconCorner, IconText, IconTile, ListLayout, ProgressBar, ReadyPulses, TextLine,
+    TextLook, colors, draw_beside_icon, lighten_color, stacked_height, tile_icon,
+};
+
+const BASE_ROW_SPACING: f32 = 2.0;
+/// A cooldown last seen this close to done that then disappears is treated as
+/// having finished (not cleared early), so it gets a ready pulse
+const FINISH_WINDOW_SECS: f32 = 1.0;
+const READY_FLASH_LIGHTEN: f32 = 0.85;
+const BASE_FONT_SIZE: f32 = 11.0;
+
+pub struct CooldownOverlay {
+    frame: OverlayFrame,
+    config: CooldownTrackerConfig,
+    data: CooldownData,
+    last_rendered: Vec<(u64, u8, bool, u32)>,
+    european_number_format: bool,
+    ready_pulses: ReadyPulses,
+    /// Cooldowns that ran out and were dropped, shown as Ready while they pulse
+    held_ready: Vec<CooldownEntry>,
+}
+
+impl CooldownOverlay {
+    pub fn new(window_config: OverlayConfig, config: CooldownTrackerConfig) -> Result<Self, PlatformError> {
+        let mut frame = OverlayFrame::new(window_config)?;
+        frame.set_label("Cooldowns");
+
+        Ok(Self {
+            frame,
+            config,
+            data: CooldownData::default(),
+            last_rendered: Vec::new(),
+            european_number_format: false,
+            ready_pulses: ReadyPulses::default(),
+            held_ready: Vec::new(),
+        })
+    }
+
+    pub(crate) fn set_config(&mut self, config: CooldownTrackerConfig) {
+        self.config = config;
+        // Force re-render — a layout/config change invalidates the dirty-check state
+        self.last_rendered.clear();
+    }
+
+    pub fn set_data(&mut self, mut data: CooldownData) {
+        if crate::animation::is_enabled() {
+            self.track_ready(&mut data);
+        }
+
+        if self.config.sort_by_remaining {
+            data.entries.sort_by(|a, b| {
+                // Those without an end last
+                let time = |e: &CooldownEntry| (e.total_secs <= 0.0 && !e.is_in_ready_state, e.remaining_secs);
+                time(a).partial_cmp(&time(b)).unwrap_or(std::cmp::Ordering::Equal)
+            });
+        }
+        self.data = data;
+    }
+
+    /// A cooldown reaching its ready state pulses in place; one dropped without a ready window
+    /// (no `cooldown_ready_secs`, or a preview) is held as Ready while it pulses
+    fn track_ready(&mut self, data: &mut CooldownData) {
+        let prev = &self.data.entries;
+        let in_new = |key: u64| data.entries.iter().any(|e| e.key() == key);
+        let mut started: Vec<u64> = data
+            .entries
+            .iter()
+            .filter(|e| e.is_in_ready_state)
+            .filter(|e| prev.iter().any(|p| p.key() == e.key() && !p.is_in_ready_state))
+            .map(|e| e.key())
+            .collect();
+        for p in prev {
+            if !p.is_in_ready_state && p.total_secs > 0.0 && p.remaining_secs <= FINISH_WINDOW_SECS && !in_new(p.key())
+            {
+                let mut held = p.clone();
+                held.remaining_secs = 0.0;
+                held.is_in_ready_state = true;
+                started.push(held.key());
+                self.held_ready.push(held);
+            }
+        }
+        self.ready_pulses.start(started);
+
+        let pulses = &self.ready_pulses;
+        self.held_ready.retain(|h| pulses.is_playing(h.key()));
+        let held: Vec<_> = self
+            .held_ready
+            .iter()
+            .filter(|h| !data.entries.iter().any(|e| e.key() == h.key()))
+            .cloned()
+            .collect();
+        data.entries.extend(held);
+    }
+
+    /// Drop held Ready entries once their pulse ends, even with no new data
+    fn release_finished_ready(&mut self) {
+        if self.held_ready.is_empty() {
+            return;
+        }
+        let pulses = &self.ready_pulses;
+        let done: Vec<u64> = self
+            .held_ready
+            .iter()
+            .filter(|h| !pulses.is_playing(h.key()))
+            .map(|h| h.key())
+            .collect();
+        if done.is_empty() {
+            return;
+        }
+        self.held_ready.retain(|h| !done.contains(&h.key()));
+        self.data
+            .entries
+            .retain(|e| !(e.is_in_ready_state && e.remaining_secs <= 0.0 && done.contains(&e.key())));
+    }
+
+    pub fn render(&mut self) {
+        // A pulse that just ended left its last frame on screen: repaint it away
+        if self.ready_pulses.prune() {
+            self.last_rendered.clear();
+        }
+        self.release_finished_ready();
+
+        let in_move_mode = self.frame.is_in_move_mode();
+        if in_move_mode {
+            self.last_rendered.clear();
+        }
+        let live = std::mem::take(&mut self.data.entries);
+        if in_move_mode {
+            self.render_layout(&sample_cooldowns(self.capacity()));
+        } else {
+            self.render_layout(&live);
+        }
+        self.data.entries = live;
+        if in_move_mode {
+            // So the first locked render repaints too
+            self.last_rendered.clear();
+        }
+    }
+
+    fn font_size(&self) -> f32 {
+        self.frame.font_size(BASE_FONT_SIZE)
+    }
+
+    fn row_height(&self) -> f32 {
+        let icon_size = self.frame.scaled(EFFECTS_ICON_SIZE);
+        if self.config.layout_bar {
+            IconBarRow::height_around(icon_size, self.frame.scale_factor())
+        } else {
+            icon_size
+        }
+    }
+
+    fn layout(&self) -> ListLayout<'static> {
+        ListLayout {
+            title: self.config.show_header.then_some("Cooldowns"),
+            title_font_size: self.font_size() * 1.4,
+            title_spacing: BASE_ROW_SPACING,
+            title_row: None,
+            stack_from_bottom: self.config.stack_from_bottom,
+            keep_last_row: false,
+        }
+    }
+
+    fn spacing(&self) -> f32 {
+        if self.config.layout_bar {
+            self.frame.bar_gap()
+        } else {
+            BASE_ROW_SPACING
+        }
+    }
+
+    fn capacity(&self) -> usize {
+        let available = self.layout().available_height(&self.frame);
+        rows_that_fit(available, self.row_height(), self.spacing(), usize::MAX)
+    }
+
+    fn render_layout(&mut self, entries: &[CooldownEntry]) {
+        let capacity = self.capacity();
+        let visible = entries.iter().take(capacity);
+        let moving_pixels = if self.config.layout_bar {
+            self.frame.content_width()
+        } else {
+            self.row_height()
+        };
+        let state: Vec<_> = visible
+            .map(|e| {
+                let remaining = visible_time(e.remaining_secs, e.total_secs, moving_pixels);
+                (e.ability_id, e.charges, e.is_in_ready_state, remaining)
+            })
+            .collect();
+        if state == self.last_rendered && !state.is_empty() && !self.ready_pulses.is_animating() {
+            return;
+        }
+
+        let row_height = self.row_height();
+        let spacing = self.spacing();
+        let rows_height = stacked_height(state.len(), row_height, spacing);
+        self.last_rendered = state;
+
+        let mut y_cursor = self.layout().begin(&mut self.frame, rows_height);
+        for entry in entries.iter().take(capacity) {
+            if self.config.layout_bar {
+                self.draw_bar(entry, y_cursor, row_height);
+            } else {
+                self.draw_icon(entry, y_cursor, row_height);
+            }
+            y_cursor += row_height + spacing;
+        }
+        self.frame.end_frame();
+    }
+
+    fn draw_icon(&mut self, entry: &CooldownEntry, y: f32, icon_size: f32) {
+        let padding = self.frame.edge_margin();
+        let font_size = self.font_size();
+        let text_color = self.frame.text_color();
+
+        let show_charges = entry.max_charges > 1;
+        let charges = entry.charges.to_string();
+        let badge = (
+            IconCorner::TopRight,
+            IconText {
+                text: &charges,
+                font_size,
+                color: colors::icon_countdown(),
+            },
+        );
+        let tile = IconTile {
+            icon: tile_icon(entry.icon_ability_id, &entry.icon, entry.show_icon),
+            gray: false,
+            color: color_from_rgba(entry.color),
+            dimmed: 1.0 - entry.progress(),
+            border: IconBorder::Color(entry.time_color(colors::white())),
+            center: None,
+            badges: if show_charges { &[badge] } else { &[] },
+        };
+        tile.render(&mut self.frame, padding, y, icon_size);
+        self.ready_pulses
+            .draw(&mut self.frame, entry.key(), padding, y, icon_size, IconTile::RADIUS);
+
+        let time = entry.format_time(self.european_number_format);
+        let time_color = entry.time_color(text_color);
+        let mut lines = vec![TextLine::new(&time, font_size, time_color, TextLook::Heavy)];
+        if self.config.show_ability_names {
+            lines = vec![
+                TextLine::new(&entry.name, font_size, text_color, TextLook::Heavy),
+                TextLine::new(&time, font_size * 0.9, time_color, TextLook::Heavy),
+            ];
+        }
+        let text_x = padding * 2.0 + icon_size;
+        let middle = y + icon_size / 2.0;
+        let (time_end, baseline, time_size) = draw_beside_icon(&mut self.frame, text_x, middle, icon_size, &lines);
+
+        if let Some(label) = entry.entity_label() {
+            let label_x = time_end + time_size * INLINE_GAP;
+            TextLine::new(&label, time_size * 0.9, text_color, TextLook::Heavy)
+                .with_max_width(self.frame.width() as f32 - padding - label_x)
+                .draw(&mut self.frame, label_x, baseline);
+        }
+    }
+
+    fn draw_bar(&mut self, entry: &CooldownEntry, y: f32, bar_height: f32) {
+        let row = IconBarRow::new(&self.frame, bar_height, self.font_size());
+        let icon = tile_icon(entry.icon_ability_id, &entry.icon, entry.show_icon);
+
+        // Name is optional, but always shown when there's no icon to identify the ability
+        let mut label = String::new();
+        if entry.max_charges > 1 {
+            label.push_str(&format!("{}x ", entry.charges));
+        }
+        if self.config.show_ability_names || icon.is_none() {
+            label.push_str(&entry.name);
+        }
+
+        let flash = self.ready_pulses.flash(entry.key());
+        let bar_color = lighten_color(color_from_rgba(entry.color), READY_FLASH_LIGHTEN * flash);
+        let text_color = self.frame.text_color();
+        let bar = ProgressBar::for_list(&self.frame, label, entry.progress(), bar_color)
+            .with_sub_label(entry.entity_label())
+            .with_right_text(entry.format_time(self.european_number_format))
+            .with_right_text_color(entry.time_color(text_color));
+        row.render(&mut self.frame, y, icon, false, &bar);
+
+        // Over the border, so the ready highlight wins
+        if entry.is_in_ready_state {
+            row.outline(&mut self.frame, y, 1.5, colors::cooldown_ready());
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Overlay Trait Implementation
+// ─────────────────────────────────────────────────────────────────────────────
+
+impl Overlay for CooldownOverlay {
+    fn update_data(&mut self, data: OverlayData) -> bool {
+        if let OverlayData::Cooldowns(cooldown_data) | OverlayData::CooldownsB(cooldown_data) = data {
+            let was_empty = self.data.entries.is_empty();
+            let is_empty = cooldown_data.entries.is_empty();
+            self.set_data(cooldown_data);
+            !(was_empty && is_empty)
+        } else {
+            false
+        }
+    }
+
+    fn invalidate(&mut self) {
+        self.last_rendered.clear();
+    }
+
+    /// Keep redrawing while a ready pulse plays, and once more to drop held
+    /// Ready entries when it ends, between data updates
+    fn needs_render(&self) -> bool {
+        self.ready_pulses.is_animating() || !self.held_ready.is_empty()
+    }
+
+    fn update_config(&mut self, config: OverlayConfigUpdate) {
+        if let OverlayConfigUpdate::Cooldowns(cfg, european) | OverlayConfigUpdate::CooldownsB(cfg, european) = config {
+            self.set_config(cfg);
+            self.european_number_format = european;
+        }
+    }
+
+    fn render(&mut self) {
+        CooldownOverlay::render(self);
+    }
+
+    fn frame(&self) -> &OverlayFrame {
+        &self.frame
+    }
+
+    fn frame_mut(&mut self) -> &mut OverlayFrame {
+        &mut self.frame
+    }
+}

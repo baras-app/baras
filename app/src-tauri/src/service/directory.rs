@@ -1,5 +1,5 @@
 use crate::service::ServiceCommand;
-use baras_core::directory_watcher::DirectoryEvent;
+use baras_core::log_folder::watcher::DirectoryEvent;
 use tracing::{debug, error, info};
 
 /// Convert a DirectoryEvent into a ServiceCommand (if action needed)
@@ -9,10 +9,7 @@ pub fn translate_event(event: DirectoryEvent) -> Option<ServiceCommand> {
             info!(path = %path.display(), "New log file detected");
             Some(ServiceCommand::FileDetected(path))
         }
-        DirectoryEvent::FileModified(path) => {
-            debug!(path = %path.display(), "Log file modified");
-            Some(ServiceCommand::FileModified(path))
-        }
+        DirectoryEvent::FileModified(path) => Some(ServiceCommand::FileModified(path)),
         DirectoryEvent::FileRemoved(path) => {
             info!(path = %path.display(), "Log file removed");
             Some(ServiceCommand::FileRemoved(path))
@@ -25,6 +22,5 @@ pub fn translate_event(event: DirectoryEvent) -> Option<ServiceCommand> {
             error!(error = %err, "Directory watcher error");
             None
         }
-        DirectoryEvent::DirectoryIndexed { .. } => None,
     }
 }

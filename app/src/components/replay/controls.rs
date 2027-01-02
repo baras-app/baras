@@ -139,7 +139,7 @@ pub(super) fn Controls() -> Element {
                     },
                     i { class: "fa-solid fa-expand" }
                 }
-                label { class: "replay-option", title: "Cards show only health, target and cast; the selected card stays full. A column too short for its cards does this by itself until you choose",
+                label { class: "replay-option",
                     input {
                         r#type: "checkbox",
                         // Until chosen, it follows whether a column is too short for full cards
@@ -172,7 +172,7 @@ pub(super) fn Controls() -> Element {
                     }
                     button {
                         class: if show_cones() { "replay-toggle active" } else { "replay-toggle" },
-                        title: "A cone in front of each boss, where a frontal attack would land (a guide, not any one ability's shape)",
+                        title: "Display a cone in front of each boss NPC to represent a possible cleave range.",
                         onclick: move |_| show_cones.set(!show_cones()),
                         "Cones"
                     }

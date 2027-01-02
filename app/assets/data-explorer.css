@@ -1196,6 +1196,13 @@
   flex-shrink: 0;
 }
 
+.overview-table i.role-icon {
+  font-size: 0.875rem;
+  line-height: 16px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
 .overview-table .num {
   text-align: right;
 }
@@ -2820,10 +2827,12 @@
 .rotation-anchor-list {
   max-height: min(24rem, 60vh);
   overflow-y: auto;
+  gap: 0;
 }
 
 .rotation-anchor-list > .nav-menu-item {
   flex-shrink: 0;
+  padding-block: 0.15em;
 }
 
 .rotation-placeholder {
@@ -4250,4 +4259,197 @@ button.aggro-key:hover {
   font-size: 0.8125rem;
   font-weight: 500;
   color: var(--text-primary);
+}
+
+/* ─── Encounter sidebar: one card per area, its bosses and trash as rows ─── */
+.fight-area {
+  margin-bottom: var(--space-md);
+  /* Same surface and lines as the tables beside it */
+  background: var(--well-bg);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.fight-area .sidebar-section-header {
+  margin: 0;
+  /* Arrow and name line up with the result icons and names of the rows below */
+  padding-left: calc(2px + 0.75em);
+  gap: 0.5rem;
+  border-radius: 0;
+  background: rgba(var(--fg-rgb), 0.07);
+}
+
+.fight-area .section-meta {
+  align-items: center;
+}
+
+.fight-area .section-actions {
+  display: flex;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.fight-area .sidebar-section-header:not(:last-child) {
+  border-bottom: 2px solid var(--border-light);
+}
+
+.fight-area .sidebar-section-header .collapse-icon {
+  flex-shrink: 0;
+  width: 1rem;
+  color: var(--text-secondary);
+}
+
+.fight-area .sidebar-section-header:hover {
+  background: rgba(var(--fg-rgb), 0.11);
+}
+
+.fight-area .sidebar-section-header .section-area {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Lines set bosses apart, runs of trash have none */
+.fight-group + .fight-group:not(.fight-group-trash),
+.fight-group:not(.fight-group-trash) + .fight-group-trash {
+  border-top: 1px solid var(--border-light);
+}
+
+.fight-boss,
+.fight-row .fight-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.fight-boss {
+  padding: calc(0.45em * var(--row-k)) 0.6em calc(0.2em * var(--row-k));
+  border-left: 2px solid transparent;
+  cursor: pointer;
+}
+
+.fight-boss:hover {
+  background: var(--blue-alpha-5);
+}
+
+.fight-area .encounter-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fight-group-trash .encounter-name {
+  font-size: 0.75em;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.fight-boss .fight-pulls {
+  font-size: 0.75em;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.fight-area .fight-row {
+  margin: 0;
+  border-left-width: 2px;
+  padding: calc(0.4em * var(--row-k)) 0.6em;
+  border-radius: 0;
+}
+
+.fight-area .fight-row.selected {
+  background: var(--blue-alpha-25);
+}
+
+.explorer-sidebar .fight-area .fight-row + .fight-row {
+  position: relative;
+  box-shadow: none;
+}
+
+/* Between pulls of one boss: starts at their icons, so it reads as a step below the full lines */
+.fight-area .fight-row + .fight-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(0.6em + 1.5rem);
+  right: 0.6em;
+  border-top: 1px solid var(--border-light);
+}
+
+.fight-area .result-indicator {
+  flex-shrink: 0;
+  width: 1rem;
+  font-size: 0.75rem;
+  line-height: 1;
+  text-align: center;
+}
+
+.fight-area .result-indicator.success {
+  color: var(--color-success);
+}
+
+.fight-group-trash .result-indicator.success {
+  color: var(--text-muted);
+}
+
+.fight-area .result-indicator.wipe {
+  color: var(--color-error);
+}
+
+.fight-area .result-indicator.unknown {
+  color: var(--text-muted);
+}
+
+.fight-row .fight-line {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  /* Under the name: past the result icon and its gap */
+  padding-left: 1.5rem;
+  font-size: 0.75em;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fight-row .fight-number {
+  min-width: 1.2em;
+  color: var(--text-muted);
+}
+
+.fight-row .fight-length {
+  min-width: 2.6em;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.fight-row .fight-title .fight-length {
+  font-size: 0.75em;
+  text-align: right;
+}
+
+.fight-group-trash .fight-length {
+  color: var(--text-secondary);
+}
+
+.fight-area .fight-group-trash .fight-row {
+  padding-block: calc(0.25em * var(--row-k));
+}
+
+.fight-row .parsely-upload-btn {
+  margin-left: auto;
+}
+
+/* Out of the way until its row is pointed at or picked */
+.fight-row:not(:hover, .selected) .parsely-upload-btn:not(.success, :focus-visible) {
+  opacity: 0;
+}
+
+.fight-row .fight-boss-hp {
+  color: var(--color-error);
 }

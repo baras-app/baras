@@ -8,6 +8,7 @@ use crate::types::{OverlayAppearanceConfig, OverlaySettings, OverlayStepPatch};
 #[derive(Clone, Copy, PartialEq)]
 pub struct SettingsDraft {
     settings: Signal<OverlaySettings>,
+    saved: Signal<OverlaySettings>,
     has_changes: Signal<bool>,
     status: Signal<String>,
     /// Debounce token: each edit bumps it and only the latest preview fires
@@ -19,6 +20,7 @@ pub fn use_settings_draft(settings: Signal<OverlaySettings>) -> SettingsDraft {
     let draft = SettingsDraft {
         #[allow(clippy::redundant_closure)]
         settings: use_signal(|| settings()),
+        saved: settings,
         has_changes: use_signal(|| false),
         status: use_signal(String::new),
         preview_request_id: use_signal(|| 0),
@@ -65,16 +67,35 @@ impl SettingsDraft {
         status.set(msg.into());
     }
 
-    /// Previews on the overlays after 300ms of quiet
-    pub fn update(&self, new_settings: OverlaySettings) {
+    pub fn with_saved<R>(&self, f: impl FnOnce(&OverlaySettings) -> R) -> R {
+        f(&self.saved.peek())
+    }
+
+    /// Previews on the overlays after 300ms of quiet; back at the saved settings, ends the preview
+    pub fn update(&self, mut new_settings: OverlaySettings) {
         let (mut settings, mut has_changes, mut request_id) =
             (self.settings, self.has_changes, self.preview_request_id);
+        let changed = {
+            let saved = self.saved.peek();
+            // `edit_appearance` seeds an entry on first touch
+            new_settings.appearances.retain(|key, a| {
+                saved.appearances.contains_key(key) || *a != OverlayAppearanceConfig::default_for_type(key)
+            });
+            !new_settings.same_style(&saved)
+        };
         settings.set(new_settings);
-        has_changes.set(true);
+        has_changes.set(changed);
         self.set_status("");
 
-        let id = request_id() + 1;
+        // `patch` gets here inside an effect: reading would subscribe it to every edit
+        let id = *request_id.peek() + 1;
         request_id.set(id);
+        if !changed {
+            spawn(async move {
+                api::refresh_overlay_settings().await;
+            });
+            return;
+        }
         spawn(async move {
             TimeoutFuture::new(300).await;
             if request_id() == id {
@@ -99,10 +120,14 @@ impl SettingsDraft {
         *request_id.write() += 1;
     }
 
-    /// Doesn't dirty the draft or preview
+    /// For a patch the saved settings already have: doesn't dirty the draft or preview
     pub fn patch(&self, patch: &OverlayStepPatch) {
         let mut settings = self.settings;
         patch.apply(&mut settings.write());
+        if *self.has_changes.peek() && settings.peek().same_style(&self.saved.peek()) {
+            let latest = settings.peek().clone();
+            self.update(latest);
+        }
     }
 
     /// Stops any pending preview; true when previewed edits need reverting (try_: signals may be torn down)

@@ -132,7 +132,7 @@ pub fn CharactersPanel(state: Ui) -> Element {
             match api::delete_character(&row.key).await {
                 Ok(true) => {
                     toast.show(
-                        format!("Removed {}. Tick “Hidden” to bring it back.", row.name),
+                        format!("Removed {}. Tick \"Hidden\" to bring it back.", row.name),
                         ToastSeverity::Success,
                     );
                     roster.restart();

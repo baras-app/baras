@@ -18,18 +18,26 @@ pub enum AudioEvent {
 }
 
 impl AudioEvent {
-    pub fn of(cue: &baras_core::timers::Cue) -> Option<Self> {
-        use baras_core::timers::Cue;
-        match cue {
-            Cue::Countdown { name, seconds, voice } => Some(Self::Countdown {
-                timer_name: name.clone(),
+    pub fn name(&self) -> &str {
+        match self {
+            Self::Countdown { timer_name, .. } => timer_name,
+            Self::Alert { text, .. } | Self::Speak { text } => text,
+        }
+    }
+
+    pub fn of(cue: &baras_engine::Cue) -> Option<Self> {
+        use baras_engine::CueKind;
+        match &cue.kind {
+            CueKind::Countdown { seconds, voice } => Some(Self::Countdown {
+                timer_name: cue.id.clone(),
                 seconds: *seconds,
                 voice_pack: voice.clone(),
             }),
-            Cue::Alert(alert) => alert.audio_enabled.then(|| Self::Alert {
-                text: alert.text.clone(),
-                custom_sound: alert.audio_file.clone(),
+            CueKind::Sound { file } => Some(Self::Alert {
+                text: cue.speech.clone(),
+                custom_sound: file.clone(),
             }),
+            CueKind::Text(_) => None,
         }
     }
 }

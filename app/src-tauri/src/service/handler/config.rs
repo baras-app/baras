@@ -1,6 +1,5 @@
-use std::sync::atomic::Ordering;
-
-use baras_core::context::{AppConfig, AppConfigExt};
+use baras_core::config::AppConfigExt;
+use baras_types::{AppConfig, OverlayBehavior};
 use tauri::{Emitter, Manager};
 
 use crate::service::ServiceCommand;
@@ -61,36 +60,29 @@ impl ServiceHandle {
             self.shared.raid_registry.locked().set_max_slots(new_slots);
         }
 
-        let alacrity_changed = old.alacrity_percent != new.alacrity_percent;
-        let latency_changed = old.latency_ms != new.latency_ms;
-        let display_changed = old.timer_display != new.timer_display;
-        if (alacrity_changed || latency_changed || display_changed)
-            && let Some(session) = self.shared.session.read().await.as_ref()
+        if old.alacrity_percent != new.alacrity_percent
+            || old.latency_ms != new.latency_ms
+            || old.timer_display != new.timer_display
         {
-            let session = session.read().await;
-            if alacrity_changed {
-                session.set_effect_alacrity(new.alacrity_percent);
-            }
-            if latency_changed {
-                session.set_effect_latency(new.latency_ms);
-            }
-            if display_changed {
-                session.set_timer_display(new.timer_display.clone());
-            }
+            self.shared.apply_engine_settings(None).await;
         }
 
-        // Turning dynamic timers on or off swaps the reworked bosses' definitions
-        let dynamic = new.timer_display.dynamic_timers;
-        if display_changed && self.shared.dynamic_timers.swap(dynamic, Ordering::Relaxed) != dynamic {
-            self.send(ServiceCommand::ReloadTimerDefinitions)?;
-        }
-
-        let (old_hide, new_hide) = (&old.overlay_behavior, &new.overlay_behavior);
-        if (old_hide.hide_when_not_live, old_hide.hide_during_conversations)
-            != (new_hide.hide_when_not_live, new_hide.hide_during_conversations)
-        {
+        let (old_behavior, new_behavior) = (&old.overlay_behavior, &new.overlay_behavior);
+        let hides = |b: &OverlayBehavior| {
+            (
+                b.hide_when_not_live,
+                b.hide_during_conversations,
+                b.hide_out_of_combat,
+                b.hide_out_of_combat_secs,
+                b.keep_out_of_combat.clone(),
+            )
+        };
+        if hides(old_behavior) != hides(new_behavior) {
             let overlay_state = self.app_handle.state::<crate::overlay::SharedOverlayState>();
             crate::overlay::OverlayManager::reconcile_auto_hide(&overlay_state, self).await;
+        }
+        if old_behavior.follow_data_explorer && !new_behavior.follow_data_explorer {
+            self.show_fight_on_overlays(None).await;
         }
         if old.log_directory != new.log_directory {
             self.send(ServiceCommand::DirectoryChanged)?;

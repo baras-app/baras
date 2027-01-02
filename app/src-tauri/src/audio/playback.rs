@@ -12,7 +12,7 @@ use rodio::{Decoder, DeviceSinkBuilder, MixerDeviceSink, Player};
 /// device (headphones plugged in) is picked up by the next cue.
 const IDLE: Duration = Duration::from_secs(30);
 
-/// Output and decode failures are silent: a missing alert sound must never interrupt the caller.
+/// Output and decode failures only reach the app log: a missing alert sound must never interrupt the caller.
 pub fn play_file(path: PathBuf, volume: u8, normalize: bool) {
     static JOBS: OnceLock<Sender<(PathBuf, u8, bool)>> = OnceLock::new();
     let jobs = JOBS.get_or_init(|| {
@@ -44,16 +44,25 @@ fn play_jobs(jobs: Receiver<(PathBuf, u8, bool)>) {
             },
         };
         if device.is_none() {
-            device = DeviceSinkBuilder::open_default_sink().ok().map(|mut d| {
-                // Dropped on purpose once idle
-                d.log_on_drop(false);
-                d
-            });
+            match DeviceSinkBuilder::open_default_sink() {
+                Ok(mut opened) => {
+                    // Dropped on purpose once idle
+                    opened.log_on_drop(false);
+                    device = Some(opened);
+                }
+                Err(e) => tracing::warn!(error = %e, "Sound not played: no audio output"),
+            }
         }
         let Some(open) = &device else { continue };
-        let Ok(file) = File::open(&path) else { continue };
-        let Ok(source) = Decoder::new(BufReader::new(file)) else {
-            continue;
+        let source = match File::open(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|file| Decoder::new(BufReader::new(file)).map_err(|e| e.to_string()))
+        {
+            Ok(source) => source,
+            Err(error) => {
+                tracing::warn!(file = %baras_engine::shown(&path), error, "Sound not played");
+                continue;
+            }
         };
         let gain = if normalize { gains.gain(&path) } else { 1.0 };
         let player = Player::connect_new(open.mixer());

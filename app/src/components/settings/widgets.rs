@@ -143,11 +143,12 @@ pub(super) fn NumberRow(
     #[props(default = 1.0)] step: f64,
     #[props(default = "")] unit: &'static str,
     #[props(default = "")] tooltip: &'static str,
+    #[props(default = false)] disabled: bool,
     on_change: EventHandler<f64>,
 ) -> Element {
     rsx! {
         Row { label, unit, tooltip,
-            NumberInput { value, min, max, step, on_change }
+            NumberInput { value, min, max, step, disabled, on_change }
         }
     }
 }

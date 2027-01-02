@@ -77,6 +77,21 @@ enum Value {
     Bool(bool),
 }
 
+impl Value {
+    /// Sliders show whole percents: a stored 1.3026 or byte 200 can't be entered again exactly
+    fn shows_same(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::F32(a), Self::F32(b)) => percent(*a) == percent(*b),
+            (Self::U8(a), Self::U8(b)) => percent(alpha_share(*a)) == percent(alpha_share(*b)),
+            _ => self == other,
+        }
+    }
+}
+
+fn percent(share: f32) -> f32 {
+    (share * 100.0).round()
+}
+
 enum Slot<'a> {
     F32(&'a mut Option<f32>),
     U8(&'a mut Option<u8>),
@@ -258,6 +273,19 @@ impl FrameRow {
             s.frame_overrides.remove(key);
         }
     }
+
+    /// Back at the shared value, a row not saved as an override follows it again
+    fn write_or_follow(self, s: &mut OverlaySettings, key: &str, value: Value, draft: SettingsDraft) {
+        self.write(s, key, None);
+        let (saved, saved_own) = draft.with_saved(|s| {
+            let own = s.frame_overrides.get(key).is_some_and(|o| self.is_set(o));
+            (self.value(s, key), own)
+        });
+        if key == ALL_OVERLAYS_KEY || saved_own || !self.value(s, key).shows_same(&value) {
+            let value = if saved.shows_same(&value) { saved } else { value };
+            self.write(s, key, Some(value));
+        }
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -284,7 +312,7 @@ pub fn StyleRow(
         ""
     };
     let disabled = row.disabled(&s.frame_style_for(&key));
-    let set = move |v: Value| draft.edit(|s| row.write(s, &tab_key(), Some(v)));
+    let set = move |v: Value| draft.edit(|s| row.write_or_follow(s, &tab_key(), v, draft));
 
     let field = match (control, row.value(&s, &key)) {
         (Control::Px(max), Value::F32(value)) => rsx! {
@@ -445,7 +473,7 @@ fn GlobalRow(#[props(default)] owners: Vec<(&'static str, &'static str)>, childr
         (
             target,
             icon,
-            format!("Not used by {names}, which set their own. Click to open the first."),
+            format!("{names} set this on their own page. Click to open the first."),
         )
     });
     rsx! {
@@ -472,12 +500,16 @@ pub fn ScaleRow(draft: SettingsDraft, tab_key: Signal<String>) -> Element {
         OwnRow {
             Slider {
                 label: "Scale",
-                value: (scale * 100.0).round() as f64,
+                value: percent(scale) as f64,
                 min: (MIN_LIST_SCALE * 100.0) as f64,
                 max: (MAX_LIST_SCALE * 100.0) as f64,
                 suffix: "%",
-                tooltip: "Size of rows, icons and text. For thinner bars with the same text, lower Scale and raise Font Scale. The window size only sets how many rows fit.",
-                on_change: move |v: f64| draft.edit(|s| s.set_list_scale(&tab_key(), v as f32 / 100.0)),
+                tooltip: "Size of rows, icons and text. The window size only sets how many rows fit. For thinner bars with the same text, lower Scale and raise Font Scale.",
+                on_change: move |v: f64| {
+                    let key = tab_key();
+                    let saved = draft.with_saved(|s| s.list_scale(&key)).filter(|s| percent(*s) == v as f32);
+                    draft.edit(|s| s.set_list_scale(&key, saved.unwrap_or(v as f32 / 100.0)));
+                },
             }
         }
     }

@@ -176,7 +176,7 @@ fn table_head(sort: SortState<SortColumn>, cols: TableCols) -> Element {
                         sort,
                         col: SortColumn::MissPct,
                         class: "num col-pct",
-                        title: if is_damage_taken { "Share of attacks avoided: missed, dodged, parried or resisted" } else { "Share of attacks that did not land" },
+                        title: if is_damage_taken { "Share of incoming attacks missed, dodged, parried, deflected or resisted" } else { "Share of attacks that did not land" },
                         if is_damage_taken { "Def%" } else { "Miss%" }
                     }
                 }

@@ -2390,7 +2390,7 @@ duration_secs = 8.0
 color = [60, 200, 80, 255]
 difficulties = ["veteran", "master"]
 enabled = true
-phases = ["apex_p3"]
+conditions = [{ type = "phase_active", phase_ids = ["apex_p3"] }]
 display_target = "timers_a"
 trigger = { type = "ability_cast", abilities = [4330254747303936] }
 cancel_trigger = { type = "any_of", conditions = [{ type = "phase_ended", phase_id = "apex_p3" }, { type = "ability_cast", abilities = [4306151390838784] }] }

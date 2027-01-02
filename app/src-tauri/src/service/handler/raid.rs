@@ -19,13 +19,13 @@ impl ServiceHandle {
     }
 
     /// Names identify; health only supports.
-    pub async fn raid_detection_candidates(&self) -> Vec<baras_core::raid_detect::PlayerCandidate> {
+    pub async fn raid_detection_candidates(&self) -> Vec<baras_raid_ocr::raid_detect::PlayerCandidate> {
         crate::service::raid_detection::raid_detection_candidates(&self.shared).await
     }
 
     pub async fn apply_raid_detection(
         &self,
-        assignments: Vec<baras_core::raid_detect::RowAssignment>,
+        assignments: Vec<baras_raid_ocr::raid_detect::RowAssignment>,
         ambiguous_rows: &[u8],
     ) -> usize {
         let remaining = {

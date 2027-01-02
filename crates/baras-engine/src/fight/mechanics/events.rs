@@ -1,0 +1,56 @@
+use crate::fight::roster;
+use crate::log::{CombatEvent, EntityKind};
+use crate::session::Session;
+use crate::signal::Signal;
+
+use super::phase;
+
+pub fn handle_boss_hp_and_phases(event: &CombatEvent, cache: &mut Session, out: &mut Vec<Signal>) {
+    let enc = cache.current_fight();
+    let Some(def_idx) = enc.active_boss_idx() else {
+        return;
+    };
+
+    // Prefer the target's HP snapshot; the source's only for an NPC with no HP yet (source snapshots are often stale)
+    for (entity, is_target) in [(&event.target, true), (&event.source, false)] {
+        if entity.kind != EntityKind::Npc || entity.npc_id == 0 {
+            continue;
+        }
+
+        let enc = cache.current_fight();
+        let def = &enc.boss_definitions()[def_idx];
+        if !def.matches_npc_id(entity.npc_id) {
+            continue;
+        }
+
+        if !is_target && enc.roster.npc_has_hp(entity.id) {
+            continue;
+        }
+
+        let (current_hp, max_hp) = (entity.health.0, entity.health.1);
+        if max_hp <= 0 {
+            continue;
+        }
+
+        let enc = cache.current_fight_mut();
+        if let Some((old_hp, new_hp)) = roster::update_entity_hp(enc, entity.id, current_hp, max_hp, event.timestamp) {
+            out.push(Signal::BossHpChanged {
+                entity: entity.into(),
+                current_hp,
+                max_hp,
+                old_hp_percent: old_hp,
+                new_hp_percent: new_hp,
+                timestamp: event.timestamp,
+            });
+
+            out.extend(phase::check_hp_phase_transitions(
+                cache,
+                old_hp,
+                new_hp,
+                entity.npc_id,
+                entity.name.as_str(),
+                event.timestamp,
+            ));
+        }
+    }
+}

@@ -11,8 +11,11 @@ maps_repo := env("BARAS_MAPS_DIR", justfile_directory() / ".." / "baras-maps")
 # rebuilt and build-id checked by the app before each use
 tauri_dev := "cargo tauri dev"
 
-# Run the app with hot-reload against the dev config directory (the app finds the parse-worker next to its own exe in target/debug)
-# Flags after `dev` go to the app: `just dev --review-tips` pages through every tip of the day
+# ─────────────────────────────────────────────────────────────────────────
+# App
+# ─────────────────────────────────────────────────────────────────────────
+
+# Run the app with hot-reload against the dev config directory. Flags go to the app: `just dev --review-tips` pages through every tip of the day
 dev *app_args:
   cargo build -p baras-parse-worker && \
   cd app && BARAS_CONFIG_DIR="{{dev_config}}" BARAS_MAPS_DIR="{{maps_repo}}" DEBUG_LOGGING=1 {{tauri_dev}} {{ if app_args == "" { "" } else { "-- -- " + app_args } }} 2>&1 | tee /tmp/baras.log
@@ -41,14 +44,14 @@ dev-seed:
   [[ -e "{{dev_config}}/config.toml" ]] && sed -i '/^archive_after_days *=/d' "{{dev_config}}/config.toml"
   echo "✓ Seeded {{dev_config}} from $src"
 
+# ─────────────────────────────────────────────────────────────────────────
+# Checks
+# ─────────────────────────────────────────────────────────────────────────
+
 # Type-check the backend and the WASM frontend
 check: css-check
   cargo check -p app
   cd app && cargo check --target wasm32-unknown-unknown
-
-# Regenerate the palette themes in app/assets/themes from scripts/gen_themes.py
-gen-themes:
-  python3 scripts/gen_themes.py
 
 # Fail on a CSS class name claimed by more than one feature (the stylesheets are one namespace), on sizing that breaks small windows (docs/ui-sizing.md), and on raw colors or new base-family classes (docs/ui-patterns.md)
 css-check:
@@ -59,8 +62,8 @@ css-check:
 
 # Render every page at small window sizes in headless Chromium and fail on clipped, off-screen or unreadable content (needs `just dev` running; args: --only ID, --sizes WxH, --selftest)
 ui-check *args:
-  node scripts/ui-check/run.mjs --selftest
-  node scripts/ui-check/run.mjs {{args}}
+  node tools/ui-check/run.mjs --selftest
+  node tools/ui-check/run.mjs {{args}}
 
 # Where `ui-record` keeps its own config and its one log, apart from every other config directory
 ui_record_dir := justfile_directory() / "target" / "ui-check"
@@ -87,12 +90,12 @@ ui-record-setup:
   rm "$config.rest"
   echo "✓ ui-record will parse $(basename "$log") ($(du -h "$log" | cut -f1)) from {{ui_record_dir}}/logs"
 
-# Record ui-check's fixture: run the dev app on that config, where it parses the log, walks every page by itself and saves scripts/ui-check/fixtures/raid.json. Stop `just dev` first; don't click while it runs.
+# Record ui-check's fixture: run the dev app on that config, where it parses the log, walks every page by itself and saves tools/ui-check/fixtures/raid.json. Stop `just dev` first; don't click while it runs.
 ui-record: ui-record-setup
   #!/usr/bin/env bash
   set -euo pipefail
   cargo build -p baras-parse-worker
-  node scripts/ui-check/record-server.mjs "{{ui_record_dir}}/inject.js" &
+  node tools/ui-check/record-server.mjs "{{ui_record_dir}}/inject.js" &
   server=$!
   trap 'kill $server 2>/dev/null || true' EXIT
   cd app
@@ -121,6 +124,10 @@ soak cycles="200":
 sweep:
   cargo sweep --time 14
 
+# ─────────────────────────────────────────────────────────────────────────
+# Local builds
+# ─────────────────────────────────────────────────────────────────────────
+
 # Build parse-worker and copy to binaries dir with platform-specific name
 build-parse-worker:
   #!/usr/bin/env bash
@@ -137,18 +144,43 @@ build-parse-worker:
 bundle: build-parse-worker
   cd app && NO_STRIP=1 cargo tauri build --config "$PWD/src-tauri/tauri.release.conf.json"
 
-# Build release binary only (no bundle)
-build-app:
-  cd app && cargo tauri build --no-bundle --config "$PWD/src-tauri/tauri.release.conf.json"
+# ─────────────────────────────────────────────────────────────────────────
+# Command line (baras-cli)
+# ─────────────────────────────────────────────────────────────────────────
 
-# Run the newest AppImage `just bundle` produced, passing any args through
-run-app-image *args:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  img=$(ls -t "{{justfile_directory()}}"/target/release/bundle/appimage/*.AppImage 2>/dev/null | head -n 1 || true)
-  [[ -n "$img" ]] || { echo "No AppImage found: run 'just bundle' first"; exit 1; }
-  echo "▶ ${img##*/}"
-  exec "$img" {{args}}
+# Debug build, with the working tree's definitions: without them the program reads the folder beside itself, the app's last copy in target/debug
+cli := "BARAS_DEFINITIONS=" + quote(justfile_directory() / "definitions") + " cargo run -q -p baras-cli --"
+cli_out := justfile_directory() / "target" / "cli"
+
+# Run baras-cli with any arguments: `just cli parse --help`, `just cli schema encounter`
+[no-cd]
+cli *args:
+  {{cli}} {{args}}
+
+# Parse a log, or a folder of logs, into target/cli/<name> (args: --with signals, --format csv, --names hide, …)
+[no-cd]
+cli-parse log *args:
+  {{cli}} parse {{quote(log)}} --out "{{cli_out}}/{{file_stem(log)}}" {{args}}
+  @echo "✓ {{cli_out}}/{{file_stem(log)}}"
+
+# Print who played, when and where in a folder of logs
+[no-cd]
+cli-logs folder=(justfile_directory() / "test-log-files"):
+  {{cli}} logs {{quote(folder)}}
+
+# Look for mistakes in a definition file or folder (default: the bundled definitions themselves)
+[no-cd]
+cli-check path=(justfile_directory() / "definitions"):
+  {{cli}} check {{quote(path)}}
+
+# Play a log back as if the game were writing it now, one JSON message per line (args: --with fights, --names hide, …)
+[no-cd]
+cli-replay log speed="20" *args:
+  {{cli}} live --replay {{quote(log)}} --speed {{speed}} {{args}}
+
+# ─────────────────────────────────────────────────────────────────────────
+# Regression tools
+# ─────────────────────────────────────────────────────────────────────────
 
 # Record effect-tracker timelines for every test log as the baseline for `just effects-diff`
 effects-golden defs="definitions":
@@ -165,16 +197,23 @@ effects-diff defs="definitions":
 _effects-timelines kind defs:
   #!/usr/bin/env bash
   set -euo pipefail
-  cargo build -q --release -p baras-validate
+  cargo build -q --release -p xtask
   out=target/effects-timeline/{{kind}}/$(basename {{defs}})
   rm -rf "$out" && mkdir -p "$out"
   find test-log-files -name '*.txt' -print0 | xargs -0 -P "$(nproc)" -I{} sh -c \
-    'n=$(echo "{}" | sed "s|^test-log-files/||; s|/|__|g"); target/release/baras-validate -l "{}" -d "{{defs}}" --effects-timeline "'"$out"'/$n" 2>"'"$out"'/$n.coverage" </dev/null'
+    'n=$(echo "{}" | sed "s|^test-log-files/||; s|/|__|g"); target/release/xtask effects-timeline "{}" -d "{{defs}}" --out "'"$out"'/$n" 2>"'"$out"'/$n.coverage" </dev/null'
   echo "✓ $(ls "$out" | grep -vc coverage) timelines in $out"
 
-# Rebuild definitions/encounters/timer_history.json (every shipped version of each boss timer, all tags)
+# Rebuild definitions/encounters/timer_history.json (every shipped version of each boss timer, all release tags)
 timer-history:
-  cargo run -q -p baras-validate --bin timer_history
+  cargo xtask timer-history
+
+# Check the release changelog against the house voice (draft-release skill)
+changelog-check:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  version=$(jq -r .version app/src-tauri/tauri.conf.json)
+  exec python3 tools/changelog_check.py "changelogs/v${version}.md"
 
 # ─────────────────────────────────────────────────────────────────────────
 # Releasing
@@ -204,16 +243,9 @@ release:
   git fetch -q origin master
   [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/master)" ]] || { echo "master differs from origin/master"; exit 1; }
   [[ "$(head -n 1 "changelogs/v$VERSION.md" 2> /dev/null)" == "# v$VERSION" ]] || { echo "changelogs/v$VERSION.md is missing or does not start with '# v$VERSION'"; exit 1; }
+  just changelog-check
   gh workflow run build.yml --ref master -f release=true
   echo "✓ Release v$VERSION started; follow it with: gh run watch"
-
-# List site pages to review since the last release (report only; site repo: BARAS_SITE_DIR or ../baras-app.github.io)
-site-check *since:
-  python3 scripts/site_check.py check {{since}}
-
-# Copy changelogs/ into the site repo (no commit)
-site-changelogs:
-  python3 scripts/site_check.py changelogs
 
 # Run the Check workflow on the current branch including the macOS lint job, which pushes skip (pre-release)
 ci-platform:
@@ -223,52 +255,3 @@ ci-platform:
 ci-build *args:
   gh workflow run build.yml --ref "$(git branch --show-current)" {{args}}
 
-# Sync encounter definitions to build output (for dev without full rebuild)
-sync-defs:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  DEST="target/debug/definitions/encounters"
-  mkdir -p "$DEST"
-  find definitions/encounters -name '*.toml' -exec cp -t "$DEST" {} +
-  echo "✓ Synced $(ls "$DEST"/*.toml | wc -l) encounter definitions"
-
-# Extract every operation's and PvP zone's replay maps (images + world bounds) from the game client into the maps repository checkout (env: BARAS_MAPS_DIR, SWTOR_EXTRACTOR, SWTOR_ASSETS; needs ImageMagick)
-extract-maps:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  EXTRACTOR="${SWTOR_EXTRACTOR:-$HOME/dedicatedabilitydataswtorsextractor}"
-  ASSETS="${SWTOR_ASSETS:-$HOME/.local/share/Steam/steamapps/common/Star Wars - The Old Republic/Assets}"
-  PY="$EXTRACTOR/.venv/bin/python"
-  [[ -x "$PY" ]] || { echo "No venv at $EXTRACTOR/.venv (python -m venv .venv && .venv/bin/pip install zstandard)"; exit 1; }
-  [[ -d "$ASSETS" ]] || { echo "Assets folder not found: $ASSETS"; exit 1; }
-  command -v magick >/dev/null || { echo "ImageMagick (magick) not found"; exit 1; }
-  [[ -f "{{maps_repo}}/extract_maps.py" ]] || { echo "No maps repository checkout at {{maps_repo}} (git clone git@github.com:baras-app/baras-maps.git)"; exit 1; }
-  "$PY" "{{maps_repo}}/extract_maps.py" --assets "$ASSETS" --extractor "$EXTRACTOR" \
-    --encounters "{{justfile_directory()}}/definitions/encounters/operations" \
-    --areas "{{justfile_directory()}}/assets/game-data/pvp_areas.csv"
-
-# Bake the map pages each boss is fought on into the operation definitions, from the logs in test-log-files/operations (env: BARAS_MAPS_DIR)
-bake-boss-maps:
-  cargo build -q --release -p baras-validate
-  python3 scripts/bake_boss_map_pages.py --validate target/release/baras-validate --index "{{maps_repo}}/pages.v2.toml" \
-    --encounters definitions/encounters/operations --logs test-log-files/operations
-
-# Run the SWTOR ability extractor and copy ability_data.csv, effect_data.csv + npc_radius.csv into assets/game-data (env: SWTOR_EXTRACTOR, SWTOR_ASSETS; args pass to main.py, e.g. --no-npc)
-extract-abilities *args:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  EXTRACTOR="${SWTOR_EXTRACTOR:-$HOME/dedicatedabilitydataswtorsextractor}"
-  ASSETS="${SWTOR_ASSETS:-$HOME/.local/share/Steam/steamapps/common/Star Wars - The Old Republic/Assets}"
-  PY="$EXTRACTOR/.venv/bin/python"
-  [[ -x "$PY" ]] || { echo "No venv at $EXTRACTOR/.venv (python -m venv .venv && .venv/bin/pip install zstandard)"; exit 1; }
-  [[ -d "$ASSETS" ]] || { echo "Assets folder not found: $ASSETS"; exit 1; }
-  (cd "$EXTRACTOR" && "$PY" main.py --assets "$ASSETS" {{args}})
-  for f in ability_data effect_data npc_radius; do
-    [[ -f "$EXTRACTOR/data/extracted/$f.csv" ]] || continue  # npc_radius is skipped by --no-npc
-    cp "$EXTRACTOR/data/extracted/$f.csv" "{{justfile_directory()}}/assets/game-data/$f.csv"
-    echo "✓ assets/game-data/$f.csv updated ($(($(wc -l < "{{justfile_directory()}}/assets/game-data/$f.csv") - 1)) rows)"
-  done
-
-# Sync bundled definitions with Parsely's metadata snapshot (assets/game-data/parsely_metadata.json): --fetch refreshes it, --slugs / --boss-damage pick what to sync, --write applies
-parsely-sync *args:
-  python3 -I scripts/parsely_sync.py {{args}}

@@ -630,27 +630,30 @@ select optgroup {
   border-radius: 10px;
 }
 
-/* Filter pills: the in-page segmented toggle, in the navbar's scheme but
-   shorter. A faint track, flat segments, the picked one raised with its
-   icon in the filter's color */
+/* Filter pills: the in-page segmented toggle, one solid control framed like a
+   select. The dividers are the track showing through the gaps, so wrapped and
+   vertical groups get them too */
 .filter-pills {
   display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  background: rgba(var(--fg-rgb), 0.06);
-  border: 1px solid var(--border-subtle);
-  border-radius: 9px;
+  gap: 1px;
+  overflow: clip; /* not hidden: that would let a tight row squeeze the labels */
+  background: rgba(var(--fg-rgb), 0.25);
+  background-clip: padding-box;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-md);
 }
 
 .filter-pills .seg {
   display: inline-flex;
+  flex-grow: 1; /* fills a wrapped line, where the track would show */
   align-items: center;
+  justify-content: center;
   gap: 0.35em;
-  padding: 0.3em 0.75em;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: transparent;
-  box-shadow: none; /* not the base button shadow: only the picked one lifts */
+  padding: calc(0.3em + 1.5px) 0.75em;
+  border: 0;
+  border-radius: 0;
+  background: var(--bg-input);
+  box-shadow: none; /* not the base button shadow */
   color: var(--text-tertiary);
   font: inherit;
   font-size: 0.9em;
@@ -658,8 +661,7 @@ select optgroup {
   line-height: 1.25;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast),
-    border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
 /* Full-width variant: equal segments across the container */
@@ -672,15 +674,17 @@ select optgroup {
 .filter-pills.seg-fill { display: flex; }
 .filter-pills.seg-fill .seg { flex: 1; justify-content: center; white-space: nowrap; }
 
-.filter-pills .seg:hover { color: var(--text-primary); background: rgba(var(--fg-rgb), 0.06); }
+.filter-pills .seg:hover { color: var(--text-primary); background: color-mix(in srgb, var(--text-primary) 5%, var(--bg-input)); }
+.filter-pills .seg:focus-visible { outline: 2px solid var(--swtor-blue); outline-offset: -2px; }
 
 .filter-pills .seg.active {
   color: var(--text-primary);
   background: var(--bg-raised);
-  border-color: rgba(var(--fg-rgb), 0.08);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  box-shadow: inset 0 -2px 0 var(--swtor-blue); /* the page tabs' underline */
 }
-.filter-pills .seg.active > i { color: var(--swtor-blue); }
+.filter-pills .seg.active > i { color: var(--text-accent); }
+/* Emblems have no label to quiet: the unpicked one is dimmed */
+.filter-pills .seg:not(.active, :hover) .naming-emblem { opacity: 0.5; }
 .filter-pills .seg.active.tier-story > i { color: var(--color-success); }
 .filter-pills .seg.active.tier-veteran > i { color: var(--text-gold); }
 .filter-pills .seg.active.tier-master > i { color: var(--text-red); }
@@ -2325,6 +2329,13 @@ details[open] .collapsible-summary::before {
   font-size: 0.9em;
 }
 
+/* The button sits at the panel's right edge: open leftward, and short enough for the panel */
+.setting-row .multi-select-list {
+  left: auto;
+  right: 0;
+  max-height: min(20rem, 40vh);
+}
+
 .setting-row input[type="number"] {
   width: 3.75rem;
   text-align: center;
@@ -2358,6 +2369,11 @@ details[open] .collapsible-summary::before {
 
 .setting-row input.slider-value-input:focus {
   border-color: var(--swtor-blue-dim);
+}
+
+.slider-number:has(input:disabled) {
+  opacity: 0.45;
+  cursor: default;
 }
 
 /* Hide native spinners (WebKit/Chromium); Firefox handled via appearance above */
@@ -3839,43 +3855,47 @@ a.contributor-name:hover {
   border-bottom: 1px solid var(--border-subtle);
 }
 
-/* Live query sidebar button — distinct button look */
-.live-query-item {
+/* Live query sidebar button: raised, unlike the fight rows below it */
+.sidebar-encounter-item.live-query-item {
   display: flex;
   align-items: center;
   gap: 0.5em;
   font-size: 0.85em;
   font-weight: 500;
-  /* Default: muted gray (not selected) */
-  border: 1px solid var(--border-subtle);
-  border-left: 3px solid var(--text-disabled);
+  margin: 0;
+  border: 1px solid var(--border-medium);
   border-radius: var(--radius-md);
-  color: var(--text-muted);
-}
-
-.live-query-item:hover {
-  background: var(--bg-hover);
-  border-color: var(--border-accent);
-  border-left-color: var(--text-muted);
+  background: linear-gradient(180deg, var(--btn-top), var(--btn-bottom));
+  box-shadow: var(--shadow-sm);
   color: var(--text-secondary);
 }
 
-/* Selected state: green and prominent (extra specificity to override .sidebar-encounter-item.selected) */
+.sidebar-encounter-item.live-query-item:hover {
+  background: linear-gradient(180deg, var(--btn-hover-top), var(--btn-hover-bottom));
+  border-color: var(--border-accent-strong);
+  color: var(--text-primary);
+}
+
+.sidebar-encounter-item.live-query-item:active {
+  background: var(--btn-bottom);
+  box-shadow: none;
+}
+
 .sidebar-encounter-item.live-query-item.selected {
-  background: rgba(95, 217, 142, 0.10);
-  border: 1px solid rgba(95, 217, 142, 0.30);
-  border-left: 3px solid var(--color-success);
+  background: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  box-shadow: none;
   color: var(--color-success);
 }
 
 .sidebar-encounter-item.live-query-item.selected:hover {
-  background: rgba(95, 217, 142, 0.16);
+  background: var(--color-success-bg-hover);
 }
 
 /* Play icon */
 .live-query-item .live-play-icon {
-  font-size: 0.65em;
-  color: var(--text-disabled);
+  font-size: 0.75em;
+  color: inherit;
 }
 
 .live-query-item.selected .live-play-icon {
@@ -3936,16 +3956,6 @@ a.contributor-name:hover {
   font-weight: 500;
   color: var(--text-primary);
   flex-shrink: 0;
-}
-
-.encounter-npcs {
-  font-size: 0.75em;
-  opacity: 0.7;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
 }
 
 .name-with-icon {
@@ -4447,13 +4457,6 @@ a.contributor-name:hover {
   font-size: 0.85em;
 }
 
-/* Header right section */
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: 1em;
-}
-
 .search-input {
   width: 100%;
   padding: 0.5em 0.75em;
@@ -4667,22 +4670,6 @@ a.contributor-name:hover {
   max-width: 22em;
 }
 
-.effect-editor-panel .effect-filter-bar select {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 16em;
-}
-
-/* Narrowing the list, like a picked multi-select */
-.effect-editor-panel .effect-filter-bar select.active {
-  border-color: var(--swtor-blue-bright);
-  color: var(--swtor-blue-bright);
-}
-
-.effect-filter-bar .history-toggle {
-  white-space: nowrap;
-}
-
 /* Encounter editor tab header: groups wrap onto new lines instead of
    squeezing their labels; buttons never break mid-label */
 .editor-tab-header,
@@ -4710,36 +4697,10 @@ a.contributor-name:hover {
   display: none;
 }
 
-.effect-editor-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.75em;
-  padding-bottom: 0.5em;
-  border-bottom: 1px solid var(--blue-alpha-15);
-}
-
-.effect-editor-header h2 {
-  margin: 0;
-  font-size: 1.1em;
-  color: var(--swtor-blue);
-}
-
 /* The list's count, opening the bulk menu; lit while filters narrow the list */
 .bulk-trigger.filtered {
   color: var(--swtor-blue-bright);
   border-color: var(--swtor-blue-bright);
-}
-
-.effect-count {
-  color: var(--text-muted);
-  font-size: 0.85em;
-}
-
-.effect-search-bar {
-  display: flex;
-  gap: 0.5em;
-  margin-bottom: 0.75em;
 }
 
 /* ─── Definition lists (effects, timers, phases, counters, challenges, entities) ─
@@ -4883,37 +4844,16 @@ a.contributor-name:hover {
   margin-left: 0.4em;
 }
 
-.def-list-head :is(.col-dim, .col-discipline) {
+.def-list-head .col-dim {
   display: block;
   font-size: inherit;
   color: inherit;
-}
-
-/* ─── Effects: icon | name | discipline | source → target | overlays | origin | toggles */
-.effect-cols {
-  grid-template-columns:
-    22px minmax(128px, 2.2fr) minmax(84px, 1.1fr) minmax(104px, 1fr)
-    minmax(96px, 1.6fr) 8px 56px;
-}
-
-.def-row .col-discipline {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  overflow: hidden;
-  white-space: nowrap;
-  font-size: 0.85em;
-  color: var(--text-secondary);
 }
 
 .discipline-icon {
   width: 18px;
   height: 18px;
   flex-shrink: 0;
-}
-
-.def-row .col-discipline > .truncate {
-  margin-left: 2px;
 }
 
 /* ─── Timers: icon | name | id | trigger | overlays | origin | toggles */
@@ -4951,10 +4891,6 @@ a.contributor-name:hover {
     display: none;
   }
 
-  .effect-cols {
-    grid-template-columns: 22px minmax(128px, 2.2fr) minmax(84px, 1.1fr) minmax(96px, 1.6fr) 8px 56px;
-  }
-
   .timer-cols {
     grid-template-columns: 22px minmax(120px, 2fr) minmax(88px, 1.4fr) minmax(88px, 1.3fr) 8px 132px;
   }
@@ -4967,10 +4903,6 @@ a.contributor-name:hover {
 @container (max-width: 560px) {
   .def-row .col-drop-2 {
     display: none;
-  }
-
-  .effect-cols {
-    grid-template-columns: 22px minmax(128px, 2.2fr) minmax(96px, 1.6fr) 8px 56px;
   }
 
   .timer-cols {
@@ -5091,66 +5023,10 @@ a.contributor-name:hover {
   font-weight: 500;
 }
 
-.effect-id-inline {
-  color: var(--text-disabled);
-  font-size: 0.75em;
-  font-family: monospace;
-}
-
-.effect-new-badge {
-  background: var(--color-success-bg);
-  padding: 0.15em 0.4em;
-  border-radius: 3px;
-  color: var(--color-success);
-  font-size: 0.75em;
-  font-weight: 500;
-}
-
-.effect-modified-badge {
-  background: var(--color-warning-bg);
-  padding: 0.15em 0.4em;
-  border-radius: 3px;
-  color: var(--color-warning);
-  font-size: 0.75em;
-  font-weight: 500;
-}
-
-.effect-duration {
-  color: var(--text-heading);
-  font-size: 0.85em;
-  padding-right: 0.5em;
-}
-
-.effect-status {
-  font-size: 0.85em;
-  padding: 0.15em 0.4em;
-  border-radius: 3px;
-}
-
-.effect-status.enabled {
-  color: var(--color-success);
-  background: rgba(100, 200, 100, 0.1);
-}
-
-.effect-status.disabled {
-  color: var(--text-muted);
-  background: rgba(100, 100, 100, 0.1);
-}
-
-/* Effect Edit Form */
-
-.effect-id-row {
-  background: rgba(0, 0, 0, calc(0.2 * var(--recess-k)));
-  padding: 0.3em 0.5em;
-  border-radius: var(--radius-md);
-  margin-bottom: 0.3em;
-}
-
-.effect-file-info {
-  margin-top: 0.5em;
-  font-size: 0.75em;
-  color: var(--text-disabled);
-  font-family: monospace;
+.def-row .effect-content {
+  flex-shrink: 0;
+  margin-left: 0.5em;
+  line-height: 1.2;
 }
 
 /* Effect editor select styling */
@@ -5168,6 +5044,10 @@ a.contributor-name:hover {
 .effect-edit-form select option {
   background: var(--bg-input);
   color: var(--text-primary);
+}
+
+.effect-editor-panel .kit-gear option.text-muted {
+  color: var(--text-muted);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -6538,6 +6418,8 @@ a.contributor-name:hover {
   border: 1px solid var(--border-accent);
   border-radius: var(--radius-sm);
   font-size: 0.75em;
+  line-height: 1.4;
+  text-align: left;
   color: var(--text-secondary);
 }
 
@@ -6825,15 +6707,31 @@ a.contributor-name:hover {
 
 /* Opens the section's run in Raid Summaries */
 .sidebar-section-header .section-run-link {
-  flex-shrink: 0;
-  margin-left: 0.4em;
-  padding: 0.15em 0.35em;
+  width: 1.4em;
+  padding: 0.25em 0;
+  text-align: center;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-secondary);
   cursor: pointer;
 }
 
-/* Icon-only buttons inside a header row: a resting outline and fill, so they
-   read as buttons before they are hovered */
-.sidebar-section-header .section-run-link,
+.sidebar-section-header .section-run-link i {
+  font-size: 0.8em;
+}
+
+.sidebar-section-header .section-run-link:hover {
+  background: var(--blue-alpha-10);
+  color: var(--text-primary);
+}
+
+.sidebar-section-header .section-run-link.success {
+  color: var(--color-success);
+}
+
+/* Icon-only button inside a header row: a resting outline and fill, so it
+   reads as a button before it is hovered */
 .overview-columns-btn {
   border: 1px solid var(--border-medium);
   border-radius: var(--radius-sm);
@@ -6841,7 +6739,6 @@ a.contributor-name:hover {
   color: var(--text-secondary);
 }
 
-.sidebar-section-header .section-run-link:hover,
 .overview-columns-btn:hover {
   border-color: var(--swtor-blue-dim);
   background: var(--blue-alpha-10);
@@ -6894,11 +6791,6 @@ a.contributor-name:hover {
   border-left: 3px solid transparent;
   transition: var(--transition-normal);
   transition-property: var(--transition-props);
-}
-
-/* Every other boss in the list, so a run of pulls reads as one block */
-.sidebar-encounter-item.alt-boss {
-  background: rgba(var(--fg-rgb), 0.035);
 }
 
 .sidebar-encounter-item:hover {
@@ -7000,70 +6892,6 @@ a.contributor-name:hover {
   font-size: 0.8em;
   color: var(--text-disabled);
   white-space: nowrap;
-}
-
-.sidebar-encounter-item .result-indicator {
-  font-size: 1em;
-  flex-shrink: 0;
-  line-height: 1;
-  vertical-align: middle;
-}
-
-.sidebar-encounter-item .result-indicator.success {
-  color: var(--color-success);
-}
-
-.sidebar-encounter-item .result-indicator.wipe {
-  color: var(--color-error);
-}
-
-.sidebar-encounter-item .result-indicator.unknown {
-  color: var(--text-muted);
-}
-
-.sidebar-encounter-item .encounter-meta {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  margin-top: 0.25em;
-  font-size: 0.75em;
-  color: var(--text-muted);
-}
-
-.sidebar-encounter-item .encounter-time {
-  font-variant-numeric: tabular-nums;
-}
-
-/* The fight's length leads the row; when it started trails in parentheses.
-   Told apart by contrast alone: same size and weight */
-.sidebar-encounter-item .encounter-duration {
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-.sidebar-encounter-item .encounter-main-right {
-  display: flex;
-  align-items: center;
-  gap: 0.4em;
-  flex-shrink: 0;
-  margin-left: auto;
-}
-
-.sidebar-encounter-item .encounter-npcs {
-  font-size: 0.75em;
-  color: var(--text-muted);
-  opacity: 1;
-  margin-top: 0.2em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-
-.sidebar-encounter-item .encounter-npcs i {
-  font-size: 0.85em;
-  opacity: 0.7;
-  margin-right: 0.25em;
 }
 
 .sidebar-encounter-item .parsely-upload-btn {

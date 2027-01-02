@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -7,39 +6,16 @@ use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::sync::RwLock;
 use tracing::{info, warn};
 
-use baras_core::context::{ParsingSession, resolve};
-use baras_core::history::{LogHistory, start_ms_of};
-use baras_core::state::ipc::{ParseWorkerOutput, WorkerPlayerDiscipline};
+use baras_core::history::LogHistory;
+use baras_core::worker::ParseWorkerOutput;
 use baras_types::history::BackfillEvent;
 
-use crate::state::MutexExt;
+use super::LiveSession;
 use crate::state::SharedState;
 
 pub const BACKFILL_EVENT: &str = "history-backfill";
 /// So open history views refetch
 pub const HISTORY_UPDATED_EVENT: &str = "history-updated";
-
-pub fn build_pull_history(session: &ParsingSession) -> Option<LogHistory> {
-    let cache = session.session_cache.as_ref()?;
-    let path = session.active_file.as_ref()?;
-    let character = cache
-        .player_initialized
-        .then(|| resolve(cache.player.name).to_string())
-        .filter(|n| !n.is_empty());
-    LogHistory::from_summaries(
-        path,
-        character,
-        cache
-            .player_disciplines
-            .get(&cache.player.id)
-            .map(WorkerPlayerDiscipline::from_player),
-        cache.encounter_history.summaries(),
-        &cache.timer_starts,
-        &cache.visits,
-        cache.continuity(),
-        &cache.areas_seen,
-    )
-}
 
 /// Off the async runtime; failures are logged, never fatal.
 pub fn save_in_background(history: LogHistory, app: AppHandle) {
@@ -51,25 +27,23 @@ pub fn save_in_background(history: LogHistory, app: AppHandle) {
     });
 }
 
-pub async fn persist_pull_history(session: &Arc<RwLock<ParsingSession>>, app: &AppHandle) {
-    let history = build_pull_history(&*session.read().await);
+pub async fn persist_pull_history(session: &Arc<RwLock<LiveSession>>, app: &AppHandle) {
+    let history = {
+        let session = session.read().await;
+        LogHistory::of(&session, session.path())
+    };
     if let Some(history) = history {
         save_in_background(history, app.clone());
     }
 }
 
 /// Awaited, unlike the per-fight saves: a log that resumes this one after a crash or disconnect
-/// looks up where it ended (`history::AreaResume`), and a pull cut off mid-fight has no save of its own.
-pub async fn persist_final(session: &Arc<RwLock<ParsingSession>>) {
+/// looks up where it ended (`history::area_resume_for`), and a pull cut off mid-fight has no save of its own.
+pub async fn persist_final(session: &Arc<RwLock<LiveSession>>) {
     let history = {
         let session = session.read().await;
-        let open_pull = session
-            .session_cache
-            .as_ref()
-            .map(|c| c.current_encounter())
-            .is_some_and(|e| e.lifecycle.state == baras_core::encounter::EncounterState::InCombat);
-        build_pull_history(&session).map(|mut h| {
-            if open_pull {
+        LogHistory::of(&session, session.path()).map(|mut h| {
+            if session.fight().is_some() {
                 // The open pull is not recorded: leave the file stale so the next scan adds it
                 h.source_len = 0;
             }
@@ -80,42 +54,6 @@ pub async fn persist_final(session: &Arc<RwLock<ParsingSession>>) {
         && let Ok(Err(e)) = tokio::task::spawn_blocking(move || history.save()).await
     {
         warn!(error = %e, "Failed to persist pull history on session end");
-    }
-}
-
-/// So the Data Explorer offers the link rather than another upload. Links key by the pull's start
-/// time, which survives a re-parse.
-pub async fn restore_parsely_links(session: &Arc<RwLock<ParsingSession>>, shared: &SharedState) {
-    let mut session = session.write().await;
-    let Some(filename) = session
-        .active_file
-        .as_ref()
-        .and_then(|p| p.file_name())
-        .and_then(|f| f.to_str())
-    else {
-        return;
-    };
-    let links: HashMap<i64, String> = {
-        let meta = shared.library_meta.locked();
-        meta.pull_parsely_links(filename)
-            .map(|(ms, l)| (ms, l.to_string()))
-            .collect()
-    };
-    if links.is_empty() {
-        return;
-    }
-    if let Some(cache) = session.session_cache.as_mut() {
-        let restored = cache.encounter_history.restore_parsely_links(|s| {
-            s.start_time
-                .as_deref()
-                .and_then(start_ms_of)
-                .and_then(|ms| links.get(&ms).cloned())
-        });
-        info!(
-            restored,
-            known = links.len(),
-            "Restored Parsely links onto parsed encounters"
-        );
     }
 }
 

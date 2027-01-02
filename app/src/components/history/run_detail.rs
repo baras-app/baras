@@ -239,7 +239,7 @@ pub fn RunDetailView(
                 rsx! {
                     div {
                         class: if achieved { "history-card ok" } else { "history-card" },
-                        title: if t.from_first_pull { "No start line crossing was logged; the clock runs from the first pull" } else { "Timed-run clock, from the timer start line" },
+                        title: if t.from_first_pull { "The log has no instance start line: the clock runs from the first pull" } else { "Timed-run clock, from the timer start line" },
                         div { class: "k", i { class: "fa-solid fa-stopwatch" } " Timer" }
                         div { class: if achieved { "v ok" } else { "v" }, {fmt_secs(t.elapsed_secs)} }
                         div { class: "sub",

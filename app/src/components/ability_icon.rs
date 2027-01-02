@@ -77,8 +77,9 @@ pub async fn fetch_icon_url(ability_id: u64) -> Option<String> {
 }
 
 pub fn use_icon_url(ability_id: Option<u64>) -> (Signal<Option<String>>, Signal<bool>) {
-    let mut icon_url = use_signal(|| None::<String>);
-    let mut loaded = use_signal(|| false);
+    // A cached icon is there on the first paint: the effect only runs after it
+    let mut icon_url = use_signal(|| ability_id.and_then(get_cached).flatten());
+    let mut loaded = use_signal(|| ability_id.is_none_or(|id| get_cached(id).is_some()));
 
     // use_reactive: a parent re-rendering this slot with a new id (e.g. rotation
     // cycles after a time-range change) must not keep the previous icon
@@ -89,8 +90,12 @@ pub fn use_icon_url(ability_id: Option<u64>) -> (Signal<Option<String>>, Signal<
             return;
         };
         if let Some(cached) = get_cached(id) {
-            icon_url.set(cached);
-            loaded.set(true);
+            if *icon_url.peek() != cached {
+                icon_url.set(cached);
+            }
+            if !*loaded.peek() {
+                loaded.set(true);
+            }
             return;
         }
         icon_url.set(None);

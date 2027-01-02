@@ -1,12 +1,13 @@
 use dioxus::prelude::*;
 
 use crate::types::{MetricType, OverlayAppearanceConfig};
+use baras_types::MAX_METRIC_ENTRIES;
 use baras_types::metric_template::{MetricVar, PRESETS};
 
 use super::draft::{SettingsDraft, appearance_for, edit_appearance};
 use super::frame_style::{FrameRow, StyleRow};
 use super::page::Page;
-use super::widgets::{Check, ColorRow, OwnRow, Row, SelectRow};
+use super::widgets::{Check, ColorRow, NumberRow, OwnRow, Row, SelectRow};
 
 const CUSTOM: &str = "custom";
 
@@ -50,7 +51,7 @@ pub fn MetricTab(
     let tab_insert = tab_key.clone();
 
     let color_mode = if a.use_class_color { "class" } else { "one" };
-    let tab_color = tab_key.clone();
+    let (tab_color, tab_max) = (tab_key.clone(), tab_key.clone());
 
     rsx! {
         Page {
@@ -58,6 +59,23 @@ pub fn MetricTab(
             tab_key: tab,
             on_open_global,
             top: rsx! {
+                Check {
+                    label: "Shrink to Fit",
+                    tooltip: "Shrink rows below Scale when needed to fit more players in the window",
+                    checked: a.shrink_to_fit,
+                    on_change: check(|a, v| a.shrink_to_fit = v),
+                }
+                OwnRow {
+                    NumberRow {
+                        label: "Max Entries",
+                        tooltip: "The most rows shown while shrinking to fit",
+                        value: a.max_entries as f64,
+                        min: 1.0,
+                        max: MAX_METRIC_ENTRIES as f64,
+                        disabled: !a.shrink_to_fit,
+                        on_change: move |v: f64| edit_appearance(draft, &tab_max, |a| a.max_entries = v as u8),
+                    }
+                }
                 Check {
                     label: "Always Show Yourself",
                     tooltip: "When you are cut from the list, you take the last row, with your rank",

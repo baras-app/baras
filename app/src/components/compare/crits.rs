@@ -35,12 +35,12 @@ impl CritSums {
     }
 
     pub(super) fn avg_hit(&self) -> Option<f64> {
-        (self.hits > 0).then(|| self.amount / self.hits as f64)
+        (self.hits > 0).then_some(self.amount / self.hits as f64)
     }
 
     /// (share of hits that crit, share of the amount dealt by crits), 0-100
     pub(super) fn rates(&self) -> Option<(f64, f64)> {
-        (self.hits > 0 && self.total > 0.0).then(|| {
+        (self.hits > 0 && self.total > 0.0).then_some({
             (
                 self.crits as f64 / self.hits as f64 * 100.0,
                 self.crit_total / self.total * 100.0,

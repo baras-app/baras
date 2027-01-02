@@ -1,10 +1,10 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use baras_core::context::AppConfigExt;
+use baras_core::config::AppConfigExt;
 use baras_core::history::now_iso;
 use baras_types::history::{
-    HistoryStatus, ParselyUpload, PullFilter, PullHistoryOverview, PullRow, RunDetail, RunList, RunMeta,
+    AreaUpload, HistoryStatus, ParselyUpload, PullFilter, PullHistoryOverview, PullRow, RunDetail, RunList, RunMeta,
 };
 
 use crate::service::cleanup;
@@ -88,12 +88,7 @@ impl ServiceHandle {
     pub async fn session_run_links(&self) -> Vec<baras_types::history::RunLink> {
         let Some(filename) = self
             .shared
-            .with_session(|s| {
-                s.active_file
-                    .as_ref()?
-                    .file_name()
-                    .map(|f| f.to_string_lossy().into_owned())
-            })
+            .read_session(|s| s.path().file_name().map(|f| f.to_string_lossy().into_owned()))
             .await
             .flatten()
         else {
@@ -121,7 +116,7 @@ impl ServiceHandle {
         self.edit_library_meta(|m| m.set_run(filename, start_ms, meta))
     }
 
-    pub(in crate::service) fn area_catalog(&self) -> Arc<baras_core::history::AreaCatalog> {
+    pub(in crate::service) fn area_catalog(&self) -> Arc<baras_engine::facts::AreaCatalog> {
         cleanup::area_catalog(&self.shared, &self.app_handle)
     }
 
@@ -151,12 +146,10 @@ impl ServiceHandle {
             None
         };
         let mut logs: Vec<String> = {
-            let directory = self.shared.directory_index.read().await;
-            directory
-                .entries()
-                .iter()
-                .filter(|e| !e.is_empty && live.as_deref() != Some(e.path.as_path()))
-                .map(|e| e.filename.clone())
+            let known = self.shared.logs.read().await;
+            let logs = known.folder.logs().iter();
+            logs.filter(|log| !log.is_empty() && live.as_deref() != Some(log.path.as_path()))
+                .map(|log| log.file_name().to_owned())
                 .collect()
         };
         logs.extend(baras_core::library::archived_logs().into_iter().map(|a| a.filename));
@@ -188,6 +181,43 @@ impl ServiceHandle {
         };
         self.edit_library_meta(|m| m.set_log_parsely(filename, upload));
         true
+    }
+
+    pub async fn set_area_parsely_link(
+        &self,
+        path: PathBuf,
+        start_line: u64,
+        end_line: u64,
+        link: String,
+        visibility: u8,
+    ) -> bool {
+        let Some(filename) = path.file_name().and_then(|f| f.to_str()) else {
+            return false;
+        };
+        let upload = ParselyUpload {
+            link,
+            uploaded_at: now_iso(),
+            source_len: None,
+            visibility,
+        };
+        let area = AreaUpload {
+            start_line,
+            end_line,
+            upload,
+        };
+        self.edit_library_meta(|m| m.set_area_parsely(filename, area))
+    }
+
+    /// Of the open log
+    pub async fn area_uploads(&self) -> Vec<AreaUpload> {
+        let Some(path) = self.active_file_path().await else {
+            return Vec::new();
+        };
+        let Some(filename) = path.file_name().and_then(|f| f.to_str()) else {
+            return Vec::new();
+        };
+        let meta = self.shared.library_meta.locked();
+        meta.log(filename).map(|log| log.areas.clone()).unwrap_or_default()
     }
 
     /// Mtime-based refresh, cheap when unchanged; queried off the async runtime.

@@ -78,6 +78,11 @@ pub fn clock_12h() -> bool {
     in_component && try_consume_context::<Display>().is_some_and(|d| d.settings.read().clock_12h)
 }
 
+/// Subscribes like `clock_12h`
+pub fn start_since_entry() -> bool {
+    try_consume_context::<Display>().is_some_and(|d| d.settings.read().start_since_entry)
+}
+
 /// Subscribes like `clock_12h`; on by default outside any component
 pub fn show_item_rating() -> bool {
     let in_component = dioxus::core::Runtime::try_current().is_some_and(|rt| rt.try_current_scope_id().is_some());

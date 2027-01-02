@@ -37,5 +37,10 @@ pub(super) fn reset_style(s: &mut OverlaySettings, key: &str) {
         OverlayType::PvpScorecard => s.pvp_scorecard = Default::default(),
         OverlayType::BossPriority => s.boss_priority = Default::default(),
     }
+    if !baras_types::uses_metric_layer(key)
+        && let Some(a) = s.appearances.get_mut(key)
+    {
+        a.bar_gap = None;
+    }
     s.frame_overrides.remove(key);
 }

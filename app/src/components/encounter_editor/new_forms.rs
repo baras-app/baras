@@ -25,7 +25,7 @@ pub fn NewAreaForm(on_create: EventHandler<NewAreaRequest>, on_cancel: EventHand
                 input {
                     r#type: "text",
                     class: "input w-full",
-                    placeholder: "e.g., The Ravagers",
+                    placeholder: "e.g. The Ravagers",
                     value: "{name}",
                     oninput: move |e| name.set(e.value()),
                 }
@@ -36,7 +36,7 @@ pub fn NewAreaForm(on_create: EventHandler<NewAreaRequest>, on_cancel: EventHand
                 input {
                     r#type: "text",
                     class: "input w-full",
-                    placeholder: "e.g., 833571547775799",
+                    placeholder: "e.g. 833571547775799",
                     value: "{area_id}",
                     oninput: move |e| area_id.set(e.value()),
                 }
@@ -106,7 +106,7 @@ pub fn NewBossForm(area: AreaListItem, on_create: EventHandler<BossEditItem>, on
                 input {
                     r#type: "text",
                     class: "input w-full",
-                    placeholder: "e.g., Apex Vanguard",
+                    placeholder: "e.g. Apex Vanguard",
                     value: "{name}",
                     oninput: move |e| name.set(e.value()),
                 }
@@ -117,7 +117,7 @@ pub fn NewBossForm(area: AreaListItem, on_create: EventHandler<BossEditItem>, on
                 input {
                     r#type: "text",
                     class: "input w-full",
-                    placeholder: "e.g., apex_vanguard",
+                    placeholder: "e.g. apex_vanguard",
                     value: "{id}",
                     oninput: move |e| id.set(e.value()),
                 }

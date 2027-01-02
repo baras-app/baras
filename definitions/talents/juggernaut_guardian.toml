@@ -1,0 +1,1045 @@
+version = 1
+
+[[tree]]
+discipline = "Vengeance"
+default_gear = ["hemophilic_slash", "champions_precision", "fearless_victor"]
+
+[[tree.talent]]
+id = "deep_cuts"
+level = 23
+[tree.talent.imperial]
+name = "Deep Cuts"
+icon = "upgrade_critChance"
+description = "While Shatter is on a target, the crit chance of all your bleed attacks on that target is increased by 10%."
+column = 1
+[tree.talent.republic]
+name = "Branding Smite"
+icon = "upgrade_critChance"
+description = "While Plasma Brand is on a target, the critical hit chance of all your burn attacks on that target are increased by 10%."
+column = 3
+
+[[tree.talent]]
+id = "major_fracture"
+level = 23
+is_default = true
+[tree.talent.imperial]
+name = "Major Fracture"
+icon = "upgrade_damageDirect_force"
+description = "Increases initial damage of Shatter by 50%."
+column = 2
+[tree.talent.republic]
+name = "Cauterizing Brand"
+icon = "upgrade_damageDirect_force"
+description = "Increases initial damage of Plasma Brand by 50%"
+column = 2
+
+[[tree.talent]]
+id = "shatter_burst"
+level = 23
+[tree.talent.imperial]
+name = "Shatter Burst"
+icon = "upgrade_addAOE"
+description = "Killing a target with direct bleed damage while affected by Shatter causes it to explode, hitting nearby targets."
+column = 3
+[tree.talent.republic]
+name = "Branding Burst"
+icon = "upgrade_addAOE"
+description = "Killing a target with direct burn damage while affected by Plasma Brand causes it to explode, hitting nearby targets."
+column = 1
+
+[[tree.talent]]
+id = "overwhelming_slashes"
+level = 27
+[tree.talent.imperial]
+name = "Overwhelming Slashes"
+icon = "sw_jk_blade_barrage"
+description = "Ravage immobilizes the target for 3 seconds and generates 1 rage."
+column = 1
+[tree.talent.republic]
+name = "Debilitating Slashes"
+icon = "immobilized"
+description = "Blade Barrage immobilizes the target for 3 seconds and generates 1 focus."
+column = 1
+
+[[tree.talent]]
+id = "projected_scream"
+level = 27
+is_default = true
+[tree.talent.imperial]
+name = "Projected Scream"
+icon = "whirling_blow"
+description = "Force Scream does damage to additional enemies around your target and slows them by 50% for 6 seconds."
+column = 2
+[tree.talent.republic]
+name = "Blade Burst"
+icon = "whirling_blow"
+description = "Blade Storm does damage to additional enemies around your target and slows them by 50% for 6 seconds."
+column = 2
+
+[[tree.talent]]
+id = "path_carver"
+level = 27
+[tree.talent.imperial]
+name = "Path Carver"
+icon = "abl_sw_ju_path_carver"
+description = "Sweeping Slash deals 15% more damage."
+column = 3
+[tree.talent.republic]
+name = "Trailblazer"
+icon = "abl_jk_gu_trailblazer"
+description = "Cyclone Slash deals 15% more damage."
+column = 3
+
+[[tree.talent]]
+id = "bleeding_pommel"
+level = 39
+[tree.talent.imperial]
+name = "Bleeding Pommel"
+icon = "upgrade_damageDirect_weapon"
+description = "Impale deals 10% additional damage and generates 1 rage for each of your periodic bleed effects on the target it hits."
+column = 1
+[tree.talent.republic]
+name = "Burning Pommel"
+icon = "upgrade_damageDirect_weapon"
+description = "Overhead Slash deals 10% additional damage and generates 1 focus for each of your periodic burn effects on the target it hits."
+column = 2
+
+[[tree.talent]]
+id = "bleeding_offense"
+level = 39
+is_default = true
+[tree.talent.imperial]
+name = "Bleeding Offense"
+icon = "upgrade_damageAdd_internal"
+description = "Impale does additional critical bleed damage when it hits and Impale's critical hit chance is increased by 20%."
+column = 2
+[tree.talent.republic]
+name = "Burning Offense"
+icon = "upgrade_damageAdd_elemental"
+description = "Overhead Slash does additional critical burn damage when it hits and Overhead Slash's critical hit chance is increased by 20%."
+column = 3
+
+[[tree.talent]]
+id = "skewering_strike"
+level = 39
+[tree.talent.imperial]
+name = "Skewering Strike"
+icon = "impale"
+description = "Leaps to the target, impaling it for weapon damage and immobilizing them for 3 seconds. Replaces Impale and triggers any of its effects."
+column = 3
+[tree.talent.republic]
+name = "Leaping Strike"
+icon = "overheadstrike"
+description = "Executes an acrobatic attack that leaps towards the target, dealing weapon damage and immobilizing them for 3 seconds. Replaces Overhead Slash and triggers any of its effects."
+column = 1
+
+[[tree.talent]]
+id = "furious_power"
+level = 43
+[tree.talent.imperial]
+name = "Furious Power"
+icon = "Raging_Face_6_0"
+description = "Consumes all ability charges of Furious Power and applies that many Furious Power stacks to you for 15 seconds. Each stack increases your next direct single target melee attack by 25% and is consumed whenever you deal damage with these attacks. Recharges 1 ability charge every 15 seconds to a maximum of 4 charges."
+column = 1
+[tree.talent.republic]
+name = "Force Clarity"
+icon = "Determined_Face_6_0"
+description = "Consumes all ability charges of Force Clarity and applies that many Force Clarity stacks to you for 15 seconds. Each stack increases your next direct single target melee attack by 25% and is consumed whenever you deal damage with these attacks. Recharges 1 ability charge every 15 seconds to a maximum of 4 charges."
+column = 1
+
+[[tree.talent]]
+id = "bloodbound"
+level = 43
+[tree.talent.imperial]
+name = "Bloodbound"
+icon = "warknight_critical_condition_7_0_imp"
+description = "Critically hitting with a bleed effect reduces the cooldown of your Bloodrage by 1 second. Bloodrage purges movement imparing effects and heals you for 2% of your max health for each bleed effect it triggers, up to 20%."
+column = 2
+[tree.talent.republic]
+name = "Critical Conditions"
+icon = "warknight_critical_condition_7_0_rep"
+description = "Critically hitting with a burn effect reduces the cooldown of your Burning Focus by 1 second. Activating Burning Focus purges movement imparing effects and heals you for 2% of your max health for each burn effect it triggers, up to 20%."
+column = 3
+
+[[tree.talent]]
+id = "blood_rites"
+level = 43
+is_default = true
+[tree.talent.imperial]
+name = "Blood Rites"
+icon = "warknight_meditation_7_0_imp"
+description = "Bloodrage no longer generates rage. Instead, activating Bloodrage grants Blood Rites, increasing the critical hit chance of all your periodic bleed effects by 50% and generating 1 rage each time you critically hit with an internal bleed effect for 20 seconds."
+column = 3
+[tree.talent.republic]
+name = "Searing Meditation"
+icon = "warknight_meditation_7_0_rep"
+description = "Burning Focus no longer generates Focus. Instead, activating Burning Focus grants Searing Meditation, increases the critical hit chance of all your periodic burn effects by 50% and generating 1 focus each time you critically hit with an elemental burn effect for 20 seconds."
+column = 2
+
+[[tree.talent]]
+id = "extending_roar"
+level = 51
+[tree.talent.imperial]
+name = "Extending Roar"
+icon = "abl_sw_ju_extending_ire"
+description = "Increases the range of Force Scream to 30 meters, but Force Scream deals reduced damage beyond 10 meters. Additionally, Force Push deals 20% more damage and grants Extending Roar, allowing your next Force Scream to deal full damage regardless of the distance from the target."
+column = 1
+[tree.talent.republic]
+name = "Unyielding Justice"
+icon = "abl_jk_gu_unyielding_justice"
+description = "Increases the range of Blade Storm to 30 meters, but Blade Storm deals reduced damage beyond 10 meters. Additionally, Force Push deals 20% more damage and grants Unyielding Justice, allowing your next Blade Storm to deal full damage regardless of the distance from the target."
+column = 1
+
+[[tree.talent]]
+id = "warmonger"
+level = 51
+is_default = true
+[tree.talent.imperial]
+name = "Warmonger"
+icon = "guard_uti_ardent_advocate"
+description = "Getting attacked reduces the active cooldown of Force Charge by 1 second. This effect cannot occur more than once every 1.5 seconds. Force Charge enables your next Vicious Throw or Hew to be used against a target with any percentage of health."
+column = 2
+[tree.talent.republic]
+name = "Battlefield Command"
+icon = "guard_uti_ardent_advocate"
+description = "Getting attacked reduces the active cooldown of Force Leap by 1 second. This effect cannot occur more than once every 1.5 seconds. Force Leap enables your next Dispatch or Whirling Blade to be used against a target with any percentage of health."
+column = 3
+
+[[tree.talent]]
+id = "unyielding"
+level = 51
+[tree.talent.imperial]
+name = "Unyielding"
+icon = "chargedgauntlets"
+description = "You generate 4 rage when stunned, immobilized, put to sleep, or knocked around."
+column = 3
+[tree.talent.republic]
+name = "Defiance"
+icon = "force_crush"
+description = "You generate 4 focus when stunned, immobilized, put to sleep, or knocked around."
+column = 2
+
+[[tree.talent]]
+id = "war_master"
+level = 64
+is_default = true
+[tree.talent.imperial]
+name = "War Master"
+icon = "rampage"
+description = "Force Charge grants Unstoppable, granting immunity to interrupts, stuns, knockdowns, incapacitating and movement-impairing effects, and effects that push or pull you around for 4 seconds. Additionally, during this time, damage reduction is increased by 20%. for 4 seconds."
+column = 1
+[tree.talent.republic]
+name = "War Master"
+icon = "promulgator"
+description = "Force Leap grants Unremitting granting immunity to interrupts, stuns, knockdowns, incapacitating and movement-impairing effects, and effects that push or pull you around for 4 seconds. Additionally, during this time, damage reduction is increased by 20%. for 4 seconds."
+column = 2
+
+[[tree.talent]]
+id = "hardened_defense"
+level = 64
+[tree.talent.imperial]
+name = "Hardened Defense"
+icon = "spiritarmor"
+description = "For Vengeance and Rage, all area effect damage is reduced by 60% for 15 seconds after Threatening Scream is activated. For Immortal, all damage is reduced by 30% while stunned."
+column = 2
+[tree.talent.republic]
+name = "Stalwart Defense"
+icon = "spiritarmor"
+description = "For Vigilance and Focus, all area effect damage is reduced by 60% for 15 seconds after Challenging Call is activated. For Defense, all damage is reduced by 30% while stunned."
+column = 1
+
+[[tree.talent]]
+id = "payback"
+level = 64
+[tree.talent.imperial]
+name = "Payback"
+icon = "drainingpresence"
+description = "Reduces the cooldown of Unleash by 30 seconds and causes Unleash to heal you for 10% of your maximum health when used."
+column = 3
+[tree.talent.republic]
+name = "Second Wind"
+icon = "unwaveringresolve"
+description = "Reduces the cooldown of Resolute by 30 seconds and causes Resolute to heal you for 10% of your maximum health when used."
+column = 3
+
+[[tree.talent]]
+id = "saber_reflect"
+level = 68
+[tree.talent.imperial]
+name = "Saber Reflect"
+icon = "saberreflectguardian"
+description = "Reflects all direct single target ranged, Force, and tech attacks back to the attacker for 5 seconds. The damage done by each reflect is capped."
+column = 1
+[tree.talent.republic]
+name = "Saber Reflect"
+icon = "saberreflectjuggernaut"
+description = "Reflects all direct single target ranged, Force, and tech attacks back to the attacker for 5 seconds. The damage done by each reflect is capped."
+column = 2
+
+[[tree.talent]]
+id = "intimidating_roar"
+level = 68
+[tree.talent.imperial]
+name = "Intimidating Roar"
+icon = "afraid"
+description = "Paralyzes up to 8 nearby enemies in fear, preventing all action for up to 6 seconds. Damage ends the effect prematurely."
+column = 2
+[tree.talent.republic]
+name = "Awe"
+icon = "blinded"
+description = "Confounds up to 8 nearby enemies, preventing all action for up to 6 seconds. Damage ends the effect prematurely."
+column = 1
+
+[[tree.talent]]
+id = "mad_dash"
+level = 68
+is_default = true
+[tree.talent.imperial]
+name = "Mad Dash"
+icon = "jugg_mara_mad_dash"
+description = "Madly dash forward 20 meters, dealing weapon damage to enemies in your path and increasing your defense chance by 100% while dashing. Can be used while immobilized and purges movement-impairing effects when activated."
+column = 3
+[tree.talent.republic]
+name = "Blade Blitz"
+icon = "guard_sent_blade_blitz"
+description = "Quickly rush forward 20 meters, dealing weapon damage to enemies in your path and increasing your defense chance by 100% while blitzing. Can be used while immobilized and purges movement-impairing effects when activated."
+column = 3
+
+[[tree.talent]]
+id = "pooled_hatred"
+level = 73
+[tree.talent.imperial]
+name = "Pooled Hatred"
+icon = "damageincreased"
+description = "Whenever your movement is impaired, you gain a 10% damage bonus to your next ability that consumes rage. This effect can stack up to 5 times and lasts 15 seconds."
+column = 1
+[tree.talent.republic]
+name = "Gather Strength"
+icon = "auraoflight"
+description = "Whenever your movement is impaired, you gain a 10% damage bonus to your next ability that consumes focus. This effect can stack up to 5 times and lasts 15 seconds."
+column = 2
+
+[[tree.talent]]
+id = "crushing_fist"
+level = 73
+is_default = true
+[tree.talent.imperial]
+name = "Crushing Fist"
+icon = "smash"
+description = "Smash and Vengeful Slam sunder the targets they damage for 45 seconds. Sundered targets have their armor rating decreased by 20%."
+column = 2
+[tree.talent.republic]
+name = "Purifying Sweep"
+icon = "legsweep"
+description = "Force Sweep and Vigilant Thrust sunder the targets they damage for 45 seconds. Sundered targets have their armor rating decreased by 20%."
+column = 1
+
+[[tree.talent]]
+id = "through_passion"
+level = 73
+[tree.talent.imperial]
+name = "Through Passion"
+icon = "identifyweakness"
+description = "Reduces the cooldown of Enraged Defense by 30 seconds."
+column = 3
+[tree.talent.republic]
+name = "Through Peace"
+icon = "mindtrick"
+description = "Reduces the cooldown of Focused Defense by 30 seconds."
+column = 3
+
+[[tree]]
+discipline = "Rage"
+default_gear = ["cauterized_coronary", "champions_precision", "fearless_victor"]
+
+[[tree.talent]]
+id = "dark_synergy"
+level = 23
+is_default = true
+[tree.talent.imperial]
+name = "Dark Synergy"
+icon = "upgrade_critChance"
+description = "Dealing damage with Raging Burst or Smash increases your critical hit chance and critical hit damage by 15% for 6 seconds. This effect cannot occur more than once every 8 seconds."
+column = 1
+[tree.talent.republic]
+name = "Zenith"
+icon = "upgrade_critChance"
+description = "Dealing damage with Focused Burst or Force Sweep increases your critical hit chance and critical hit damage by 15% for 6 seconds. This effect cannot occur more than once every 8 seconds."
+column = 3
+
+[[tree.talent]]
+id = "subjugate"
+level = 23
+[tree.talent.imperial]
+name = "Subjugate"
+icon = "upgrade_addAOE"
+description = "Raging Burst unleashes a burst of energy around the primary target dealing kinetic damage to nearby enemies."
+column = 2
+[tree.talent.republic]
+name = "Unstable Focus"
+icon = "upgrade_addAOE"
+description = "Focused Burst unleashes a burst of energy around the primary target dealing kinetic damage to nearby enemies."
+column = 1
+
+[[tree.talent]]
+id = "unrelenting_rage"
+level = 23
+[tree.talent.imperial]
+name = "Unrelenting Rage"
+icon = "upgrade_damageDirect_force"
+description = "Raging Burst deals 15% more damage and applies Trauma to targets. Trauma reduces the healing received by 20% for 10 seconds."
+column = 3
+[tree.talent.republic]
+name = "Focusing Strike"
+icon = "upgrade_damageDirect_force"
+description = "Focused Burst deals 15% more damage and applies Trauma to targets. Trauma reduces the healing received by 20% for 10 seconds."
+column = 2
+
+[[tree.talent]]
+id = "overwhelming_slashes"
+level = 27
+is_default = true
+[tree.talent.imperial]
+name = "Overwhelming Slashes"
+icon = "sw_jk_blade_barrage"
+description = "Ravage immobilizes the target for 3 seconds and generates 1 rage."
+column = 1
+[tree.talent.republic]
+name = "Debilitating Slashes"
+icon = "immobilized"
+description = "Blade Barrage immobilizes the target for 3 seconds and generates 1 focus."
+column = 1
+
+[[tree.talent]]
+id = "projected_scream"
+level = 27
+[tree.talent.imperial]
+name = "Projected Scream"
+icon = "whirling_blow"
+description = "Force Scream does damage to additional enemies around your target and slows them by 50% for 6 seconds."
+column = 2
+[tree.talent.republic]
+name = "Blade Burst"
+icon = "whirling_blow"
+description = "Blade Storm does damage to additional enemies around your target and slows them by 50% for 6 seconds."
+column = 2
+
+[[tree.talent]]
+id = "path_carver"
+level = 27
+[tree.talent.imperial]
+name = "Path Carver"
+icon = "abl_sw_ju_path_carver"
+description = "Sweeping Slash deals 15% more damage."
+column = 3
+[tree.talent.republic]
+name = "Trailblazer"
+icon = "abl_jk_gu_trailblazer"
+description = "Cyclone Slash deals 15% more damage."
+column = 3
+
+[[tree.talent]]
+id = "rage_engine"
+level = 39
+is_default = true
+[tree.talent.imperial]
+name = "Rage Engine"
+icon = "upgrade_cooldown"
+description = "Activating Obliterate reduces the cooldown of Enrage by 3 seconds."
+column = 1
+[tree.talent.republic]
+name = "Zealous Discovery"
+icon = "upgrade_cooldown"
+description = "Activating Zealous Leap reduces the cooldown of Combat Focus by 3 seconds."
+column = 3
+
+[[tree.talent]]
+id = "seething_defense"
+level = 39
+[tree.talent.imperial]
+name = "Seething Defense"
+icon = "upgrade_buff"
+description = "Activating Obliterate puts a mini ward on yourself, which absorbs damage. Lasts up to 10 seconds."
+column = 2
+[tree.talent.republic]
+name = "Zealous Defense"
+icon = "upgrade_buff"
+description = "Activating Zealous Leap puts a mini ward on yourself, which absorbs damage. Lasts up to 10 seconds."
+column = 2
+
+[[tree.talent]]
+id = "obliteration"
+level = 39
+[tree.talent.imperial]
+name = "Obliteration"
+icon = "upgrade_increaseTargets"
+description = "Killing an enemy within 3 seconds of dealing damage with Obliterate resets the cooldown of Obliterate, Smash, and Raging Burst and increases their damage by 25% for 6 seconds. This effect can only occur once every 6 seconds."
+column = 3
+[tree.talent.republic]
+name = "Zealous Annihilation"
+icon = "upgrade_increaseTargets"
+description = "Killing an enemy within 3 seconds of dealing damage with Zealous Leap resets the cooldown of Zealous Leap, Force Sweep, and Focused Burst and increases their damage by 25% for 6 seconds. This effect can only occur once every 6 seconds."
+column = 1
+
+[[tree.talent]]
+id = "furious_power"
+level = 43
+[tree.talent.imperial]
+name = "Furious Power"
+icon = "Raging_Face_6_0"
+description = "Consumes all ability charges of Furious Power and applies that many Furious Power stacks to you for 15 seconds. Each stack increases your next direct single target melee attack by 25% and is consumed whenever you deal damage with these attacks. Recharges 1 ability charge every 15 seconds to a maximum of 4 charges."
+column = 1
+[tree.talent.republic]
+name = "Force Clarity"
+icon = "Determined_Face_6_0"
+description = "Consumes all ability charges of Force Clarity and applies that many Force Clarity stacks to you for 15 seconds. Each stack increases your next direct single target melee attack by 25% and is consumed whenever you deal damage with these attacks. Recharges 1 ability charge every 15 seconds to a maximum of 4 charges."
+column = 1
+
+[[tree.talent]]
+id = "domination"
+level = 43
+is_default = true
+[tree.talent.imperial]
+name = "Domination"
+icon = "warknight_critical_condition_7_0_imp"
+description = "Critically hitting with a Force-based kinetic or energy attack reduces the cooldown of your Enrage by 1 second. Enrage purges movement imparing effects and triggers Dominate, which now stacks up to 2 times."
+column = 2
+[tree.talent.republic]
+name = "Critical Conditions"
+icon = "warknight_critical_condition_7_0_rep"
+description = "Critically hitting with a Force-based kinetic or energy attack reduces the cooldown of your Combat Focus by 1 second. Combat Focus purges movement imparing effects and triggers Felling Blow, which now stacks up to 2 times."
+column = 3
+
+[[tree.talent]]
+id = "indignant_rumination"
+level = 43
+[tree.talent.imperial]
+name = "Indignant Rumination"
+icon = "warknight_meditation_7_0_imp"
+description = "Each time you deal damage with a Force-based kinetic or energy attack, you generate 1 rage. Rage spending attacks have no cooldown during Enrage."
+column = 3
+[tree.talent.republic]
+name = "Focused Meditation"
+icon = "warknight_meditation_7_0_rep"
+description = "Each time you deal damage with a Force-based kinetic or energy attack, you generate 1 focus. Focus spending attacks have no cooldown during Combat Focus."
+column = 2
+
+[[tree.talent]]
+id = "extending_roar"
+level = 51
+[tree.talent.imperial]
+name = "Extending Roar"
+icon = "abl_sw_ju_extending_ire"
+description = "Increases the range of Force Scream to 30 meters, but Force Scream deals reduced damage beyond 10 meters. Additionally, Force Push deals 20% more damage and grants Extending Roar, allowing your next Force Scream to deal full damage regardless of the distance from the target."
+column = 1
+[tree.talent.republic]
+name = "Unyielding Justice"
+icon = "abl_jk_gu_unyielding_justice"
+description = "Increases the range of Blade Storm to 30 meters, but Blade Storm deals reduced damage beyond 10 meters. Additionally, Force Push deals 20% more damage and grants Unyielding Justice, allowing your next Blade Storm to deal full damage regardless of the distance from the target."
+column = 1
+
+[[tree.talent]]
+id = "warmonger"
+level = 51
+is_default = true
+[tree.talent.imperial]
+name = "Warmonger"
+icon = "guard_uti_ardent_advocate"
+description = "Getting attacked reduces the active cooldown of Force Charge by 1 second. This effect cannot occur more than once every 1.5 seconds. Force Charge enables your next Vicious Throw or Hew to be used against a target with any percentage of health."
+column = 2
+[tree.talent.republic]
+name = "Battlefield Command"
+icon = "guard_uti_ardent_advocate"
+description = "Getting attacked reduces the active cooldown of Force Leap by 1 second. This effect cannot occur more than once every 1.5 seconds. Force Leap enables your next Dispatch or Whirling Blade to be used against a target with any percentage of health."
+column = 3
+
+[[tree.talent]]
+id = "unyielding"
+level = 51
+[tree.talent.imperial]
+name = "Unyielding"
+icon = "chargedgauntlets"
+description = "You generate 4 rage when stunned, immobilized, put to sleep, or knocked around."
+column = 3
+[tree.talent.republic]
+name = "Defiance"
+icon = "force_crush"
+description = "You generate 4 focus when stunned, immobilized, put to sleep, or knocked around."
+column = 2
+
+[[tree.talent]]
+id = "war_master"
+level = 64
+is_default = true
+[tree.talent.imperial]
+name = "War Master"
+icon = "rampage"
+description = "Force Charge grants Unstoppable, granting immunity to interrupts, stuns, knockdowns, incapacitating and movement-impairing effects, and effects that push or pull you around for 4 seconds. Additionally, during this time, damage reduction is increased by 20%. for 4 seconds."
+column = 1
+[tree.talent.republic]
+name = "War Master"
+icon = "promulgator"
+description = "Force Leap grants Unremitting granting immunity to interrupts, stuns, knockdowns, incapacitating and movement-impairing effects, and effects that push or pull you around for 4 seconds. Additionally, during this time, damage reduction is increased by 20%. for 4 seconds."
+column = 2
+
+[[tree.talent]]
+id = "hardened_defense"
+level = 64
+[tree.talent.imperial]
+name = "Hardened Defense"
+icon = "spiritarmor"
+description = "For Vengeance and Rage, all area effect damage is reduced by 60% for 15 seconds after Threatening Scream is activated. For Immortal, all damage is reduced by 30% while stunned."
+column = 2
+[tree.talent.republic]
+name = "Stalwart Defense"
+icon = "spiritarmor"
+description = "For Vigilance and Focus, all area effect damage is reduced by 60% for 15 seconds after Challenging Call is activated. For Defense, all damage is reduced by 30% while stunned."
+column = 1
+
+[[tree.talent]]
+id = "payback"
+level = 64
+[tree.talent.imperial]
+name = "Payback"
+icon = "drainingpresence"
+description = "Reduces the cooldown of Unleash by 30 seconds and causes Unleash to heal you for 10% of your maximum health when used."
+column = 3
+[tree.talent.republic]
+name = "Second Wind"
+icon = "unwaveringresolve"
+description = "Reduces the cooldown of Resolute by 30 seconds and causes Resolute to heal you for 10% of your maximum health when used."
+column = 3
+
+[[tree.talent]]
+id = "saber_reflect"
+level = 68
+[tree.talent.imperial]
+name = "Saber Reflect"
+icon = "saberreflectguardian"
+description = "Reflects all direct single target ranged, Force, and tech attacks back to the attacker for 5 seconds. The damage done by each reflect is capped."
+column = 1
+[tree.talent.republic]
+name = "Saber Reflect"
+icon = "saberreflectjuggernaut"
+description = "Reflects all direct single target ranged, Force, and tech attacks back to the attacker for 5 seconds. The damage done by each reflect is capped."
+column = 2
+
+[[tree.talent]]
+id = "intimidating_roar"
+level = 68
+[tree.talent.imperial]
+name = "Intimidating Roar"
+icon = "afraid"
+description = "Paralyzes up to 8 nearby enemies in fear, preventing all action for up to 6 seconds. Damage ends the effect prematurely."
+column = 2
+[tree.talent.republic]
+name = "Awe"
+icon = "blinded"
+description = "Confounds up to 8 nearby enemies, preventing all action for up to 6 seconds. Damage ends the effect prematurely."
+column = 1
+
+[[tree.talent]]
+id = "mad_dash"
+level = 68
+is_default = true
+[tree.talent.imperial]
+name = "Mad Dash"
+icon = "jugg_mara_mad_dash"
+description = "Madly dash forward 20 meters, dealing weapon damage to enemies in your path and increasing your defense chance by 100% while dashing. Can be used while immobilized and purges movement-impairing effects when activated."
+column = 3
+[tree.talent.republic]
+name = "Blade Blitz"
+icon = "guard_sent_blade_blitz"
+description = "Quickly rush forward 20 meters, dealing weapon damage to enemies in your path and increasing your defense chance by 100% while blitzing. Can be used while immobilized and purges movement-impairing effects when activated."
+column = 3
+
+[[tree.talent]]
+id = "pooled_hatred"
+level = 73
+is_default = true
+[tree.talent.imperial]
+name = "Pooled Hatred"
+icon = "damageincreased"
+description = "Whenever your movement is impaired, you gain a 10% damage bonus to your next ability that consumes rage. This effect can stack up to 5 times and lasts 15 seconds."
+column = 1
+[tree.talent.republic]
+name = "Gather Strength"
+icon = "auraoflight"
+description = "Whenever your movement is impaired, you gain a 10% damage bonus to your next ability that consumes focus. This effect can stack up to 5 times and lasts 15 seconds."
+column = 2
+
+[[tree.talent]]
+id = "crushing_fist"
+level = 73
+[tree.talent.imperial]
+name = "Crushing Fist"
+icon = "smash"
+description = "Smash and Vengeful Slam sunder the targets they damage for 45 seconds. Sundered targets have their armor rating decreased by 20%."
+column = 2
+[tree.talent.republic]
+name = "Purifying Sweep"
+icon = "legsweep"
+description = "Force Sweep and Vigilant Thrust sunder the targets they damage for 45 seconds. Sundered targets have their armor rating decreased by 20%."
+column = 1
+
+[[tree.talent]]
+id = "through_passion"
+level = 73
+[tree.talent.imperial]
+name = "Through Passion"
+icon = "identifyweakness"
+description = "Reduces the cooldown of Enraged Defense by 30 seconds."
+column = 3
+[tree.talent.republic]
+name = "Through Peace"
+icon = "mindtrick"
+description = "Reduces the cooldown of Focused Defense by 30 seconds."
+column = 3
+
+[[tree]]
+discipline = "Immortal"
+default_gear = ["second_wind", "grit_teeth", "retaliator"]
+
+[[tree.talent]]
+id = "through_strength"
+level = 23
+[tree.talent.imperial]
+name = "Through Strength"
+icon = "upgrade_buff"
+description = "Aegis Assault increases your damage reduction by an additional 2% when it deals damage."
+column = 1
+[tree.talent.republic]
+name = "Defensive Assault"
+icon = "upgrade_buff"
+description = "Warding Strike increases your damage reduction by an additional 2% when it deals damage."
+column = 2
+
+[[tree.talent]]
+id = "taunting_strike"
+level = 23
+is_default = true
+[tree.talent.imperial]
+name = "Taunting Strike"
+icon = "upgrade_increaseThreat"
+description = "Increases the damage, critical hit chance, and threat of Aegis Assault by 20%."
+column = 2
+[tree.talent.republic]
+name = "Antagonizing Assault"
+icon = "upgrade_increaseThreat"
+description = "Increases the damage, critical hit chance, and threat of Warding Strike by 20%."
+column = 1
+
+[[tree.talent]]
+id = "aegis_shield"
+level = 23
+[tree.talent.imperial]
+name = "Aegis Shield"
+icon = "upgrade_cooldown"
+description = "Dealing damage with Aegis Assault grants a barrier of protection to up to 8 allies within 10 meters for 6 seconds."
+column = 3
+[tree.talent.republic]
+name = "Warding Shield"
+icon = "upgrade_damageDirect_weapon"
+description = "Dealing damage with Warding Strike grants a barrier of protection to up to 8 allies within 10 meters for 6 seconds."
+column = 3
+
+[[tree.talent]]
+id = "overwhelming_slashes"
+level = 27
+[tree.talent.imperial]
+name = "Overwhelming Slashes"
+icon = "sw_jk_blade_barrage"
+description = "Ravage immobilizes the target for 3 seconds and generates 1 rage."
+column = 1
+[tree.talent.republic]
+name = "Debilitating Slashes"
+icon = "immobilized"
+description = "Blade Barrage immobilizes the target for 3 seconds and generates 1 focus."
+column = 1
+
+[[tree.talent]]
+id = "projected_scream"
+level = 27
+is_default = true
+[tree.talent.imperial]
+name = "Projected Scream"
+icon = "whirling_blow"
+description = "Force Scream does damage to additional enemies around your target and slows them by 50% for 6 seconds."
+column = 2
+[tree.talent.republic]
+name = "Blade Burst"
+icon = "whirling_blow"
+description = "Blade Storm does damage to additional enemies around your target and slows them by 50% for 6 seconds."
+column = 2
+
+[[tree.talent]]
+id = "path_carver"
+level = 27
+[tree.talent.imperial]
+name = "Path Carver"
+icon = "abl_sw_ju_path_carver"
+description = "Sweeping Slash deals 15% more damage."
+column = 3
+[tree.talent.republic]
+name = "Trailblazer"
+icon = "abl_jk_gu_trailblazer"
+description = "Cyclone Slash deals 15% more damage."
+column = 3
+
+[[tree.talent]]
+id = "critical_blow"
+level = 39
+is_default = true
+[tree.talent.imperial]
+name = "Critical Blow"
+icon = "upgrade_critChance"
+description = "Crushing Blow critical chance and threat generated is increased by 20% and its cooldown is reduced by one second each time it critically hits."
+column = 1
+[tree.talent.republic]
+name = "Critical Slash"
+icon = "upgrade_critChance"
+description = "Guardian Slash critical chance and threat generated is increased by 20% and its cooldown is reduced by one second each time it critically hits."
+column = 3
+
+[[tree.talent]]
+id = "crushing_mark"
+level = 39
+[tree.talent.imperial]
+name = "Crushing Mark"
+icon = "upgrade_addAOE"
+description = "Crushing Blow deals 40% more damage to taunted targets."
+column = 2
+[tree.talent.republic]
+name = "Crushing Mark"
+icon = "upgrade_addAOE"
+description = "Guardian Slash deals 40% more damage to taunted targets."
+column = 1
+
+[[tree.talent]]
+id = "crushing_grip"
+level = 39
+[tree.talent.imperial]
+name = "Crushing Grip"
+icon = "upgrade_cooldown"
+description = "Dealing damage with Crushing Blow reduces the cooldown of Force Choke by 2 seconds for every enemy hit. In addition, Crushing Blow generates one additional rage."
+column = 3
+[tree.talent.republic]
+name = "Stasis Mastery"
+icon = "upgrade_cooldown"
+description = "Dealing damage with Guardian Slash reduces the cooldown of Force Stasis by 2 seconds for every enemy hit. In addition, Guardian Slash generates 1 Focus."
+column = 2
+
+[[tree.talent]]
+id = "war_machine"
+level = 43
+is_default = true
+[tree.talent.imperial]
+name = "War Machine"
+icon = "warknight_crit_defense_7_0_imp"
+description = "Critically hitting with a direct attack reduces the cooldown of your Threatening Rage by 1 second. Threatening Rage purges movement imparing effects and increases your melee and ranged defense chance by 10% for 10 seconds."
+column = 1
+[tree.talent.republic]
+name = "Critical Defense"
+icon = "warknight_crit_defense_7_0_rep"
+description = "Critically hitting with a direct attack reduces the cooldown of your Threatening Focus by 1 second. Threatening Focus purges movement imparing effects and increases your melee and ranged defense chance by 10% for 10 seconds."
+column = 3
+
+[[tree.talent]]
+id = "marked_for_death"
+level = 43
+[tree.talent.imperial]
+name = "Marked For Death"
+icon = "warknight_marked_focus_7_0_imp"
+description = "Dealing direct damage to taunted targets generates 1 rage. This effect can occur once every second."
+column = 2
+[tree.talent.republic]
+name = "Marked Focus"
+icon = "warknight_marked_focus_7_0_rep"
+description = "Dealing direct damage to taunted targets generates 1 focus and heals you for 1% of your maximum health. This effect can occur once every second."
+column = 1
+
+[[tree.talent]]
+id = "reckoning"
+level = 43
+[tree.talent.imperial]
+name = "Reckoning"
+icon = "abl_sw_ju_reckoning"
+description = "Intercede grants Reckoning, increasing the damage dealt by your next melee ability by 20%. This effect lasts for 10 seconds. Additionally, reduces the cooldown of Intercede by 5 seconds and reduces the threat and damage taken by an additional 10% each for the friendly target of Intercede."
+column = 3
+[tree.talent.republic]
+name = "Thwart"
+icon = "abl_jk_gu_thwart"
+description = "Guardian Leap grants Thwart, increasing the damage dealt by your next melee ability by 20%. This effect lasts for 10 seconds. Additionally, reduces the cooldown of Guardian Leap by 5 seconds and reduces the threat and damage taken by an additional 10% each for the friendly target of Guardian Leap."
+column = 2
+
+[[tree.talent]]
+id = "extending_roar"
+level = 51
+[tree.talent.imperial]
+name = "Extending Roar"
+icon = "abl_sw_ju_extending_ire"
+description = "Increases the range of Force Scream to 30 meters, but Force Scream deals reduced damage beyond 10 meters. Additionally, Force Push deals 20% more damage and grants Extending Roar, allowing your next Force Scream to deal full damage regardless of the distance from the target."
+column = 1
+[tree.talent.republic]
+name = "Unyielding Justice"
+icon = "abl_jk_gu_unyielding_justice"
+description = "Increases the range of Blade Storm to 30 meters, but Blade Storm deals reduced damage beyond 10 meters. Additionally, Force Push deals 20% more damage and grants Unyielding Justice, allowing your next Blade Storm to deal full damage regardless of the distance from the target."
+column = 1
+
+[[tree.talent]]
+id = "warmonger"
+level = 51
+[tree.talent.imperial]
+name = "Warmonger"
+icon = "guard_uti_ardent_advocate"
+description = "Getting attacked reduces the active cooldown of Force Charge by 1 second. This effect cannot occur more than once every 1.5 seconds. Force Charge enables your next Vicious Throw or Hew to be used against a target with any percentage of health."
+column = 2
+[tree.talent.republic]
+name = "Battlefield Command"
+icon = "guard_uti_ardent_advocate"
+description = "Getting attacked reduces the active cooldown of Force Leap by 1 second. This effect cannot occur more than once every 1.5 seconds. Force Leap enables your next Dispatch or Whirling Blade to be used against a target with any percentage of health."
+column = 3
+
+[[tree.talent]]
+id = "unyielding"
+level = 51
+is_default = true
+[tree.talent.imperial]
+name = "Unyielding"
+icon = "chargedgauntlets"
+description = "You generate 4 rage when stunned, immobilized, put to sleep, or knocked around."
+column = 3
+[tree.talent.republic]
+name = "Defiance"
+icon = "force_crush"
+description = "You generate 4 focus when stunned, immobilized, put to sleep, or knocked around."
+column = 2
+
+[[tree.talent]]
+id = "hardened_defense"
+level = 64
+is_default = true
+[tree.talent.imperial]
+name = "Hardened Defense"
+icon = "spiritarmor"
+description = "For Vengeance and Rage, all area effect damage is reduced by 60% for 15 seconds after Threatening Scream is activated. For Immortal, all damage is reduced by 30% while stunned."
+column = 1
+[tree.talent.republic]
+name = "Stalwart Defense"
+icon = "spiritarmor"
+description = "For Vigilance and Focus, all area effect damage is reduced by 60% for 15 seconds after Challenging Call is activated. For Defense, all damage is reduced by 30% while stunned."
+column = 2
+
+[[tree.talent]]
+id = "field_commander"
+level = 64
+[tree.talent.imperial]
+name = "Field Commander"
+icon = "rampage"
+description = "Force Charge finishes the cooldown of Disruption and grants Unstoppable, granting immunity to interrupts, stuns, knockdowns, incapacitating and movement-impairing effects, and effects that push or pull you around for 4 seconds."
+column = 2
+[tree.talent.republic]
+name = "Front Line Veteran"
+icon = "promulgator"
+description = "Force Leap finishes the cooldown of Force Kick and grants Unremitting granting immunity to interrupts, stuns, knockdowns, incapacitating and movement-impairing effects, and effects that push or pull you around for 4 seconds."
+column = 1
+
+[[tree.talent]]
+id = "payback"
+level = 64
+[tree.talent.imperial]
+name = "Payback"
+icon = "drainingpresence"
+description = "Reduces the cooldown of Unleash by 30 seconds and causes Unleash to heal you for 10% of your maximum health when used."
+column = 3
+[tree.talent.republic]
+name = "Second Wind"
+icon = "unwaveringresolve"
+description = "Reduces the cooldown of Resolute by 30 seconds and causes Resolute to heal you for 10% of your maximum health when used."
+column = 3
+
+[[tree.talent]]
+id = "saber_reflect"
+level = 68
+is_default = true
+[tree.talent.imperial]
+name = "Saber Reflect"
+icon = "saberreflectguardian"
+description = "Reflects all direct single target ranged, Force, and tech attacks back to the attacker for 5 seconds. The damage done by each reflect is capped."
+column = 1
+[tree.talent.republic]
+name = "Saber Reflect"
+icon = "saberreflectjuggernaut"
+description = "Reflects all direct single target ranged, Force, and tech attacks back to the attacker for 5 seconds. The damage done by each reflect is capped."
+column = 2
+
+[[tree.talent]]
+id = "intimidating_roar"
+level = 68
+[tree.talent.imperial]
+name = "Intimidating Roar"
+icon = "afraid"
+description = "Paralyzes up to 8 nearby enemies in fear, preventing all action for up to 6 seconds. Damage ends the effect prematurely."
+column = 2
+[tree.talent.republic]
+name = "Awe"
+icon = "blinded"
+description = "Confounds up to 8 nearby enemies, preventing all action for up to 6 seconds. Damage ends the effect prematurely."
+column = 1
+
+[[tree.talent]]
+id = "mad_dash"
+level = 68
+[tree.talent.imperial]
+name = "Mad Dash"
+icon = "jugg_mara_mad_dash"
+description = "Madly dash forward 20 meters, dealing weapon damage to enemies in your path and increasing your defense chance by 100% while dashing. Can be used while immobilized and purges movement-impairing effects when activated."
+column = 3
+[tree.talent.republic]
+name = "Blade Blitz"
+icon = "guard_sent_blade_blitz"
+description = "Quickly rush forward 20 meters, dealing weapon damage to enemies in your path and increasing your defense chance by 100% while blitzing. Can be used while immobilized and purges movement-impairing effects when activated."
+column = 3
+
+[[tree.talent]]
+id = "pooled_hatred"
+level = 73
+[tree.talent.imperial]
+name = "Pooled Hatred"
+icon = "damageincreased"
+description = "Whenever your movement is impaired, you gain a 10% damage bonus to your next ability that consumes rage. This effect can stack up to 5 times and lasts 15 seconds."
+column = 1
+[tree.talent.republic]
+name = "Gather Strength"
+icon = "auraoflight"
+description = "Whenever your movement is impaired, you gain a 10% damage bonus to your next ability that consumes focus. This effect can stack up to 5 times and lasts 15 seconds."
+column = 2
+
+[[tree.talent]]
+id = "crushing_fist"
+level = 73
+[tree.talent.imperial]
+name = "Crushing Fist"
+icon = "smash"
+description = "Smash and Vengeful Slam sunder the targets they damage for 45 seconds. Sundered targets have their armor rating decreased by 20%."
+column = 2
+[tree.talent.republic]
+name = "Purifying Sweep"
+icon = "legsweep"
+description = "Force Sweep and Vigilant Thrust sunder the targets they damage for 45 seconds. Sundered targets have their armor rating decreased by 20%."
+column = 1
+
+[[tree.talent]]
+id = "through_passion"
+level = 73
+is_default = true
+[tree.talent.imperial]
+name = "Through Passion"
+icon = "identifyweakness"
+description = "Reduces the cooldown of Enraged Defense by 30 seconds."
+column = 3
+[tree.talent.republic]
+name = "Through Peace"
+icon = "mindtrick"
+description = "Reduces the cooldown of Focused Defense by 30 seconds."
+column = 3

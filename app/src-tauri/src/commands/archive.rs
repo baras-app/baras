@@ -38,6 +38,6 @@ pub fn get_archive_directory() -> String {
 /// Always false off Windows
 #[tauri::command]
 pub fn is_onedrive_path(path: String) -> bool {
-    let roots = baras_core::context::onedrive_roots();
-    baras_core::context::is_under_onedrive(std::path::Path::new(&path), &roots)
+    let roots = baras_core::log_folder::onedrive_roots();
+    baras_core::log_folder::is_under_onedrive(std::path::Path::new(&path), &roots)
 }

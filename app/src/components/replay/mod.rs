@@ -78,7 +78,7 @@ struct ReplayState {
     /// Replayed once the box or the drawer is first shown
     timers: Signal<Option<ReplayTimers>>,
     /// None while the fight is still being fought
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     /// Played on a loop; None plays the whole fight
     range: Signal<Option<(f32, f32)>>,
     on_recap: EventHandler<(String, f32)>,
@@ -201,7 +201,7 @@ impl PartialEq for LoadedProp {
 
 #[component]
 pub fn ReplayView(
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     is_pvp: bool,
     phases: Vec<PhaseSegment>,
     maps: Vec<MapDefinition>,
@@ -209,18 +209,18 @@ pub fn ReplayView(
     range: Option<(f32, f32)>,
     on_recap: EventHandler<(String, f32)>,
 ) -> Element {
-    let mut fight = use_resource(use_reactive!(|encounter_idx| async move {
+    let mut fight = use_resource(use_reactive!(|fight_id| async move {
         // Stepping through encounters remounts this view each time: only the
         // one that is stayed on asks for its fight
         gloo_timers::future::TimeoutFuture::new(LOAD_DEBOUNCE_MS).await;
-        api::query_replay(encounter_idx)
+        api::query_replay(fight_id)
             .await
             .map(|data| LoadedProp(Rc::new(Loaded::new(data))))
     }));
     let loaded = fight.read();
     match loaded.as_ref() {
         Some(Some(loaded)) => rsx! {
-            ReplayStage { loaded: loaded.clone(), encounter_idx, is_pvp, phases, maps, jump, range, on_recap }
+            ReplayStage { loaded: loaded.clone(), fight_id, is_pvp, phases, maps, jump, range, on_recap }
         },
         Some(None) => rsx! { LoadFailed { on_retry: move |_| fight.restart() } },
         None => loading(),
@@ -230,7 +230,7 @@ pub fn ReplayView(
 #[component]
 fn ReplayStage(
     loaded: LoadedProp,
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     is_pvp: bool,
     phases: Vec<PhaseSegment>,
     maps: Vec<MapDefinition>,
@@ -286,7 +286,7 @@ fn ReplayStage(
             show_timers: Signal::new(prefs.timers),
             show_timer_log: Signal::new(false),
             timers: Signal::new(None),
-            encounter_idx,
+            fight_id,
             range: Signal::new(None),
             on_recap,
             phases: Rc::new(phases),

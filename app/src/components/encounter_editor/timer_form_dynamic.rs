@@ -15,7 +15,7 @@ pub(super) fn DynamicTimerCard(mut draft: Signal<BossTimerDefinition>) -> Elemen
     rsx! {
         FormCard {
             icon: "fa-wave-square",
-            title: "Dynamic Timers Beta",
+            title: "Follow Ability",
             action: rsx! {
                 button {
                     class: "btn btn-sm",
@@ -25,7 +25,7 @@ pub(super) fn DynamicTimerCard(mut draft: Signal<BossTimerDefinition>) -> Elemen
             },
             if open() {
                 Field {
-                    label: "Follow Ability",
+                    label: "Ability IDs",
                     help: "The bar ends when the boss model predicts this ability's next cast, and moves when the boss does something that changes it. Needs a boss model for this fight; without one the bar runs its fixed duration.",
                     top: true,
                     IdChipEditor {
@@ -37,9 +37,9 @@ pub(super) fn DynamicTimerCard(mut draft: Signal<BossTimerDefinition>) -> Elemen
                 if dynamic {
                     NumberField {
                         label: "Early Window",
-                        help: "Boxes drawn before the bar's zero where the cast may land early, in boss GCDs. Leave empty for the default.",
+                        help: "Boxes drawn before the bar's zero representing a range where the cast may land early, in 1.5s steps.",
                         value: d.window_gcds.map(|v| v.to_string()).unwrap_or_default(),
-                        unit: "GCD",
+                        unit: "×1.5s",
                         min: "0",
                         max: "4",
                         step: "1",

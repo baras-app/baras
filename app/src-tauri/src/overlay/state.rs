@@ -21,6 +21,7 @@ pub enum OverlayCommand {
     SetFrameStyle(baras_types::FrameStyle),
     /// Pin the render scale (`None` = follow the window size)
     SetScale(f32),
+    SetBarGap(f32),
     /// Screen coordinates
     SetPosition(i32, i32),
     SetSize(u32, u32),
@@ -85,7 +86,7 @@ pub struct OverlayState {
     pub move_mode: bool,
     /// Unsaved settings the settings panel is previewing; overlays spawned
     /// meanwhile use them (cleared by `refresh_settings`)
-    pub preview: Option<baras_core::context::OverlaySettings>,
+    pub preview: Option<baras_types::OverlaySettings>,
     /// Found off screen when last shown
     pub offscreen: Vec<OverlayType>,
     /// Where each overlay was placed when move mode started: one elsewhere on save was dragged

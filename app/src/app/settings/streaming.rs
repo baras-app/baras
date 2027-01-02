@@ -53,7 +53,7 @@ pub(super) fn StreamingSection() -> Element {
                     SettingRow { label: "Address",
                         code { class: "web-overlay-url", "{WEB_OVERLAY_URL}" }
                     }
-                    p { class: "hint app-settings-sub", "Options to add to the address. Join several with &, e.g. ?only=dps,hps&names=hide" }
+                    p { class: "hint app-settings-sub", "Optional parameters to add to the address, joined with &, e.g. ?only=dps,hps&names=hide" }
                     ul { class: "app-settings-ref",
                         for (option, what) in URL_OPTIONS {
                             li { key: "{option}", code { "{option}" } span { "{what}" } }

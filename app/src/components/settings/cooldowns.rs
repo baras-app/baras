@@ -4,6 +4,7 @@ use crate::types::{CooldownTrackerConfig, OverlaySettings};
 
 use super::draft::SettingsDraft;
 use super::frame_style::{FrameRow, StyleRow};
+use super::metrics_global::{MetricOverrideRow, MetricRow};
 use super::page::Page;
 use super::widgets::{Check, OwnRow, SelectRow};
 
@@ -53,6 +54,9 @@ pub fn CooldownsTab(
                         options: vec![("icons", "Icons"), ("bars", "Bars")],
                         on_change: move |v: String| draft.edit(|s| group.config_mut(s).layout_bar = v == "bars"),
                     }
+                }
+                if cfg.layout_bar {
+                    MetricOverrideRow { draft, tab_key: tab, row: MetricRow::Spacing }
                 }
                 Check { label: "Stack from Bottom", checked: cfg.stack_from_bottom, on_change: set(|c, v| c.stack_from_bottom = v) }
             },

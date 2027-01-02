@@ -1,6 +1,6 @@
 use std::{env, fs, path::Path};
 
-include!("../../parse-worker/build_id.rs");
+include!("../../crates/baras-parse-worker/build_id.rs");
 
 fn main() {
     embed_changelogs();

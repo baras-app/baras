@@ -178,7 +178,7 @@ pub fn SettingsPanel(
     let reset_position = rsx! {
         button {
             class: "btn btn-reset",
-            title: "Move this overlay back to its default position (useful if it is off-screen)",
+            title: "Move this overlay back to its default position (useful if it is off screen)",
             onclick: move |_| {
                 let key = reset_key.clone();
                 async move {

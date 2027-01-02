@@ -36,7 +36,7 @@ fn sources_text(cell: &RaidDebuffCell) -> String {
 
 #[component]
 pub fn RaidDebuffsView(
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     time_range: TimeRange,
     duration_secs: f32,
     /// To tell who could have applied a debuff
@@ -44,9 +44,9 @@ pub fn RaidDebuffsView(
     state: WriteSignal<EnemyViewsState>,
 ) -> Element {
     let european = crate::state::use_european();
-    let mut targets = use_resource(use_reactive!(|(encounter_idx, time_range)| async move {
+    let mut targets = use_resource(use_reactive!(|(fight_id, time_range)| async move {
         let tr = (time_range.end > 0.0).then_some(time_range);
-        api::query_raid_debuffs(encounter_idx, tr.as_ref()).await
+        api::query_raid_debuffs(fight_id, tr.as_ref()).await
     }));
     let loaded = targets.read();
     let report = match loaded.as_ref() {

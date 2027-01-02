@@ -65,7 +65,7 @@ Before reusing a class on purpose, read its rules: some carry sizes or margins y
    Tints use the channel tokens: `rgba(var(--fg-rgb), 0.06)`, `rgba(var(--accent-rgb), 0.2)`,
    or `color-mix(in srgb, var(--token) 20%, transparent)`. A color no token covers is a new token
    in `themes/dark.css` (and the light themes when it must differ), not a literal.
-2. **Every UI works in every theme.** Never assume a dark background: no white or black text or
+2. **Every UI must work in every theme.** Never assume a dark background: no white or black text or
    borders by hand. Light-scheme fixes go in `themes/light.css` under `[data-scheme="light"]`.
 3. **Spacing, radius, motion and layers come from `:root` in `styles.css`.** `--space-*`,
    `--radius-*`, `--transition-fast|normal|slow` over `--transition-props` (never `transition: all`),

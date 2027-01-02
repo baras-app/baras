@@ -3,8 +3,13 @@ use dioxus::prelude::*;
 use crate::components::editor_common::FormCard;
 use crate::components::form_fields::{CheckField, Field, NumberField, SubSection};
 
-use super::encounter_editor::selectors::{AbilitySelectorEditor, EffectSelectorEditor};
-use crate::types::{AbilitySelector, ChargeDirection, EffectModifier, EffectSelector, MitigationType, Trigger};
+use super::effect_conditions::NeedsFields;
+use super::effect_kit::KitBuild;
+use super::encounter_editor::selectors::{AbilitySelectorEditor, EffectSelectorEditor, EntityFilterDropdown};
+use crate::types::{
+    AbilitySelector, EffectModifier, EffectSelector, EntityFilter, MitigationType, StackDirection, Trigger,
+};
+use baras_types::{AttackType, DamageKind};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Modifier Trigger Type (UI discriminant)
@@ -12,35 +17,44 @@ use crate::types::{AbilitySelector, ChargeDirection, EffectModifier, EffectSelec
 
 #[derive(Clone, Copy, PartialEq, Default)]
 enum ModifierTriggerType {
+    /// Changes the duration from the start
+    Always,
     #[default]
     AbilityCast,
+    CastCanceled,
     DamageTaken,
     DamageDealt,
     HealingTaken,
     HealingDealt,
     EffectApplied,
     EffectRemoved,
-    ChargesChanged,
-    SelfChargesChanged,
+    StacksChanged,
+    SelfStacksChanged,
     ResourceSpent,
     KillingBlow,
+    TargetDied,
+    CombatEnd,
     AnyOf,
 }
 
 impl ModifierTriggerType {
     fn label(self) -> &'static str {
         match self {
+            Self::Always => "Always",
             Self::AbilityCast => "Ability Cast",
+            Self::CastCanceled => "Cast Canceled",
             Self::DamageTaken => "Damage Taken",
             Self::DamageDealt => "Damage Dealt",
             Self::HealingTaken => "Healing Taken",
             Self::HealingDealt => "Healing Dealt",
             Self::EffectApplied => "Effect Applied",
             Self::EffectRemoved => "Effect Removed",
-            Self::ChargesChanged => "Charges Changed",
-            Self::SelfChargesChanged => "Self Charges Changed",
+            Self::StacksChanged => "Stacks Changed",
+            Self::SelfStacksChanged => "Self Stacks Changed",
             Self::ResourceSpent => "Resource Spent",
             Self::KillingBlow => "Killing Blow",
+            Self::TargetDied => "Target Died",
+            Self::CombatEnd => "Combat End",
             Self::AnyOf => "Any Of (OR)",
         }
     }
@@ -51,24 +65,28 @@ impl ModifierTriggerType {
 
     fn all() -> &'static [Self] {
         &[
+            Self::Always,
             Self::AbilityCast,
+            Self::CastCanceled,
             Self::DamageTaken,
             Self::DamageDealt,
             Self::HealingTaken,
             Self::HealingDealt,
             Self::EffectApplied,
             Self::EffectRemoved,
-            Self::ChargesChanged,
-            Self::SelfChargesChanged,
+            Self::StacksChanged,
+            Self::SelfStacksChanged,
             Self::ResourceSpent,
             Self::KillingBlow,
+            Self::TargetDied,
+            Self::CombatEnd,
             Self::AnyOf,
         ]
     }
 
     fn leaf() -> &'static [Self] {
         let all = Self::all();
-        &all[..all.len() - 1]
+        &all[1..all.len() - 1]
     }
 
     fn from_trigger(trigger: &Trigger) -> Self {
@@ -80,28 +98,35 @@ impl ModifierTriggerType {
             Trigger::HealingDealt { .. } => Self::HealingDealt,
             Trigger::EffectApplied { .. } => Self::EffectApplied,
             Trigger::EffectRemoved { .. } => Self::EffectRemoved,
-            Trigger::ChargesChanged { .. } => Self::ChargesChanged,
-            Trigger::SelfChargesChanged { .. } => Self::SelfChargesChanged,
+            Trigger::StacksChanged { .. } => Self::StacksChanged,
+            Trigger::SelfStacksChanged { .. } => Self::SelfStacksChanged,
             Trigger::ResourceSpent { .. } => Self::ResourceSpent,
             Trigger::KillingBlow => Self::KillingBlow,
+            Trigger::CastCanceled { .. } => Self::CastCanceled,
+            Trigger::TargetDied { .. } => Self::TargetDied,
+            Trigger::CombatEnd => Self::CombatEnd,
             Trigger::AnyOf { .. } => Self::AnyOf,
             _ => Self::AbilityCast,
         }
     }
 
-    fn default_trigger(self) -> Trigger {
-        match self {
+    fn default_trigger(self) -> Option<Trigger> {
+        Some(match self {
+            Self::Always => return None,
             Self::AbilityCast => Trigger::AbilityCast {
                 abilities: vec![],
                 source: Default::default(),
                 target: Default::default(),
                 position: vec![],
             },
+            Self::CastCanceled => Trigger::CastCanceled { abilities: vec![] },
             Self::DamageTaken => Trigger::DamageTaken {
                 abilities: vec![],
                 source: Default::default(),
                 target: Default::default(),
                 mitigation: vec![],
+                damage_kind: None,
+                attack_type: vec![],
                 position: vec![],
             },
             Self::DamageDealt => Trigger::DamageDealt {
@@ -109,6 +134,8 @@ impl ModifierTriggerType {
                 source: Default::default(),
                 target: Default::default(),
                 mitigation: vec![],
+                damage_kind: None,
+                attack_type: vec![],
                 position: vec![],
             },
             Self::HealingTaken => Trigger::HealingTaken {
@@ -135,15 +162,19 @@ impl ModifierTriggerType {
                 target: Default::default(),
                 position: vec![],
             },
-            Self::ChargesChanged => Trigger::ChargesChanged {
+            Self::StacksChanged => Trigger::StacksChanged {
                 effects: vec![],
                 direction: None,
+                source: EntityFilter::Any,
+                target: EntityFilter::Any,
             },
-            Self::SelfChargesChanged => Trigger::SelfChargesChanged { direction: None },
+            Self::SelfStacksChanged => Trigger::SelfStacksChanged { direction: None },
             Self::ResourceSpent => Trigger::ResourceSpent { per_amount: 0.0 },
             Self::KillingBlow => Trigger::KillingBlow,
+            Self::TargetDied => Trigger::TargetDied { effects: vec![] },
+            Self::CombatEnd => Trigger::CombatEnd,
             Self::AnyOf => Trigger::AnyOf { conditions: vec![] },
-        }
+        })
     }
 }
 
@@ -166,7 +197,8 @@ fn supports_crit(trigger: &Trigger) -> bool {
 struct TriggerTypeSelectProps {
     current: ModifierTriggerType,
     options: &'static [ModifierTriggerType],
-    on_change: EventHandler<Trigger>,
+    /// None for `Always`
+    on_change: EventHandler<Option<Trigger>>,
 }
 
 #[component]
@@ -194,6 +226,7 @@ fn TriggerTypeSelect(props: TriggerTypeSelectProps) -> Element {
 #[derive(Props, Clone, PartialEq)]
 pub struct ModifierListEditorProps {
     pub modifiers: Vec<EffectModifier>,
+    pub kit: KitBuild,
     pub on_change: EventHandler<Vec<EffectModifier>>,
 }
 
@@ -215,21 +248,18 @@ pub fn ModifierListEditor(props: ModifierListEditorProps) -> Element {
                         move |_| {
                             let mut mods = modifiers.clone();
                             mods.push(EffectModifier {
-                                trigger: Trigger::DamageTaken {
-                                    abilities: vec![],
-                                    source: Default::default(),
-                                    target: Default::default(),
-                                    mitigation: vec![],
-                                    position: vec![],
-                                },
+                                trigger: ModifierTriggerType::DamageTaken.default_trigger(),
                                 adjust_duration_secs: 0.0,
+                                add_charges: 0,
+                                per_stack: false,
                                 requires_crit: false,
                                 refill_duration: false,
-                                icd_secs: None,
+                                retrigger_lockout_secs: None,
                                 icd_from_application: false,
                                 icd_affected_by_alacrity: false,
                                 max_duration_secs: None,
                                 cancel: false,
+                                conditions: vec![],
                             });
                             on_change.call(mods);
                         }
@@ -251,6 +281,7 @@ pub fn ModifierListEditor(props: ModifierListEditorProps) -> Element {
                         SingleModifierEditor {
                             key: "{idx}",
                             modifier: modifier.clone(),
+                            kit: props.kit.clone(),
                             index: idx,
                             on_update: {
                                 let all_modifiers = all_modifiers.clone();
@@ -283,6 +314,7 @@ pub fn ModifierListEditor(props: ModifierListEditorProps) -> Element {
 #[derive(Props, Clone, PartialEq)]
 struct SingleModifierEditorProps {
     modifier: EffectModifier,
+    kit: KitBuild,
     index: usize,
     on_update: EventHandler<EffectModifier>,
     on_remove: EventHandler<()>,
@@ -290,7 +322,8 @@ struct SingleModifierEditorProps {
 
 #[component]
 fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
-    let trigger_type = ModifierTriggerType::from_trigger(&props.modifier.trigger);
+    let trigger_type =
+        (props.modifier.trigger.as_ref()).map_or(ModifierTriggerType::Always, ModifierTriggerType::from_trigger);
     let modifier = props.modifier.clone();
     let on_update = props.on_update;
 
@@ -303,9 +336,15 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
                     on_change: {
                         let modifier = modifier.clone();
                         let on_update = props.on_update;
-                        move |t: Trigger| {
+                        move |t: Option<Trigger>| {
                             let mut m = modifier.clone();
-                            m.trigger = t;
+                            // Nothing else means anything without one
+                            if t.is_none() {
+                                (m.cancel, m.refill_duration, m.requires_crit) = (false, false, false);
+                                (m.max_duration_secs, m.retrigger_lockout_secs) = (None, None);
+                                (m.icd_from_application, m.icd_affected_by_alacrity) = (false, false);
+                            }
+                            set_trigger(&mut m, t);
                             on_update.call(m);
                         }
                     }
@@ -321,76 +360,92 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
                 }
             }
 
-            SubSection { title: "Trigger",
-                {render_trigger_fields(&modifier.trigger, EventHandler::new({
+            NeedsFields {
+                conditions: modifier.conditions.clone(),
+                kit: props.kit.clone(),
+                of_caster: true,
+                with_hit_target: modifier.trigger.as_ref().is_some_and(Trigger::has_hit_target),
+                on_change: {
                     let modifier = modifier.clone();
-                    move |t: Trigger| update(&modifier, on_update, |m| m.trigger = t)
-                }))}
-                NumberField {
-                    label: "ICD",
-                    help: "Internal Cooldown. Minimum time between trigger events that must elapse before this modifier can be applied again",
-                    value: modifier.icd_secs.map(|v| v.to_string()).unwrap_or_default(),
-                    unit: "sec",
-                    min: "0",
-                    step: "0.1",
-                    placeholder: "None",
-                    on_input: {
+                    move |c| update(&modifier, on_update, |m| m.conditions = c)
+                },
+            }
+
+            if let Some(trigger) = &modifier.trigger {
+                SubSection { title: "Trigger",
+                    {render_trigger_fields(trigger, EventHandler::new({
                         let modifier = modifier.clone();
-                        move |v: String| update(&modifier, on_update, |m| m.icd_secs = v.parse::<f32>().ok().filter(|v| *v > 0.0))
-                    },
-                }
-                if supports_crit(&modifier.trigger) {
-                    CheckField {
-                        label: "Requires Critical Hit",
-                        checked: modifier.requires_crit,
-                        on_change: {
+                        move |t: Trigger| update(&modifier, on_update, |m| set_trigger(m, Some(t)))
+                    }))}
+                    NumberField {
+                        label: "Retrigger Lockout",
+                        help: "Ignores this modifier's trigger for this many seconds after it fires, even if the effect ends and starts again",
+                        value: modifier.retrigger_lockout_secs.map(|v| v.to_string()).unwrap_or_default(),
+                        unit: "sec",
+                        min: "0",
+                        step: "0.1",
+                        placeholder: "None",
+                        on_input: {
                             let modifier = modifier.clone();
-                            move |v| update(&modifier, on_update, |m| m.requires_crit = v)
+                            move |v: String| update(&modifier, on_update, |m| m.retrigger_lockout_secs = v.parse::<f32>().ok().filter(|v| *v > 0.0))
                         },
                     }
-                }
-                // The ICD options only mean something once an ICD is set
-                if modifier.icd_secs.is_some() {
-                    CheckField {
-                        label: "ICD from Application",
-                        help: "Count the effect's initial application as an ICD proc, so the modifier cannot fire until the ICD has elapsed since the effect was applied",
-                        checked: modifier.icd_from_application,
-                        on_change: {
-                            let modifier = modifier.clone();
-                            move |v| update(&modifier, on_update, |m| m.icd_from_application = v)
-                        },
+                    if supports_crit(trigger) {
+                        CheckField {
+                            label: "Requires Critical Hit",
+                            checked: modifier.requires_crit,
+                            on_change: {
+                                let modifier = modifier.clone();
+                                move |v| update(&modifier, on_update, |m| m.requires_crit = v)
+                            },
+                        }
                     }
-                    CheckField {
-                        label: "ICD Affected by Alacrity",
-                        help: "Scale the ICD by the effect holder's alacrity, using the same formula as effect duration",
-                        checked: modifier.icd_affected_by_alacrity,
-                        on_change: {
-                            let modifier = modifier.clone();
-                            move |v| update(&modifier, on_update, |m| m.icd_affected_by_alacrity = v)
-                        },
+                    if modifier.retrigger_lockout_secs.is_some() {
+                        CheckField {
+                            label: "Lockout from Application",
+                            help: "Starts the lockout when the effect is applied, so the modifier cannot fire right away",
+                            checked: modifier.icd_from_application,
+                            on_change: {
+                                let modifier = modifier.clone();
+                                move |v| update(&modifier, on_update, |m| m.icd_from_application = v)
+                            },
+                        }
+                        CheckField {
+                            label: "Lockout Affected by Alacrity",
+                            help: "Shortens the lockout by your alacrity, like the effect's duration",
+                            checked: modifier.icd_affected_by_alacrity,
+                            on_change: {
+                                let modifier = modifier.clone();
+                                move |v| update(&modifier, on_update, |m| m.icd_affected_by_alacrity = v)
+                            },
+                        }
                     }
                 }
             }
 
             SubSection { title: "Modifier",
-                CheckField {
-                    label: "Cancel Effect",
-                    help: "Remove the effect when this modifier fires instead of adjusting its duration",
-                    checked: modifier.cancel,
-                    on_change: {
-                        let modifier = modifier.clone();
-                        move |v| update(&modifier, on_update, |m| m.cancel = v)
-                    },
-                }
-                if !modifier.cancel {
+                if modifier.trigger.is_some() {
                     CheckField {
-                        label: "Refill Duration",
-                        help: "Refill the effect to its maximum duration, including adjustment (if applicable).",
-                        checked: modifier.refill_duration,
+                        label: "Cancel Effect",
+                        help: "Remove the effect when this modifier fires instead of adjusting its duration",
+                        checked: modifier.cancel,
                         on_change: {
                             let modifier = modifier.clone();
-                            move |v| update(&modifier, on_update, |m| m.refill_duration = v)
+                            move |v| update(&modifier, on_update, |m| m.cancel = v)
                         },
+                    }
+                }
+                if !modifier.cancel {
+                    if modifier.trigger.is_some() {
+                        CheckField {
+                            label: "Refill Duration",
+                            help: "Refill the effect to its maximum duration, including adjustment (if applicable).",
+                            checked: modifier.refill_duration,
+                            on_change: {
+                                let modifier = modifier.clone();
+                                move |v| update(&modifier, on_update, |m| m.refill_duration = v)
+                            },
+                        }
                     }
                     NumberField {
                         label: "Duration Adjust",
@@ -402,23 +457,55 @@ fn SingleModifierEditor(props: SingleModifierEditorProps) -> Element {
                             move |v: String| update(&modifier, on_update, |m| m.adjust_duration_secs = v.parse().unwrap_or(0.0))
                         },
                     }
-                    NumberField {
-                        label: "Max Duration",
-                        help: "The maximum duration this effect can obtain through this modifier.",
-                        value: modifier.max_duration_secs.map(|v| v.to_string()).unwrap_or_default(),
-                        unit: "sec",
-                        min: "0",
-                        step: "0.5",
-                        placeholder: "None",
-                        on_input: {
-                            let modifier = modifier.clone();
-                            move |v: String| update(&modifier, on_update, |m| m.max_duration_secs = v.parse::<f32>().ok().filter(|v| *v > 0.0))
-                        },
+                    if modifier.trigger.is_none() {
+                        NumberField {
+                            label: "Add Charges",
+                            value: modifier.add_charges.to_string(),
+                            min: "0",
+                            step: "1",
+                            on_input: {
+                                let modifier = modifier.clone();
+                                move |v: String| update(&modifier, on_update, |m| m.add_charges = v.parse().unwrap_or(0))
+                            },
+                        }
+                    }
+                    if !modifier.refill_duration && modifier.trigger.as_ref().is_some_and(Trigger::has_stacks) {
+                        CheckField { nested: true,
+                            label: "Per Stack",
+                            checked: modifier.per_stack,
+                            on_change: {
+                                let modifier = modifier.clone();
+                                move |v| update(&modifier, on_update, |m| m.per_stack = v)
+                            },
+                        }
+                    }
+                    if modifier.trigger.is_some() {
+                        NumberField {
+                            label: "Max Duration",
+                            help: "The maximum duration this effect can obtain through this modifier.",
+                            value: modifier.max_duration_secs.map(|v| v.to_string()).unwrap_or_default(),
+                            unit: "sec",
+                            min: "0",
+                            step: "0.5",
+                            placeholder: "None",
+                            on_input: {
+                                let modifier = modifier.clone();
+                                move |v: String| update(&modifier, on_update, |m| m.max_duration_secs = v.parse::<f32>().ok().filter(|v| *v > 0.0))
+                            },
+                        }
                     }
                 }
             }
         }
     }
+}
+
+fn set_trigger(modifier: &mut EffectModifier, trigger: Option<Trigger>) {
+    modifier.per_stack &= trigger.as_ref().is_some_and(Trigger::has_stacks);
+    if trigger.is_some() {
+        modifier.add_charges = 0;
+    }
+    modifier.trigger = trigger;
 }
 
 fn update(modifier: &EffectModifier, on_update: EventHandler<EffectModifier>, edit: impl FnOnce(&mut EffectModifier)) {
@@ -433,129 +520,110 @@ fn update(modifier: &EffectModifier, on_update: EventHandler<EffectModifier>, ed
 
 fn render_trigger_fields(trigger: &Trigger, on_change: EventHandler<Trigger>) -> Element {
     match trigger {
-        Trigger::AbilityCast { abilities, .. } => rsx! {
-            AbilitySelectorEditor {
-                label: "Abilities",
-                selectors: abilities.clone(),
-                on_change: move |abilities: Vec<AbilitySelector>| on_change.call(Trigger::AbilityCast {
-                    abilities,
-                    source: Default::default(),
-                    target: Default::default(),
-                    position: vec![],
-                })
-            }
-        },
+        Trigger::AbilityCast { abilities, .. }
+        | Trigger::CastCanceled { abilities }
+        | Trigger::HealingTaken { abilities, .. }
+        | Trigger::HealingDealt { abilities, .. } => render_abilities(trigger, abilities, on_change),
         Trigger::DamageTaken {
-            abilities, mitigation, ..
+            abilities,
+            mitigation,
+            damage_kind,
+            attack_type,
+            ..
+        }
+        | Trigger::DamageDealt {
+            abilities,
+            mitigation,
+            damage_kind,
+            attack_type,
+            ..
         } => {
-            let (abs, mits) = (abilities.clone(), mitigation.clone());
-            let build = move |abilities: Vec<AbilitySelector>, mitigation: Vec<MitigationType>| Trigger::DamageTaken {
-                abilities,
-                source: Default::default(),
-                target: Default::default(),
-                mitigation,
-                position: vec![],
-            };
+            let picked_kind = damage_kind.map_or("Any", DamageKind::label);
+            let set_kind = edits(trigger, on_change, |t, kind: Option<DamageKind>| {
+                if let Trigger::DamageTaken { damage_kind, .. } | Trigger::DamageDealt { damage_kind, .. } = t {
+                    *damage_kind = kind;
+                }
+            });
+            let set_types = edits(trigger, on_change, |t, types: Vec<AttackType>| {
+                if let Trigger::DamageTaken { attack_type, .. } | Trigger::DamageDealt { attack_type, .. } = t {
+                    *attack_type = types;
+                }
+            });
+            let set_mitigation = edits(trigger, on_change, |t, results: Vec<MitigationType>| {
+                if let Trigger::DamageTaken { mitigation, .. } | Trigger::DamageDealt { mitigation, .. } = t {
+                    *mitigation = results;
+                }
+            });
             rsx! {
-                AbilitySelectorEditor {
-                    label: "Abilities",
-                    selectors: abs.clone(),
-                    on_change: {
-                        let mits = mits.clone();
-                        move |a: Vec<AbilitySelector>| on_change.call(build(a, mits.clone()))
+                {render_abilities(trigger, abilities, on_change)}
+                Field { label: "Damage Kind",
+                    select {
+                        onchange: move |e: Event<FormData>| {
+                            set_kind.call(DamageKind::ALL.iter().copied().find(|kind| kind.label() == e.value()));
+                        },
+                        option { value: "Any", selected: damage_kind.is_none(), "Any" }
+                        for kind in DamageKind::ALL {
+                            option { value: "{kind.label()}", selected: kind.label() == picked_kind, "{kind.label()}" }
+                        }
                     }
                 }
-                {render_mitigation(&mits, EventHandler::new(move |m: Vec<MitigationType>| on_change.call(build(abs.clone(), m))))}
+                {render_checks("Attack Type", AttackType::ALL, AttackType::label, attack_type, set_types)}
+                {render_checks("Mitigation", MitigationType::ALL, MitigationType::display_name, mitigation, set_mitigation)}
             }
         }
-        Trigger::DamageDealt {
-            abilities, mitigation, ..
-        } => {
-            let (abs, mits) = (abilities.clone(), mitigation.clone());
-            let build = move |abilities: Vec<AbilitySelector>, mitigation: Vec<MitigationType>| Trigger::DamageDealt {
-                abilities,
-                source: Default::default(),
-                target: Default::default(),
-                mitigation,
-                position: vec![],
-            };
-            rsx! {
-                AbilitySelectorEditor {
-                    label: "Abilities",
-                    selectors: abs.clone(),
-                    on_change: {
-                        let mits = mits.clone();
-                        move |a: Vec<AbilitySelector>| on_change.call(build(a, mits.clone()))
-                    }
+        Trigger::EffectApplied {
+            effects,
+            source,
+            target,
+            ..
+        }
+        | Trigger::EffectRemoved {
+            effects,
+            source,
+            target,
+            ..
+        } => rsx! {
+            {render_effects(trigger, effects, on_change)}
+            Field { label: "Source",
+                EntityFilterDropdown {
+                    label: "",
+                    value: source.clone(),
+                    options: EntityFilter::source_options(),
+                    on_change: edits(trigger, on_change, |t, filter: EntityFilter| {
+                        if let Some(source) = t.source_filter_mut() {
+                            *source = filter;
+                        }
+                    }),
                 }
-                {render_mitigation(&mits, EventHandler::new(move |m: Vec<MitigationType>| on_change.call(build(abs.clone(), m))))}
             }
-        }
-        Trigger::HealingTaken { abilities, .. } => rsx! {
-            AbilitySelectorEditor {
-                label: "Abilities",
-                selectors: abilities.clone(),
-                on_change: move |abilities: Vec<AbilitySelector>| on_change.call(Trigger::HealingTaken {
-                    abilities,
-                    source: Default::default(),
-                    target: Default::default(),
-                    position: vec![],
-                })
-            }
-        },
-        Trigger::HealingDealt { abilities, .. } => rsx! {
-            AbilitySelectorEditor {
-                label: "Abilities",
-                selectors: abilities.clone(),
-                on_change: move |abilities: Vec<AbilitySelector>| on_change.call(Trigger::HealingDealt {
-                    abilities,
-                    source: Default::default(),
-                    target: Default::default(),
-                    position: vec![],
-                })
-            }
-        },
-        Trigger::EffectApplied { effects, .. } => rsx! {
-            EffectSelectorEditor {
-                label: "Effects",
-                selectors: effects.clone(),
-                on_change: move |effects: Vec<EffectSelector>| on_change.call(Trigger::EffectApplied {
-                    effects,
-                    source: Default::default(),
-                    target: Default::default(),
-                    position: vec![],
-                })
-            }
-        },
-        Trigger::EffectRemoved { effects, .. } => rsx! {
-            EffectSelectorEditor {
-                label: "Effects",
-                selectors: effects.clone(),
-                on_change: move |effects: Vec<EffectSelector>| on_change.call(Trigger::EffectRemoved {
-                    effects,
-                    source: Default::default(),
-                    target: Default::default(),
-                    position: vec![],
-                })
-            }
-        },
-        Trigger::ChargesChanged { effects, direction } => {
-            let (effs, dir) = (effects.clone(), *direction);
-            rsx! {
-                EffectSelectorEditor {
-                    label: "Effects",
-                    selectors: effs.clone(),
-                    on_change: move |effects: Vec<EffectSelector>| on_change.call(Trigger::ChargesChanged { effects, direction: dir })
+            Field { label: "Target",
+                EntityFilterDropdown {
+                    label: "",
+                    value: target.clone(),
+                    options: EntityFilter::target_options(),
+                    on_change: edits(trigger, on_change, |t, filter: EntityFilter| {
+                        if let Some(target) = t.target_filter_mut() {
+                            *target = filter;
+                        }
+                    }),
                 }
-                {render_direction_select(dir, EventHandler::new(move |direction| on_change.call(Trigger::ChargesChanged {
-                    effects: effs.clone(),
-                    direction,
-                })))}
+            }
+        },
+        Trigger::TargetDied { effects } => render_effects(trigger, effects, on_change),
+        Trigger::StacksChanged { effects, direction, .. } => {
+            let set_direction = edits(trigger, on_change, |t, new: Option<StackDirection>| {
+                if let Trigger::StacksChanged { direction, .. } = t {
+                    *direction = new;
+                }
+            });
+            rsx! {
+                {render_effects(trigger, effects, on_change)}
+                {render_direction_select(*direction, set_direction)}
             }
         }
-        Trigger::SelfChargesChanged { direction } => render_direction_select(
+        Trigger::SelfStacksChanged { direction } => render_direction_select(
             *direction,
-            EventHandler::new(move |direction| on_change.call(Trigger::SelfChargesChanged { direction })),
+            EventHandler::new(move |direction| on_change.call(Trigger::SelfStacksChanged { direction })),
         ),
         Trigger::ResourceSpent { per_amount } => rsx! {
             NumberField {
@@ -582,7 +650,8 @@ fn render_trigger_fields(trigger: &Trigger, on_change: EventHandler<Trigger>) ->
                                     options: ModifierTriggerType::leaf(),
                                     on_change: {
                                         let conds = conds.clone();
-                                        move |t: Trigger| {
+                                        move |t: Option<Trigger>| {
+                                            let Some(t) = t else { return };
                                             let mut c = conds.clone();
                                             c[i] = t;
                                             on_change.call(Trigger::AnyOf { conditions: c });
@@ -619,7 +688,7 @@ fn render_trigger_fields(trigger: &Trigger, on_change: EventHandler<Trigger>) ->
                             let conds = conds.clone();
                             move |_| {
                                 let mut c = conds.clone();
-                                c.push(ModifierTriggerType::default().default_trigger());
+                                c.extend(ModifierTriggerType::default().default_trigger());
                                 on_change.call(Trigger::AnyOf { conditions: c });
                             }
                         },
@@ -632,39 +701,84 @@ fn render_trigger_fields(trigger: &Trigger, on_change: EventHandler<Trigger>) ->
     }
 }
 
-fn render_mitigation(mitigation: &[MitigationType], on_change: EventHandler<Vec<MitigationType>>) -> Element {
-    let mits = mitigation.to_vec();
+/// Writes one field of the trigger and leaves the others
+pub(super) fn edits<T: 'static>(
+    trigger: &Trigger,
+    on_change: EventHandler<Trigger>,
+    edit: fn(&mut Trigger, T),
+) -> EventHandler<T> {
+    let trigger = trigger.clone();
+    EventHandler::new(move |value| {
+        let mut new = trigger.clone();
+        edit(&mut new, value);
+        on_change.call(new);
+    })
+}
+
+fn render_abilities(trigger: &Trigger, abilities: &[AbilitySelector], on_change: EventHandler<Trigger>) -> Element {
     rsx! {
-        Field { label: "Mitigation",
-                for mit_type in MitigationType::ALL {
-                    label { class: "field-check",
-                        input {
-                            r#type: "checkbox",
-                            checked: mits.contains(mit_type),
-                            onchange: {
-                                let mits = mits.clone();
-                                let mit = *mit_type;
-                                move |e: Event<FormData>| {
-                                    let mut m = mits.clone();
-                                    if e.checked() {
-                                        if !m.contains(&mit) { m.push(mit); }
-                                    } else {
-                                        m.retain(|x| *x != mit);
-                                    }
-                                    on_change.call(m);
-                                }
-                            }
-                        }
-                        "{mit_type.display_name()}"
-                    }
+        AbilitySelectorEditor {
+            label: "Abilities",
+            selectors: abilities.to_vec(),
+            on_change: edits(trigger, on_change, |t, new: Vec<AbilitySelector>| {
+                if let Some(abilities) = t.abilities_mut() {
+                    *abilities = new;
                 }
+            }),
         }
     }
 }
 
-fn render_direction_select(
-    direction: Option<ChargeDirection>,
-    on_change: EventHandler<Option<ChargeDirection>>,
+fn render_effects(trigger: &Trigger, effects: &[EffectSelector], on_change: EventHandler<Trigger>) -> Element {
+    rsx! {
+        EffectSelectorEditor {
+            label: "Effects",
+            selectors: effects.to_vec(),
+            on_change: edits(trigger, on_change, |t, new: Vec<EffectSelector>| {
+                if let Some(effects) = t.effects_mut() {
+                    *effects = new;
+                }
+            }),
+        }
+    }
+}
+
+fn render_checks<T: Copy + PartialEq + 'static>(
+    label: &'static str,
+    all: &'static [T],
+    name: fn(T) -> &'static str,
+    picked: &[T],
+    on_change: EventHandler<Vec<T>>,
+) -> Element {
+    let boxes = all.iter().map(|&item| {
+        let picked = picked.to_vec();
+        let text = name(item);
+        rsx! {
+            label { key: "{text}", class: "field-check",
+                input {
+                    r#type: "checkbox",
+                    checked: picked.contains(&item),
+                    onchange: move |e: Event<FormData>| {
+                        let mut new = picked.clone();
+                        new.retain(|x| *x != item);
+                        if e.checked() {
+                            new.push(item);
+                        }
+                        on_change.call(new);
+                    }
+                }
+                "{text}"
+            }
+        }
+    });
+    rsx! {
+        Field { label, {boxes} }
+    }
+}
+
+pub(super) fn render_direction_select(
+    direction: Option<StackDirection>,
+    on_change: EventHandler<Option<StackDirection>>,
 ) -> Element {
     rsx! {
         Field { label: "Direction",
@@ -672,26 +786,26 @@ fn render_direction_select(
                 value: "{direction_label(direction)}",
                 onchange: move |e: Event<FormData>| {
                     on_change.call(match e.value().as_str() {
-                        "Increased" => Some(ChargeDirection::Increased),
-                        "Decreased" => Some(ChargeDirection::Decreased),
-                        "Neutral" => Some(ChargeDirection::Neutral),
+                        "Increased" => Some(StackDirection::Increased),
+                        "Decreased" => Some(StackDirection::Decreased),
+                        "Neutral" => Some(StackDirection::Neutral),
                         _ => None,
                     });
                 },
                 option { value: "Any", selected: direction.is_none(), "Any" }
-                option { value: "Increased", selected: direction == Some(ChargeDirection::Increased), "Increased" }
-                option { value: "Decreased", selected: direction == Some(ChargeDirection::Decreased), "Decreased" }
-                option { value: "Neutral", selected: direction == Some(ChargeDirection::Neutral), "Neutral" }
+                option { value: "Increased", selected: direction == Some(StackDirection::Increased), "Increased" }
+                option { value: "Decreased", selected: direction == Some(StackDirection::Decreased), "Decreased" }
+                option { value: "Neutral", selected: direction == Some(StackDirection::Neutral), "Neutral" }
             }
         }
     }
 }
 
-fn direction_label(direction: Option<ChargeDirection>) -> &'static str {
+fn direction_label(direction: Option<StackDirection>) -> &'static str {
     match direction {
-        Some(ChargeDirection::Increased) => "Increased",
-        Some(ChargeDirection::Decreased) => "Decreased",
-        Some(ChargeDirection::Neutral) => "Neutral",
+        Some(StackDirection::Increased) => "Increased",
+        Some(StackDirection::Decreased) => "Decreased",
+        Some(StackDirection::Neutral) => "Neutral",
         None => "Any",
     }
 }

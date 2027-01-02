@@ -1,0 +1,96 @@
+use crate::fight::Fight;
+use crate::game_data::effect_type_id;
+use crate::log::{CombatEvent, EntityKind};
+
+/// A pulled boss shows up within moments of EnterCombat; later means combat began on trash
+const TRASH_PULL_MIN_MS: i64 = 2000;
+
+/// A single_instance boss (of a fight that doesn't hold until victory) targeting a player
+pub fn detect_boss_pull(enc: &Fight, event: &CombatEvent) -> bool {
+    let npc = &event.source;
+    event.effect.id == crate::game_data::effect_id::TARGETSET
+        && npc.kind == EntityKind::Npc
+        && event.target.kind == EntityKind::Player
+        && npc.health.0 != 0
+        && !enc.roster.prior_dead_npc_log_ids.contains(&npc.id)
+        && enc.boss_definitions().iter().any(|def| {
+            !def.hold_combat_until_victory
+                && def
+                    .entities
+                    .iter()
+                    .any(|e| e.single_instance && e.ids.contains(&npc.npc_id))
+        })
+}
+
+/// A new live instance of a `single_instance` entity while another live instance of its class is tracked: bosses hold
+/// one instance id per pull, so the fight reset and was re-pulled (no wipe, no victory).
+pub fn detect_boss_reset(enc: &Fight, event: &CombatEvent) -> bool {
+    if event.effect.type_id == effect_type_id::REMOVEEFFECT {
+        return false;
+    }
+    let Some(boss) = enc.active_boss_definition() else {
+        return false;
+    };
+    if !enc.ident.holds_until_victory() {
+        // ExitCombat isn't suppressed here, so no EnterCombat follows: split on the pull itself
+        let npc = &event.source;
+        return detect_boss_pull(enc, event)
+            && enc
+                .roster
+                .npcs
+                .get(&npc.id)
+                .is_some_and(|n| n.first_seen_at == Some(event.timestamp))
+            && enc
+                .roster
+                .npcs
+                .values()
+                .any(|n| n.npc_id == npc.npc_id && n.id != npc.id && !n.is_dead);
+    }
+
+    for entity in [&event.source, &event.target] {
+        if entity.kind != EntityKind::Npc
+            || entity.health.0 == 0
+            || enc.roster.npcs.contains_key(&entity.id)
+            || enc.roster.prior_dead_npc_log_ids.contains(&entity.id)
+        {
+            continue;
+        }
+        let flagged = boss
+            .entities
+            .iter()
+            .any(|e| e.single_instance && e.ids.contains(&entity.npc_id));
+        if flagged
+            && enc
+                .roster
+                .npcs
+                .values()
+                .any(|npc| npc.npc_id == entity.npc_id && !npc.is_dead)
+        {
+            return true;
+        }
+    }
+    false
+}
+
+/// A `single_instance` boss engaging while the raid fights the pack before it (Operations Chief): he first showed up
+/// well after combat began, where a real pull touches him at EnterCombat. The pull starts here.
+pub fn detect_pull_during_trash(enc: &Fight, event: &CombatEvent) -> bool {
+    let Some(enter) = enc.lifecycle.enter_combat_time else {
+        return false;
+    };
+    let first_seen = enc
+        .roster
+        .npcs
+        .get(&event.source.id)
+        .and_then(|n| n.first_seen_at)
+        .unwrap_or(event.timestamp);
+    !enc.ident.boss_engaged
+        && (first_seen - enter).num_milliseconds() > TRASH_PULL_MIN_MS
+        && detect_boss_pull(enc, event)
+}
+
+/// Drop the boss (detected from players targeting it) so this encounter ends as trash.
+pub fn demote_to_trash(enc: &mut Fight) {
+    enc.ident.active_boss_idx = None;
+    enc.roster.npcs.retain(|_, n| !n.is_boss);
+}

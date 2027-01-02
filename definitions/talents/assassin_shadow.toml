@@ -1,0 +1,1045 @@
+version = 1
+
+[[tree]]
+discipline = "Hatred"
+default_gear = ["force_training", "quick_escalation", "dynamic_force"]
+
+[[tree.talent]]
+id = "death_focus"
+level = 23
+[tree.talent.imperial]
+name = "Death Focus"
+icon = "upgrade_damageDirect_force"
+description = "Death Field restores 5 Force for each enemy hit and reduces the cooldown of Recklessness by 5 seconds for each hit."
+column = 1
+[tree.talent.republic]
+name = "Serene Balance"
+icon = "upgrade_damageDirect_force"
+description = "Force in Balance restores 5 Force for each enemy hit and reduces the cooldown of Force Potency by 5 seconds for each hit."
+column = 1
+
+[[tree.talent]]
+id = "pervasive_death"
+level = 23
+is_default = true
+[tree.talent.imperial]
+name = "Pervasive Death"
+icon = "upgrade_debuff"
+description = "Death Field deals 15% more damage and increases your armor penetration by 12.5% for each target it hits for 10 seconds."
+column = 2
+[tree.talent.republic]
+name = "Pervasive Balance"
+icon = "upgrade_debuff"
+description = "Force in Balance deals 15% more damage and increases your armor penetration by 12.5% for each target it hits for 10 seconds."
+column = 3
+
+[[tree.talent]]
+id = "deadly_field"
+level = 23
+[tree.talent.imperial]
+name = "Deadly Field"
+icon = "upgrade_cooldown"
+description = "Death Field gains an additional ability charge, allowing it to be used again before going on cooldown. Killing an enemy or activating Recklessness generates one charge."
+column = 3
+[tree.talent.republic]
+name = "Balancing Field"
+icon = "upgrade_cooldown"
+description = "Force in Balance gains an additional ability charge, allowing it to be used again before going on cooldown. Killing an enemy or activating Force Potency generates one charge."
+column = 2
+
+[[tree.talent]]
+id = "overload"
+level = 27
+[tree.talent.imperial]
+name = "Overload"
+icon = "overload"
+description = "Deals energy damage and knocks back up to 8 enemies within a 15-meter cone in front of you, binding them in electricity and immobilizing them for 5 seconds. Standard and weak enemies are additionally knocked down for 3 seconds. Direct damage dealt after 2 seconds ends the immobilize effect prematurely."
+column = 1
+[tree.talent.republic]
+name = "Force Wave"
+icon = "shockwave"
+description = "Deals kinetic damage and knocks back up to 8 enemies within a 15-meter cone in front of you, unbalancing them and immobilizing them for 5 seconds. Standard and weak enemies are additionally knocked down for 3 seconds. Direct damage dealt after 2 seconds ends the immobilize effect prematurely."
+column = 2
+
+[[tree.talent]]
+id = "maul_spike"
+level = 27
+is_default = true
+[tree.talent.imperial]
+name = "Maul Spike"
+icon = "sunderingassault"
+description = "Dealing damage with Maul from stealth stuns the target for 2 seconds. Standard and weak enemies are knocked down."
+column = 2
+[tree.talent.republic]
+name = "Shadow Spike"
+icon = "lunge"
+description = "Dealing damage with Shadow Strike from stealth stuns the target for 2 seconds. Standard and weak enemies are knocked down."
+column = 1
+
+[[tree.talent]]
+id = "force_magnetism"
+level = 27
+[tree.talent.imperial]
+name = "Force Magnetism"
+icon = "forceslam"
+description = "Force Cloak increases movement speed by 50%. Force Speed lasts 1 second longer and slows all enemies within 5 meters by 75% for 2.5 seconds when activated."
+column = 3
+[tree.talent.republic]
+name = "Force Magnetism"
+icon = "abl_sijc_assh_gaitmanip_motioncontrol"
+description = "Force Cloak increases movement speed by 50%. Force Speed lasts 1 second longer and slows all enemies within 5 meters by 75% for 2.5 seconds when activated."
+column = 3
+
+[[tree.talent]]
+id = "ruin"
+level = 39
+[tree.talent.imperial]
+name = "Ruin"
+icon = "upgrade_increaseTargets"
+description = "Whenever a target affected by your Eradicate dies, it bounces to the nearest target, instantly dealing its initial damage and priming the target for being Eradicated, causing Eradicate to deal an additional 25% damage on initial hit."
+column = 1
+[tree.talent.republic]
+name = "Smite"
+icon = "upgrade_increaseTargets"
+description = "Whenever a target affected by your Squelch dies, it bounces to the nearest target, instantly dealing its initial damage and priming the target for being Smited, causing Squelch to deal an additional 25% damage on initial hit."
+column = 3
+
+[[tree.talent]]
+id = "eradication_ray"
+level = 39
+[tree.talent.imperial]
+name = "Eradication Ray"
+icon = "upgrade_damageAdd_kinetic"
+description = "Eradicate now deals all its periodic damage over 1 second."
+column = 2
+[tree.talent.republic]
+name = "Destruction Ray"
+icon = "upgrade_damageAdd_kinetic"
+description = "Squelch now deals all its periodic damage over 1 second."
+column = 1
+
+[[tree.talent]]
+id = "befall"
+level = 39
+is_default = true
+[tree.talent.imperial]
+name = "Befall"
+icon = "upgrade_critChance"
+description = "Dealing damage with Eradicate applies Befall to the target, increasing the critical hit chance of your periodic effects by 20%. Lasts for 10 seconds."
+column = 3
+[tree.talent.republic]
+name = "Ensue"
+icon = "upgrade_critChance"
+description = "Dealing damage with Squelch applies Ensue to the target, increasing the critical hit chance of your periodic effects by 20%. Lasts for 10 seconds."
+column = 2
+
+[[tree.talent]]
+id = "maliciousness"
+level = 43
+is_default = true
+[tree.talent.imperial]
+name = "Maliciousness"
+icon = "sinshad_maliciousness_imp"
+description = "Killing an enemy or activating Recklessness resets the cooldowns of all melee attacks and Eradicate and increases their damage by 10% for 20 seconds. Stacks up to 2 times."
+column = 1
+[tree.talent.republic]
+name = "Hallowing"
+icon = "sinshad_maliciousness_rep"
+description = "Killing an enemy or activating Force Potency resets the cooldowns of all melee attacks and Squelch and increases their damage by 10% for 20 seconds. Stacks up to 2 times."
+column = 3
+
+[[tree.talent]]
+id = "hungering_force"
+level = 43
+[tree.talent.imperial]
+name = "Hungering Force"
+icon = "sinshad_hunger_force_imp"
+description = "The critical hit chance, critical hit damage, and life stolen of your periodic damage effects is increased by 10%. Whenever you are healed by a Hatred discipline effect, you generate 2 Force."
+column = 2
+[tree.talent.republic]
+name = "Longing Force"
+icon = "sinshad_hunger_force_rep"
+description = "The critical hit chance, critical hit damage, and life stolen of your periodic damage effects is increased by 10%. Whenever you are healed by a Serenity discipline effect, you generate 2 Force."
+column = 2
+
+[[tree.talent]]
+id = "overcharge_saber"
+level = 43
+[tree.talent.imperial]
+name = "Overcharge Saber"
+icon = "sithwarrior"
+description = "Overcharges your lightsaber charge for 15 seconds, immediately restoring 15% of your max health, increasing the damage of all Charges by 50%, increasing the chance to trigger their effects by 25%, and healing you for when their effects are triggered. The triggered healing cannot occur more than once per second."
+column = 3
+[tree.talent.republic]
+name = "Battle Readiness"
+icon = "jumping_strike"
+description = "Ready yourself with the Force, immediately restoring 15% of your max health, increasing the damage of all Techniques by 50%, increasing the chance to trigger their effects by 25%, and healing you for when their effects are triggered. Lasts 15 seconds. The triggered healing cannot occur more than once per second."
+column = 1
+
+[[tree.talent]]
+id = "formless_phantom"
+level = 51
+is_default = true
+[tree.talent.imperial]
+name = "Formless Phantom"
+icon = "spiritarmor"
+description = "As Darkness, reduces all damage taken while stunned by 30%. As Deception and Hatred, reduces the damage taken from area attacks by 30%."
+column = 1
+[tree.talent.republic]
+name = "Intangible Spirit"
+icon = "spiritarmor"
+description = "As Kinetic Combat reduces all damage taken while stunned by 30%. As Infiltration and Serenity, reduces the damage taken from area attacks by 30%"
+column = 1
+
+[[tree.talent]]
+id = "fade"
+level = 51
+[tree.talent.imperial]
+name = "Fade"
+icon = "force"
+description = "Reduces the cooldown of Force Cloak by 30 seconds and extends its duration by 5 seconds."
+column = 2
+[tree.talent.republic]
+name = "Fade"
+icon = "healing"
+description = "Reduces the cooldown of Force Cloak by 30 seconds and extends its duration by 5 seconds."
+column = 3
+
+[[tree.talent]]
+id = "dark_stability"
+level = 51
+[tree.talent.imperial]
+name = "Dark Stability"
+icon = "abl_si_as_dark_stability"
+description = "Activating Deflection grants 6 seconds of immunity to stun, sleep, lift, and incapacitating effects."
+column = 3
+[tree.talent.republic]
+name = "Sturdiness"
+icon = "abl_jc_sh_sturdiness"
+description = "Activating Deflection grants 6 seconds of immunity to stun, sleep, lift, and incapacitating effects."
+column = 2
+
+[[tree.talent]]
+id = "obfuscating_speed"
+level = 64
+[tree.talent.imperial]
+name = "Obfuscating Speed"
+icon = "ass_uti_speed_surge"
+description = "Increases your movement speed by 15% and your effective stealth level by 10. Activating Shock, Ball Lightning, or Eradicate increases your movement speed by 50% for 9 seconds. This effect cannot occur more than once every 18 seconds."
+column = 1
+[tree.talent.republic]
+name = "Kinetic Surge"
+icon = "shad_uti_kinetic_acceleration"
+description = "Increases your movement speed by 15% and your effective stealth level by 10. Activating Project, Psychokinetic Blast, or Squelch increases your movement speed by 50% for 9 seconds. This effect cannot occur more than once every 18 seconds."
+column = 1
+
+[[tree.talent]]
+id = "force_phase"
+level = 64
+[tree.talent.imperial]
+name = "Force Phase"
+icon = "fade"
+description = "Force Speed and Phantom Stride grants Force Phase, removing all movement-impairing effects and granting immunity to them for 2 seconds."
+column = 2
+[tree.talent.republic]
+name = "Force Phase"
+icon = "fade"
+description = "Force Speed and Shadow Stride grants Force Phase, removing all movement-impairing effects and granting immunity to them for 2 seconds."
+column = 2
+
+[[tree.talent]]
+id = "lambaste"
+level = 64
+is_default = true
+[tree.talent.imperial]
+name = "Lambaste"
+icon = "whirlingassault"
+description = "Increases the damage dealt by Lacerate by 25%."
+column = 3
+[tree.talent.republic]
+name = "Lambaste"
+icon = "bladedance"
+description = "Increases the damage done by Whirling Blow by 25%."
+column = 3
+
+[[tree.talent]]
+id = "severing_slash"
+level = 68
+is_default = true
+[tree.talent.imperial]
+name = "Severing Slash"
+icon = "Severing_Slash_6_0"
+description = "Strikes targets in a cone, dealing weapon damage and slowing their movement speed by 50% for 3 seconds."
+column = 1
+[tree.talent.republic]
+name = "Cleaving Cut"
+icon = "Severing_Slash_6_0_shadow"
+description = "Strikes targets in a cone, dealing weapon damage and slowing their movement speed by 50% for 3 seconds."
+column = 1
+
+[[tree.talent]]
+id = "whirlwind"
+level = 68
+[tree.talent.imperial]
+name = "Whirlwind"
+icon = "whirlwind"
+description = "Traps the target in a whirlwind for 8 seconds. Non-player, non-standard, and non-weak targets heal rapidly while trapped. Damage causes this effect to end prematurely."
+column = 2
+[tree.talent.republic]
+name = "Force Lift"
+icon = "skydrop"
+description = "Lifts the target helplessly into the air, preventing all action for up to 8 seconds. Non-player, non-standard and non-weak targets heal rapidly while lifted out of harm's way. Damage will break the effect prematurely."
+column = 2
+
+[[tree.talent]]
+id = "force_shroud"
+level = 68
+[tree.talent.imperial]
+name = "Force Shroud"
+icon = "shadowcloak"
+description = "Purges all hostile removable effects and increases your chance to resist Force and tech attacks by 200% for 3 seconds. Does not break Stealth."
+column = 3
+[tree.talent.republic]
+name = "Resilience"
+icon = "aegis"
+description = "Purges all hostile removable effects and increases your chance to resist Force and tech attacks by 200% for 3 seconds. Does not break Stealth."
+column = 3
+
+[[tree.talent]]
+id = "reaper_s_rush"
+level = 73
+is_default = true
+[tree.talent.imperial]
+name = "Reaper's Rush"
+icon = "abl_si_as_reapers_rush"
+description = "Phantom Stride grants Reaper's Rush, allowing your next Assassinate to be used on any target, regardless of remaining health. Reaper's Rush lasts for 10 seconds. Additionally, if the target of your Phantom Stride is killed within 10 seconds of using Phantom Stride, Phantom Stride's cooldown is reset."
+column = 1
+[tree.talent.republic]
+name = "Stalker's Swiftness"
+icon = "abl_jc_sh_stalkers_swiftness"
+description = "Shadow Stride grants Stalker's Swiftness, allowing your next Spinning Strike to be used on any target, regardless of remaining health. Stalker's Swiftness lasts for 10 seconds. Additionally, if the target of your Shadow Stride is killed within 10 seconds of using Shadow Stride, Shadow Stride's cooldown is reset."
+column = 1
+
+[[tree.talent]]
+id = "avoidance"
+level = 73
+[tree.talent.imperial]
+name = "Avoidance"
+icon = "siupstartslave"
+description = "Reduces the cooldown of Jolt by 3 seconds, Unbreakable Will by 45 seconds, and Force Speed by 7 seconds."
+column = 2
+[tree.talent.republic]
+name = "Celerity"
+icon = "mentalblock"
+description = "Reduces the cooldown of Mind Snap by 3 seconds, Force of Will by 45 seconds, and Force Speed by 7 seconds."
+column = 2
+
+[[tree.talent]]
+id = "shroud_of_madness"
+level = 73
+[tree.talent.imperial]
+name = "Shroud of Madness"
+icon = "abl_si_as_shroud_madness"
+description = "Activating Force Cloak grants 2 seconds of Force Shroud."
+column = 3
+[tree.talent.republic]
+name = "Cloak of Resilience"
+icon = "abl_jc_sh_cloak_resilience"
+description = "Activating Force Cloak grants 2 seconds of Resilience."
+column = 3
+
+[[tree]]
+discipline = "Deception"
+default_gear = ["force_training", "berserkers", "the_awakened_flame"]
+
+[[tree.talent]]
+id = "penetrating_slash"
+level = 23
+is_default = true
+[tree.talent.imperial]
+name = "Penetrating Slash"
+icon = "upgrade_damageDirect_weapon"
+description = "Increases the armor penetration and critical hit chance of Reaping Strike by 20%."
+column = 1
+[tree.talent.republic]
+name = "Penetrating Slash"
+icon = "upgrade_damageDirect_weapon"
+description = "Increases the armor penetration and critical hit chance of Vaulting Slash by 20%."
+column = 2
+
+[[tree.talent]]
+id = "reaper"
+level = 23
+[tree.talent.imperial]
+name = "Reaper"
+icon = "upgrade_critChance"
+description = "Killing an enemy within 3 seconds of dealing damage with Reaping Strike resets the cooldown of all damaging abillities and increases your critical hit chance by 40% for 6 seconds."
+column = 2
+[tree.talent.republic]
+name = "Absolver"
+icon = "upgrade_critChance"
+description = "Killing an enemy within 3 seconds of dealing damage with Vaulting Slash resets the cooldown of all damaging abillities and increases your critical hit chance by 40% for 6 seconds."
+column = 1
+
+[[tree.talent]]
+id = "energized_blade"
+level = 23
+[tree.talent.imperial]
+name = "Energized Blade"
+icon = "upgrade_damageAdd_energy"
+description = "The cooldown of Reaping Strike is reduced by 6 seconds whenever you critically hit with a direct Force attack. Reaping Strike costs 10 additional Force."
+column = 3
+[tree.talent.republic]
+name = "Energized Blade"
+icon = "upgrade_damageAdd_energy"
+description = "The cooldown of Vaulting Slash is reduced by 6 seconds whenever you critically hit with a direct Force attack. Vaulting Slash costs 10 additional Force."
+column = 3
+
+[[tree.talent]]
+id = "overload"
+level = 27
+[tree.talent.imperial]
+name = "Overload"
+icon = "overload"
+description = "Deals energy damage and knocks back up to 8 enemies within a 15-meter cone in front of you, binding them in electricity and immobilizing them for 5 seconds. Standard and weak enemies are additionally knocked down for 3 seconds. Direct damage dealt after 2 seconds ends the immobilize effect prematurely."
+column = 1
+[tree.talent.republic]
+name = "Force Wave"
+icon = "shockwave"
+description = "Deals kinetic damage and knocks back up to 8 enemies within a 15-meter cone in front of you, unbalancing them and immobilizing them for 5 seconds. Standard and weak enemies are additionally knocked down for 3 seconds. Direct damage dealt after 2 seconds ends the immobilize effect prematurely."
+column = 2
+
+[[tree.talent]]
+id = "maul_spike"
+level = 27
+is_default = true
+[tree.talent.imperial]
+name = "Maul Spike"
+icon = "sunderingassault"
+description = "Dealing damage with Maul from stealth stuns the target for 2 seconds. Standard and weak enemies are knocked down."
+column = 2
+[tree.talent.republic]
+name = "Shadow Spike"
+icon = "lunge"
+description = "Dealing damage with Shadow Strike from stealth stuns the target for 2 seconds. Standard and weak enemies are knocked down."
+column = 1
+
+[[tree.talent]]
+id = "force_magnetism"
+level = 27
+[tree.talent.imperial]
+name = "Force Magnetism"
+icon = "forceslam"
+description = "Force Cloak increases movement speed by 50%. Force Speed lasts 1 second longer and slows all enemies within 5 meters by 75% for 2.5 seconds when activated."
+column = 3
+[tree.talent.republic]
+name = "Force Magnetism"
+icon = "abl_sijc_assh_gaitmanip_motioncontrol"
+description = "Force Cloak increases movement speed by 50%. Force Speed lasts 1 second longer and slows all enemies within 5 meters by 75% for 2.5 seconds when activated."
+column = 3
+
+[[tree.talent]]
+id = "reckless_voltage"
+level = 39
+[tree.talent.imperial]
+name = "Reckless Voltage"
+icon = "upgrade_cooldown"
+description = "Voltaic Slash deals 10% more damage and reduces the cooldown of Recklessness by 5 seconds whenever it deals damage."
+column = 1
+[tree.talent.republic]
+name = "Potent Perception"
+icon = "upgrade_cooldown"
+description = "Clairvoyant Strike deals 10% more damage and reduces the cooldown of Force Potency by 5 seconds whenever it deals damage."
+column = 3
+
+[[tree.talent]]
+id = "voltaic_engine"
+level = 39
+is_default = true
+[tree.talent.imperial]
+name = "Voltaic Engine"
+icon = "upgrade_damageDirect_force"
+description = "Voltage stacks built by Voltaic Slash increases your critical hit chance by 10% per stack."
+column = 2
+[tree.talent.republic]
+name = "Vision Engine"
+icon = "upgrade_damageDirect_force"
+description = "Clairvoyance stacks built by Clairvoyant Strike increases your critical hit chance by 10% per stack."
+column = 2
+
+[[tree.talent]]
+id = "voltaic_defense"
+level = 39
+[tree.talent.imperial]
+name = "Voltaic Defense"
+icon = "upgrade_buff"
+description = "Voltage stacks built by Voltaic Slash increases your damage reduction by 5% per stack. In addition, Voltaic Slash slows its target by 50% for 6 seconds."
+column = 3
+[tree.talent.republic]
+name = "Visionary Defense"
+icon = "upgrade_buff"
+description = "Clairvoyance stacks built by Clairvoyant Strike increases your damage reduction by 5% per stack. In addition, Clairvoyant Strike slows its target by 50% for 6 seconds."
+column = 1
+
+[[tree.talent]]
+id = "lightning_engine"
+level = 43
+is_default = true
+[tree.talent.imperial]
+name = "Lightning Engine"
+icon = "sinshad_light_engine_imp"
+description = "Critically hitting with Voltaic Slash or a direct Force attack generates 10 Force and heals you by 1% of your max health. This effect cannot occor more than once per second."
+column = 1
+[tree.talent.republic]
+name = "Far-Sight Instruments"
+icon = "sinshad_light_engine_rep"
+description = "Critically hitting with Clairvoyant Strike or a direct Force attack generates 10 Force and heals you by 1% of your max health. This effect cannot occor more than once per second."
+column = 1
+
+[[tree.talent]]
+id = "lightning_critical"
+level = 43
+[tree.talent.imperial]
+name = "Lightning Critical"
+icon = "sinshad_light_critical_imp"
+description = "Force spending melee attacks now benefit from Recklessness and consume its stacks. You deal additional energy damage to targets you critically hit with melee attacks. This effect cannot happen more than once every 6 seconds."
+column = 2
+[tree.talent.republic]
+name = "Critical Augur"
+icon = "sinshad_light_critical_rep"
+description = "Force spending melee attacks now benefit from Force Potency and consume its stacks. You deal additional kinetic damage to targets you critically hit with melee attacks. This effect cannot happen more than once every 6 seconds."
+column = 3
+
+[[tree.talent]]
+id = "overcharge_saber"
+level = 43
+[tree.talent.imperial]
+name = "Overcharge Saber"
+icon = "sithwarrior"
+description = "Overcharges your lightsaber charge for 15 seconds, immediately restoring 15% of your max health, increasing the damage of all Charges by 50%, increasing the chance to trigger their effects by 25%, and healing you for when their effects are triggered. The triggered healing cannot occur more than once per second."
+column = 3
+[tree.talent.republic]
+name = "Battle Readiness"
+icon = "jumping_strike"
+description = "Ready yourself with the Force, immediately restoring 15% of your max health, increasing the damage of all Techniques by 50%, increasing the chance to trigger their effects by 25%, and healing you for when their effects are triggered. Lasts 15 seconds. The triggered healing cannot occur more than once per second."
+column = 2
+
+[[tree.talent]]
+id = "formless_phantom"
+level = 51
+is_default = true
+[tree.talent.imperial]
+name = "Formless Phantom"
+icon = "spiritarmor"
+description = "As Darkness, reduces all damage taken while stunned by 30%. As Deception and Hatred, reduces the damage taken from area attacks by 30%."
+column = 1
+[tree.talent.republic]
+name = "Intangible Spirit"
+icon = "spiritarmor"
+description = "As Kinetic Combat reduces all damage taken while stunned by 30%. As Infiltration and Serenity, reduces the damage taken from area attacks by 30%"
+column = 1
+
+[[tree.talent]]
+id = "fade"
+level = 51
+[tree.talent.imperial]
+name = "Fade"
+icon = "force"
+description = "Reduces the cooldown of Force Cloak by 30 seconds and extends its duration by 5 seconds."
+column = 2
+[tree.talent.republic]
+name = "Fade"
+icon = "healing"
+description = "Reduces the cooldown of Force Cloak by 30 seconds and extends its duration by 5 seconds."
+column = 3
+
+[[tree.talent]]
+id = "dark_stability"
+level = 51
+[tree.talent.imperial]
+name = "Dark Stability"
+icon = "abl_si_as_dark_stability"
+description = "Activating Deflection grants 6 seconds of immunity to stun, sleep, lift, and incapacitating effects."
+column = 3
+[tree.talent.republic]
+name = "Sturdiness"
+icon = "abl_jc_sh_sturdiness"
+description = "Activating Deflection grants 6 seconds of immunity to stun, sleep, lift, and incapacitating effects."
+column = 2
+
+[[tree.talent]]
+id = "obfuscating_speed"
+level = 64
+[tree.talent.imperial]
+name = "Obfuscating Speed"
+icon = "ass_uti_speed_surge"
+description = "Increases your movement speed by 15% and your effective stealth level by 10. Activating Shock, Ball Lightning, or Eradicate increases your movement speed by 50% for 9 seconds. This effect cannot occur more than once every 18 seconds."
+column = 1
+[tree.talent.republic]
+name = "Kinetic Surge"
+icon = "shad_uti_kinetic_acceleration"
+description = "Increases your movement speed by 15% and your effective stealth level by 10. Activating Project, Psychokinetic Blast, or Squelch increases your movement speed by 50% for 9 seconds. This effect cannot occur more than once every 18 seconds."
+column = 1
+
+[[tree.talent]]
+id = "force_phase"
+level = 64
+[tree.talent.imperial]
+name = "Force Phase"
+icon = "fade"
+description = "Force Speed and Phantom Stride grants Force Phase, removing all movement-impairing effects and granting immunity to them for 2 seconds."
+column = 2
+[tree.talent.republic]
+name = "Force Phase"
+icon = "fade"
+description = "Force Speed and Shadow Stride grants Force Phase, removing all movement-impairing effects and granting immunity to them for 2 seconds."
+column = 2
+
+[[tree.talent]]
+id = "lambaste"
+level = 64
+is_default = true
+[tree.talent.imperial]
+name = "Lambaste"
+icon = "whirlingassault"
+description = "Increases the damage dealt by Lacerate by 25%."
+column = 3
+[tree.talent.republic]
+name = "Lambaste"
+icon = "bladedance"
+description = "Increases the damage done by Whirling Blow by 25%."
+column = 3
+
+[[tree.talent]]
+id = "severing_slash"
+level = 68
+is_default = true
+[tree.talent.imperial]
+name = "Severing Slash"
+icon = "Severing_Slash_6_0"
+description = "Strikes targets in a cone, dealing weapon damage and slowing their movement speed by 50% for 3 seconds."
+column = 1
+[tree.talent.republic]
+name = "Cleaving Cut"
+icon = "Severing_Slash_6_0_shadow"
+description = "Strikes targets in a cone, dealing weapon damage and slowing their movement speed by 50% for 3 seconds."
+column = 1
+
+[[tree.talent]]
+id = "whirlwind"
+level = 68
+[tree.talent.imperial]
+name = "Whirlwind"
+icon = "whirlwind"
+description = "Traps the target in a whirlwind for 8 seconds. Non-player, non-standard, and non-weak targets heal rapidly while trapped. Damage causes this effect to end prematurely."
+column = 2
+[tree.talent.republic]
+name = "Force Lift"
+icon = "skydrop"
+description = "Lifts the target helplessly into the air, preventing all action for up to 8 seconds. Non-player, non-standard and non-weak targets heal rapidly while lifted out of harm's way. Damage will break the effect prematurely."
+column = 2
+
+[[tree.talent]]
+id = "force_shroud"
+level = 68
+[tree.talent.imperial]
+name = "Force Shroud"
+icon = "shadowcloak"
+description = "Purges all hostile removable effects and increases your chance to resist Force and tech attacks by 200% for 3 seconds. Does not break Stealth."
+column = 3
+[tree.talent.republic]
+name = "Resilience"
+icon = "aegis"
+description = "Purges all hostile removable effects and increases your chance to resist Force and tech attacks by 200% for 3 seconds. Does not break Stealth."
+column = 3
+
+[[tree.talent]]
+id = "reaper_s_rush"
+level = 73
+is_default = true
+[tree.talent.imperial]
+name = "Reaper's Rush"
+icon = "abl_si_as_reapers_rush"
+description = "Phantom Stride grants Reaper's Rush, allowing your next Assassinate to be used on any target, regardless of remaining health. Reaper's Rush lasts for 10 seconds. Additionally, if the target of your Phantom Stride is killed within 10 seconds of using Phantom Stride, Phantom Stride's cooldown is reset."
+column = 1
+[tree.talent.republic]
+name = "Stalker's Swiftness"
+icon = "abl_jc_sh_stalkers_swiftness"
+description = "Shadow Stride grants Stalker's Swiftness, allowing your next Spinning Strike to be used on any target, regardless of remaining health. Stalker's Swiftness lasts for 10 seconds. Additionally, if the target of your Shadow Stride is killed within 10 seconds of using Shadow Stride, Shadow Stride's cooldown is reset."
+column = 1
+
+[[tree.talent]]
+id = "avoidance"
+level = 73
+[tree.talent.imperial]
+name = "Avoidance"
+icon = "siupstartslave"
+description = "Reduces the cooldown of Jolt by 3 seconds, Unbreakable Will by 45 seconds, and Force Speed by 7 seconds."
+column = 2
+[tree.talent.republic]
+name = "Celerity"
+icon = "mentalblock"
+description = "Reduces the cooldown of Mind Snap by 3 seconds, Force of Will by 45 seconds, and Force Speed by 7 seconds."
+column = 2
+
+[[tree.talent]]
+id = "shroud_of_madness"
+level = 73
+[tree.talent.imperial]
+name = "Shroud of Madness"
+icon = "abl_si_as_shroud_madness"
+description = "Activating Force Cloak grants 2 seconds of Force Shroud."
+column = 3
+[tree.talent.republic]
+name = "Cloak of Resilience"
+icon = "abl_jc_sh_cloak_resilience"
+description = "Activating Force Cloak grants 2 seconds of Resilience."
+column = 3
+
+[[tree]]
+discipline = "Darkness"
+default_gear = ["overwhelming_offense", "force_resistance", "second_wind"]
+
+[[tree.talent]]
+id = "antagonizing_volts"
+level = 23
+is_default = true
+[tree.talent.imperial]
+name = "Antagonizing Volts"
+icon = "upgrade_damageAdd_energy"
+description = "Increases the damage, critical hit chance, and threat generated by Depredating Volts by 10%."
+column = 1
+[tree.talent.republic]
+name = "Antagonizing Debris"
+icon = "upgrade_damageAdd_kinetic"
+description = "Increases the damage, critical hit chance, and threat generated by Cascading Debris by 10%."
+column = 2
+
+[[tree.talent]]
+id = "energized_volts"
+level = 23
+[tree.talent.imperial]
+name = "Energized Volts"
+icon = "upgrade_damageDirect_force"
+description = "Depredating Volts deals 20% more damage to targets you have mind controlled and restores 5 Force whenever it deals damage to them."
+column = 2
+[tree.talent.republic]
+name = "Kinetic Cascade"
+icon = "upgrade_damageDirect_force"
+description = "Cascading Debris deals 20% more damage to targets you have mind controlled and restores 5 Force whenever it deals damage to them."
+column = 3
+
+[[tree.talent]]
+id = "chained_volts"
+level = 23
+[tree.talent.imperial]
+name = "Chained Volts"
+icon = "upgrade_increaseTargets"
+description = "Depredating Volts arcs to nearby targets each time it deals damage."
+column = 3
+[tree.talent.republic]
+name = "Chained Cascade"
+icon = "upgrade_increaseTargets"
+description = "Cascading Debris pummels nearby targets each time it deals damage."
+column = 1
+
+[[tree.talent]]
+id = "spike"
+level = 27
+[tree.talent.imperial]
+name = "Spike"
+icon = "spike"
+description = "Spikes the target upon an overloaded lightsaber, dealing energy damage and stunning the target for 3 seconds. Standard and weak enemies are additionally knocked down. Only usable in stealth mode."
+column = 1
+[tree.talent.republic]
+name = "Spinning Kick"
+icon = "spinningKick"
+description = "Performs a spin kick that deals kinetic damage and stuns the target for 3 seconds. Standard and weak enemies are additionally knocked down. Only usable in stealth mode."
+column = 2
+
+[[tree.talent]]
+id = "energized_shock"
+level = 27
+is_default = true
+[tree.talent.imperial]
+name = "Energized Shock"
+icon = "sorcsage_overloaded_strike_imp"
+description = "Shock's critical hit damage is increased by 50% and dealing damage with Shock extends the duration of mind control by 3 seconds to targets already affected by your mind control."
+column = 2
+[tree.talent.republic]
+name = "Energized Project"
+icon = "sorcsage_overloaded_strike_rep"
+description = "Project's critical hit damage is increased by 50% and dealing damage with Project extends the duration of mind control by 3 seconds to targets already affected by your mind control."
+column = 1
+
+[[tree.talent]]
+id = "force_magnetism"
+level = 27
+[tree.talent.imperial]
+name = "Force Magnetism"
+icon = "forceslam"
+description = "Force Cloak increases movement speed by 50%. Force Speed lasts 1 second longer and slows all enemies within 5 meters by 75% for 2.5 seconds when activated."
+column = 3
+[tree.talent.republic]
+name = "Force Magnetism"
+icon = "abl_sijc_assh_gaitmanip_motioncontrol"
+description = "Force Cloak increases movement speed by 50%. Force Speed lasts 1 second longer and slows all enemies within 5 meters by 75% for 2.5 seconds when activated."
+column = 3
+
+[[tree.talent]]
+id = "dusk_ward"
+level = 39
+[tree.talent.imperial]
+name = "Dusk Ward"
+icon = "upgrade_increaseThreat"
+description = "Each time you consume a charge of Dark Ward the cooldown of Force Cloak is reduced by 2 seconds. If Dark Ward is broken by damage it reduces the accuracy of all nearby enemies by 20% for 6 seconds."
+column = 1
+[tree.talent.republic]
+name = "Dusk Ward"
+icon = "upgrade_increaseThreat"
+description = "Each time you consume a charge of Kinetic Ward the cooldown of Force Cloak is reduced by 2 seconds. If Kinetic Ward is broken by damage it reduces the accuracy of all nearby enemies by 20% for 6 seconds."
+column = 2
+
+[[tree.talent]]
+id = "twilight_ward"
+level = 39
+[tree.talent.imperial]
+name = "Twilight Ward"
+icon = "upgrade_damageDirect_force"
+description = "Each time you consume a charge of Dark Ward the cooldown of Recklessness is decreased by 2 seconds. If Dark Ward is broken by damage it grants 1 charge of Recklessness to you."
+column = 2
+[tree.talent.republic]
+name = "Twilight Ward"
+icon = "upgrade_damageDirect_force"
+description = "Each time you consume a charge of Kinetic Ward the cooldown of Force Potency is decreased by 2 seconds. If Kinetic Ward is broken by damage it grants 1 charge of Force Potency to you."
+column = 3
+
+[[tree.talent]]
+id = "gloom_ward"
+level = 39
+is_default = true
+[tree.talent.imperial]
+name = "Gloom Ward"
+icon = "upgrade_addAOE"
+description = "Each time you consume a charge of Dark Ward the cooldown of Mass Mind Control is reduced by 2 seconds. If Dark Ward is broken by damage it deals damage to nearby targets, generates a high amount of threat and finishes the cooldowns of Discharge and Wither."
+column = 3
+[tree.talent.republic]
+name = "Gloom Ward"
+icon = "upgrade_addAOE"
+description = "Each time you consume a charge of Kinetic Ward the cooldown of Mass Mind Control is reduced by 2 seconds. If Kinetic Ward is broken by damage it deals damage to nearby targets, generates a high amount of threat and finishes the cooldowns of Force Breach and Slow Time."
+column = 1
+
+[[tree.talent]]
+id = "dark_forces"
+level = 43
+is_default = true
+[tree.talent.imperial]
+name = "Dark Forces"
+icon = "sinshad_dark_forces_imp"
+description = "Each time you deal damage to a target you have mind controlled you restore 2 Force and heal for 2% of your maximum health."
+column = 1
+[tree.talent.republic]
+name = "Light Forces"
+icon = "sinshad_dark_forces_rep"
+description = "Each time you deal damage to a target you have mind controlled you restore 2 Force and heal for 2% of your maximum health."
+column = 3
+
+[[tree.talent]]
+id = "reckless_defense"
+level = 43
+[tree.talent.imperial]
+name = "Reckless Defense"
+icon = "sinshad_purging_defense_imp"
+description = "Consuming a charge of Recklessness grants you and nearby allies Reckless Defense, increasing damage reduction by 5% per stack. Reckless Defense stacks up to 3 times and lasts 10 seconds."
+column = 2
+[tree.talent.republic]
+name = "Potent Defense"
+icon = "sinshad_purging_defense_rep"
+description = "Consuming a charge of Force Potency grants you and nearby allies Potent Defense, increasing damage reduction by 5% per stack. Potent Defense stacks up to 3 times and lasts 10 seconds."
+column = 1
+
+[[tree.talent]]
+id = "overcharge_saber"
+level = 43
+[tree.talent.imperial]
+name = "Overcharge Saber"
+icon = "sithwarrior"
+description = "Overcharges your lightsaber charge for 15 seconds, immediately restoring 15% of your max health, increasing the damage of all Charges by 50%, increasing the chance to trigger their effects by 25%, and healing you for when their effects are triggered. The triggered healing cannot occur more than once per second."
+column = 3
+[tree.talent.republic]
+name = "Battle Readiness"
+icon = "jumping_strike"
+description = "Ready yourself with the Force, immediately restoring 15% of your max health, increasing the damage of all Techniques by 50%, increasing the chance to trigger their effects by 25%, and healing you for when their effects are triggered. Lasts 15 seconds. The triggered healing cannot occur more than once per second."
+column = 2
+
+[[tree.talent]]
+id = "formless_phantom"
+level = 51
+is_default = true
+[tree.talent.imperial]
+name = "Formless Phantom"
+icon = "spiritarmor"
+description = "As Darkness, reduces all damage taken while stunned by 30%. As Deception and Hatred, reduces the damage taken from area attacks by 30%."
+column = 1
+[tree.talent.republic]
+name = "Intangible Spirit"
+icon = "spiritarmor"
+description = "As Kinetic Combat reduces all damage taken while stunned by 30%. As Infiltration and Serenity, reduces the damage taken from area attacks by 30%"
+column = 1
+
+[[tree.talent]]
+id = "fade"
+level = 51
+[tree.talent.imperial]
+name = "Fade"
+icon = "force"
+description = "Reduces the cooldown of Force Cloak by 30 seconds and extends its duration by 5 seconds."
+column = 2
+[tree.talent.republic]
+name = "Fade"
+icon = "healing"
+description = "Reduces the cooldown of Force Cloak by 30 seconds and extends its duration by 5 seconds."
+column = 3
+
+[[tree.talent]]
+id = "dark_stability"
+level = 51
+[tree.talent.imperial]
+name = "Dark Stability"
+icon = "abl_si_as_dark_stability"
+description = "Activating Deflection grants 6 seconds of immunity to stun, sleep, lift, and incapacitating effects."
+column = 3
+[tree.talent.republic]
+name = "Sturdiness"
+icon = "abl_jc_sh_sturdiness"
+description = "Activating Deflection grants 6 seconds of immunity to stun, sleep, lift, and incapacitating effects."
+column = 2
+
+[[tree.talent]]
+id = "obfuscating_speed"
+level = 64
+[tree.talent.imperial]
+name = "Obfuscating Speed"
+icon = "ass_uti_speed_surge"
+description = "Increases your movement speed by 15% and your effective stealth level by 10. Activating Shock, Ball Lightning, or Eradicate increases your movement speed by 50% for 9 seconds. This effect cannot occur more than once every 18 seconds."
+column = 1
+[tree.talent.republic]
+name = "Kinetic Surge"
+icon = "shad_uti_kinetic_acceleration"
+description = "Increases your movement speed by 15% and your effective stealth level by 10. Activating Project, Psychokinetic Blast, or Squelch increases your movement speed by 50% for 9 seconds. This effect cannot occur more than once every 18 seconds."
+column = 1
+
+[[tree.talent]]
+id = "force_phase"
+level = 64
+[tree.talent.imperial]
+name = "Force Phase"
+icon = "fade"
+description = "Force Speed and Phantom Stride grants Force Phase, removing all movement-impairing effects and granting immunity to them for 2 seconds."
+column = 2
+[tree.talent.republic]
+name = "Force Phase"
+icon = "fade"
+description = "Force Speed and Shadow Stride grants Force Phase, removing all movement-impairing effects and granting immunity to them for 2 seconds."
+column = 2
+
+[[tree.talent]]
+id = "lambaste"
+level = 64
+is_default = true
+[tree.talent.imperial]
+name = "Lambaste"
+icon = "whirlingassault"
+description = "Increases the damage dealt by Lacerate by 25%."
+column = 3
+[tree.talent.republic]
+name = "Lambaste"
+icon = "bladedance"
+description = "Increases the damage done by Whirling Blow by 25%."
+column = 3
+
+[[tree.talent]]
+id = "overload"
+level = 68
+[tree.talent.imperial]
+name = "Overload"
+icon = "overload"
+description = "Deals energy damage and knocks back up to 8 enemies within a 15-meter cone in front of you, binding them in electricity and immobilizing them for 5 seconds. Standard and weak enemies are additionally knocked down for 3 seconds. Direct damage dealt after 2 seconds ends the immobilize effect prematurely."
+column = 1
+[tree.talent.republic]
+name = "Force Wave"
+icon = "shockwave"
+description = "Deals kinetic damage and knocks back up to 8 enemies within a 15-meter cone in front of you, unbalancing them and immobilizing them for 5 seconds. Standard and weak enemies are additionally knocked down for 3 seconds. Direct damage dealt after 2 seconds ends the immobilize effect prematurely."
+column = 2
+
+[[tree.talent]]
+id = "severing_slash"
+level = 68
+is_default = true
+[tree.talent.imperial]
+name = "Severing Slash"
+icon = "Severing_Slash_6_0"
+description = "Strikes targets in a cone, dealing weapon damage and slowing their movement speed by 50% for 3 seconds."
+column = 2
+[tree.talent.republic]
+name = "Cleaving Cut"
+icon = "Severing_Slash_6_0_shadow"
+description = "Strikes targets in a cone, dealing weapon damage and slowing their movement speed by 50% for 3 seconds."
+column = 1
+
+[[tree.talent]]
+id = "whirlwind"
+level = 68
+[tree.talent.imperial]
+name = "Whirlwind"
+icon = "whirlwind"
+description = "Traps the target in a whirlwind for 8 seconds. Non-player, non-standard, and non-weak targets heal rapidly while trapped. Damage causes this effect to end prematurely."
+column = 3
+[tree.talent.republic]
+name = "Force Lift"
+icon = "skydrop"
+description = "Lifts the target helplessly into the air, preventing all action for up to 8 seconds. Non-player, non-standard and non-weak targets heal rapidly while lifted out of harm's way. Damage will break the effect prematurely."
+column = 3
+
+[[tree.talent]]
+id = "reaper_s_rush"
+level = 73
+is_default = true
+[tree.talent.imperial]
+name = "Reaper's Rush"
+icon = "abl_si_as_reapers_rush"
+description = "Phantom Stride grants Reaper's Rush, allowing your next Assassinate to be used on any target, regardless of remaining health. Reaper's Rush lasts for 10 seconds. Additionally, if the target of your Phantom Stride is killed within 10 seconds of using Phantom Stride, Phantom Stride's cooldown is reset."
+column = 1
+[tree.talent.republic]
+name = "Stalker's Swiftness"
+icon = "abl_jc_sh_stalkers_swiftness"
+description = "Shadow Stride grants Stalker's Swiftness, allowing your next Spinning Strike to be used on any target, regardless of remaining health. Stalker's Swiftness lasts for 10 seconds. Additionally, if the target of your Shadow Stride is killed within 10 seconds of using Shadow Stride, Shadow Stride's cooldown is reset."
+column = 1
+
+[[tree.talent]]
+id = "avoidance"
+level = 73
+[tree.talent.imperial]
+name = "Avoidance"
+icon = "siupstartslave"
+description = "Reduces the cooldown of Jolt by 3 seconds, Unbreakable Will by 45 seconds, and Force Speed by 7 seconds."
+column = 2
+[tree.talent.republic]
+name = "Celerity"
+icon = "mentalblock"
+description = "Reduces the cooldown of Mind Snap by 3 seconds, Force of Will by 45 seconds, and Force Speed by 7 seconds."
+column = 2
+
+[[tree.talent]]
+id = "shroud_of_madness"
+level = 73
+[tree.talent.imperial]
+name = "Shroud of Madness"
+icon = "abl_si_as_shroud_madness"
+description = "Activating Force Cloak grants 2 seconds of Force Shroud."
+column = 3
+[tree.talent.republic]
+name = "Cloak of Resilience"
+icon = "abl_jc_sh_cloak_resilience"
+description = "Activating Force Cloak grants 2 seconds of Resilience."
+column = 3

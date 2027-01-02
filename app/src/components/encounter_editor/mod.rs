@@ -176,8 +176,9 @@ pub fn NpcIdChipEditor(ids: Vec<i64>, on_change: EventHandler<Vec<i64>>) -> Elem
 }
 
 use crate::api;
+use crate::components::definition_problems::DefinitionProblems;
 use crate::components::toast::{ToastSeverity, use_toast};
-use crate::types::{AreaListItem, BossWithPath, ImportPreview, Ui};
+use crate::types::{AreaListItem, BossWithPath, DefinitionProblem, ImportPreview, Ui};
 
 pub use tabs::BossTabs;
 
@@ -235,6 +236,16 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
 
     let mut import_preview = use_signal(|| None::<ImportPreview>);
     let mut import_toml_content = use_signal(String::new);
+
+    let mut problems = use_signal(Vec::<DefinitionProblem>::new);
+    // Every save shows up in one of the two
+    use_effect(move || {
+        let _ = (areas.read(), bosses.read());
+        spawn(async move {
+            let found = api::get_encounter_problems().await;
+            problems.set(found);
+        });
+    });
 
     use_effect(move || {
         spawn(async move {
@@ -451,6 +462,7 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
 
             // ─── Main: the open boss ──────────────────────────────────────────
             div { class: "editor-main boss-editor",
+                DefinitionProblems { problems: problems() }
                 if let Some(area) = selected_area() {
                     EditorHeader {
                         area_name: area.name.clone(),

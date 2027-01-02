@@ -1,11 +1,11 @@
 use super::ctx::OverviewTableData;
 use crate::api::{PvpFaction, RaidOverviewRow};
-use crate::components::encounter_types::{EncounterSummary, group_by_area};
+use crate::components::encounter_types::{FinishedFight, group_by_area};
 use crate::components::overview_columns::column;
 use baras_types::OverviewColumn;
 
 /// (area name, difficulty, encounters newest-first), newest area first
-pub(super) type AreaSections = Vec<(String, Option<String>, Vec<EncounterSummary>)>;
+pub(super) type AreaSections = Vec<(String, Option<String>, Vec<FinishedFight>)>;
 
 pub(super) fn overview_table(data: &[RaidOverviewRow], sort_col: OverviewColumn, sort_asc: bool) -> OverviewTableData {
     let mut rows: Vec<RaidOverviewRow> = data
@@ -34,19 +34,19 @@ pub(super) fn overview_table(data: &[RaidOverviewRow], sort_col: OverviewColumn,
     }
 }
 
-// Bosses only: is_phase_start moves to the next visible encounter so phase boundaries survive; PvP matches count as bosses
-pub(super) fn filter_history(history: Vec<EncounterSummary>, bosses_only: bool) -> Vec<EncounterSummary> {
+// Bosses only: starts_section moves to the next visible encounter so phase boundaries survive; PvP matches count as bosses
+pub(super) fn filter_history(history: Vec<FinishedFight>, bosses_only: bool) -> Vec<FinishedFight> {
     if bosses_only {
         let mut pending_phase_start = false;
         history
             .into_iter()
             .filter_map(|mut e| {
-                if e.is_phase_start {
+                if e.starts_section {
                     pending_phase_start = true;
                 }
-                if e.boss_name.is_some() || e.encounter_type == "PvP" {
+                if e.boss_name.is_some() || e.kind == "pvp" {
                     if pending_phase_start {
-                        e.is_phase_start = true;
+                        e.starts_section = true;
                         pending_phase_start = false;
                     }
                     Some(e)
@@ -60,7 +60,7 @@ pub(super) fn filter_history(history: Vec<EncounterSummary>, bosses_only: bool) 
     }
 }
 
-pub(super) fn area_sections(filtered: &[EncounterSummary]) -> AreaSections {
+pub(super) fn area_sections(filtered: &[FinishedFight]) -> AreaSections {
     group_by_area(filtered)
         .into_iter()
         .map(|(area, diff, encs)| {

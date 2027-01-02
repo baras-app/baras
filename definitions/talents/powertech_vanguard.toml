@@ -1,0 +1,1045 @@
+version = 1
+
+[[tree]]
+discipline = "Pyrotech"
+default_gear = ["flame_dissipation", "shock_trooper", "mandalorian_armaments"]
+
+[[tree.talent]]
+id = "primed_ignition"
+level = 23
+[tree.talent.imperial]
+name = "Primed Ignition"
+icon = "abl_bh_pt_engulfing_flames"
+description = "Flaming Fist charges your vambrace with volatile fuel, causing your next Immolate or Flame Burst to deal 30% more damage. This effect can only occur once every 30 seconds."
+column = 1
+[tree.talent.republic]
+name = "Heavy Plasma Round"
+icon = "abl_tr_co_one_man_army"
+description = "Shockstrike loads your weapon with overheated plasma, causing your next Plasma Flare or Ion Pulse to deal 30% more damage. This effect can only occur once every 30 seconds."
+column = 2
+
+[[tree.talent]]
+id = "open_flame"
+level = 23
+[tree.talent.imperial]
+name = "Open Flame"
+icon = "abl_bh_pt_fuel_additives"
+description = "Flaming Fist deals damage up to 4 enemies within 5 meters of the primary target."
+column = 2
+[tree.talent.republic]
+name = "Tactical Strike"
+icon = "pistolwhip"
+description = "Shockstrike deals damage up to 4 enemies within 5 meters of the primary target."
+column = 3
+
+[[tree.talent]]
+id = "heatstroke"
+level = 23
+is_default = true
+[tree.talent.imperial]
+name = "Heatstroke"
+icon = "plasmaclip"
+description = "Flaming Fist builds a stack of Heatstroke increasing the damage of your Combustible Gas Cylinder by 25% per stack. Lasts for 20 seconds. This effect can stack up to 4 times."
+column = 3
+[tree.talent.republic]
+name = "Suppressive Heat"
+icon = "plasmaclip"
+description = "Shockstrike builds a stack of Suppressive Heat increasing the damage of your Plasma Cell by 25% per stack. Lasts for 20 seconds. This effect can stack up to 4 times."
+column = 1
+
+[[tree.talent]]
+id = "heat_chain"
+level = 27
+[tree.talent.imperial]
+name = "Heat Chain"
+icon = "abl_bhtr_ptvg_accelerated_reel"
+description = "Grappling Hook is engulfed in fire and places Heat Chain on the target. This deals elemental damage and slows the target over 6 seconds."
+column = 1
+[tree.talent.republic]
+name = "Blazing Harpoon"
+icon = "abl_bhtr_ptvg_accelerated_reel"
+description = "Harpoon cable is engulfed in fire and places Blazing Harpoon on the target. This deals elemental damage and slows the target over 6 seconds."
+column = 1
+
+[[tree.talent]]
+id = "manhunter"
+level = 27
+[tree.talent.imperial]
+name = "Manhunter"
+icon = "frenzy"
+description = "Grapple gets two charges and finishes the cooldown of Rocket Punch and Flaming Fist."
+column = 2
+[tree.talent.republic]
+name = "Reserved Cables"
+icon = "frenzy"
+description = "Harpoon gets two charges and finishes the cooldown of Stockstrike."
+column = 3
+
+[[tree.talent]]
+id = "jet_charge"
+level = 27
+is_default = true
+[tree.talent.imperial]
+name = "Jet Charge"
+icon = "jetcharge"
+description = "Jet to a distant target, dealing kinetic damage, interrupting the target's current action and immobilizing the target for 2 seconds. Cannot be used against targets in cover. Using Jet Charge grants Battering Ram, resetting the cooldown of Jet Charge and increasing movement speed by 30% for 6 seconds. While Battering Ram is active, Jet Charge may be used once within 10 meters of the target and deals 50% additional damage but does not cause an additional interrupt, immobilize or charge. This effect cannot occur more than once every 15 seconds."
+column = 3
+[tree.talent.republic]
+name = "Storm"
+icon = "chargedplating"
+description = "Storm a distant target, dealing kinetic damage, interrupting the target's current action and immobilizing the target for 2 seconds. Cannot be used against targets in cover. Using Storm grants Battering Blitz, resetting the cooldown of Storm and increasing movement speed by 30% for 6 seconds. While Battering Blitz is active, Storm may be used once within 10 meters of the target and deals 50% additional damage but does not cause an additional interrupt, immobilize or charge. This effect cannot occur more than once every 15 seconds."
+column = 2
+
+[[tree.talent]]
+id = "mandalorian_warhead"
+level = 39
+[tree.talent.imperial]
+name = "Mandalorian Warhead"
+icon = "manda_warhead_imp"
+description = "Fires a missile that explodes on contact, igniting the target for elemental damage. In addition, Mandalorian Warhead will now make targets assailiable, increasing the elemental and internal damage the targets take by 7%. Replaces Incendiary Missile"
+column = 1
+[tree.talent.republic]
+name = "Armor Piercing Round"
+icon = "abl_sm_gu_sow_chaos"
+description = "Fires a missile that explodes on contact, igniting the target for elemental damage. In addition, Armor Piercing Round will apply assailiable to targets it damages. Assailiable targets take 7% more elemental and internal damage. Replaces Incendiary Round"
+column = 3
+
+[[tree.talent]]
+id = "primed_rail_shot"
+level = 39
+is_default = true
+[tree.talent.imperial]
+name = "Primed Rail Shot"
+icon = "merc_uti_adhesive_supplements"
+description = "When you deal damage with Incendiary Missile, your next Rail Shot applies Burning Shot, dealing elemental damage over 12 seconds. This effect can occur once every 10 seconds."
+column = 2
+[tree.talent.republic]
+name = "Heated Bolt"
+icon = "merc_uti_adhesive_supplements"
+description = "When you deal damage with Incendiary Round, your next High Impact Bolt applies Burning Bolt, dealing elemental damage over 12 seconds. This effect can occur once every 10 seconds."
+column = 2
+
+[[tree.talent]]
+id = "whistling_birds"
+level = 39
+[tree.talent.imperial]
+name = "Whistling Birds"
+icon = "missilefan"
+description = "Incendiary Missile deals damage up to 4 targets and applies a detonator to each target it hits. When the targets are hit by Searing Wave each detonator explodes dealing damage to each target."
+column = 3
+[tree.talent.republic]
+name = "Primed Det Packs"
+icon = "democharge"
+description = "Incendiary Round deals damage up to 4 targets and applies a detonator to each target it hits. When the targets are hit by Ion Wave each detonator explodes dealing damage to each target."
+column = 1
+
+[[tree.talent]]
+id = "boiling_point"
+level = 43
+[tree.talent.imperial]
+name = "Boiling Point"
+icon = "abl_sw_ju_consuming_rage"
+description = "When activating Kolto Overload you gain Boiling Point. This allows your next Thermal Yield to gain an additional stack and return damage to attackers or your next Sonic Missile will heal allies and grant you 10% damage reduction."
+column = 1
+[tree.talent.republic]
+name = "Reactive Plating"
+icon = "bravado"
+description = "When activating Adrenaline Rush you gain Reactive Plating. This allows your next Durasteel Armor to gain an additional stack and return damage to attackers or your next Sonic Round will heal allies and grant you 10% damage reduction."
+column = 2
+
+[[tree.talent]]
+id = "chilled_retribution"
+level = 43
+is_default = true
+[tree.talent.imperial]
+name = "Chilled Retribution"
+icon = "carbonize"
+description = "When activating Energy Shield you gain 25% movement speed and immunity from incapacitating effects for 6 seconds. In addition when taking damage from direct attacks your cooldown on Carbonize is reduced by 2 seconds. This can occur once every 3 seconds."
+column = 2
+[tree.talent.republic]
+name = "Elite Vanguard"
+icon = "unleash"
+description = "When activating Reactive Shield you gain 25% movement speed and immunity from incapacitating effects for 6 seconds. In addition when taking damage from direct attacks your cooldown on Neural Surge is reduced by 2 seconds. This can occur once every 3 seconds."
+column = 1
+
+[[tree.talent]]
+id = "advanced_terminator_droid"
+level = 43
+[tree.talent.imperial]
+name = "Advanced Terminator Droid"
+icon = "probedroid"
+description = "Fires off a Terminator Droid to scan the area for 15 seconds, revealing stealthed opponents and immobilizing them for 3 seconds. In addition, all enemies inside the field of the Terminator Droid have their accuracy reduced by 10% and are slowed by 30%. Operation bosses cannot have their accuracy reduced."
+column = 3
+[tree.talent.republic]
+name = "Suppression Droid"
+icon = "probedroid"
+description = "Fires off a Suppression Droid to scan the area for 15 seconds, revealing stealthed opponents and immobilizing them for 3 seconds. In addition, all enemies inside the field of the Suppression Droid have their accuracy reduced by 10% and are slowed for 30%. Operation bosses cannot have their accuracy reduced."
+column = 3
+
+[[tree.talent]]
+id = "pyro_shield"
+level = 51
+is_default = true
+[tree.talent.imperial]
+name = "Pyro Shield"
+icon = "armormelt"
+description = "When activated, your Energy Shield ignites in a blaze, scorching attackers for elemental damage when they deal direct damage to you. This effect cannot occur more than once each second."
+column = 1
+[tree.talent.republic]
+name = "Electro Shield"
+icon = "portablecover"
+description = "When activated, your Reactive Shield charges with electricity, zapping attackers for elemental damage when they deal direct damage to you. This effect cannot occur more than once each second."
+column = 1
+
+[[tree.talent]]
+id = "gyroscopic_alignment_jets"
+level = 51
+[tree.talent.imperial]
+name = "Gyroscopic Alignment Jets"
+icon = "determination"
+description = "You vent 20 heat when stunned, immobilized, knocked down or otherwise incapacitated. Additionally, when this happens your next tech ability used within 15 seconds deals 10% more damage or healing."
+column = 2
+[tree.talent.republic]
+name = "Parallactic Combat Stims"
+icon = "stimulants"
+description = "You recharge 20 energy cells when stunned, immobilized, knocked down or otherwise incapacitated. Additionally, when this happens your next tech ability used within 15 seconds deals 10% more damage or healing."
+column = 2
+
+[[tree.talent]]
+id = "iron_will"
+level = 51
+[tree.talent.imperial]
+name = "Iron Will"
+icon = "abl_bhtr_ptvg_iron_will"
+description = "Reduces the cooldown of Determination by 30 seconds and the cooldown of Vent Heat by 15 seconds."
+column = 3
+[tree.talent.republic]
+name = "Iron Will"
+icon = "abl_bhtr_ptvg_iron_will"
+description = "Reduces the cooldown of Tenacity by 30 seconds and the cooldown of Recharge Cells by 15 seconds."
+column = 3
+
+[[tree.talent]]
+id = "reflective_armor"
+level = 64
+[tree.talent.imperial]
+name = "Reflective Armor"
+icon = "abl_bhtr_ptvg_reflective_armor"
+description = "When Close and Personal is triggered, it will also deal elemental damage to the attacker if the attacker is within 10 meters."
+column = 1
+[tree.talent.republic]
+name = "Reflective Armor"
+icon = "abl_bhtr_ptvg_reflective_armor"
+description = "When Into the Fray is triggered, it will also deal elemental damage to the attacker if the attacker is within 10 meters."
+column = 1
+
+[[tree.talent]]
+id = "hitman"
+level = 64
+is_default = true
+[tree.talent.imperial]
+name = "Hitman"
+icon = "pistolwhip"
+description = "Reduces the cooldown of Quell by 2 seconds. Additionally, damage taken while stunned is reduced by 30% for Shield Tech, and damage taken from area effects is reduced by 30% for Pyrotech and Advanced Prototype."
+column = 2
+[tree.talent.republic]
+name = "Frontline Defense"
+icon = "battlefrenzy"
+description = "Reduces the cooldown of Riot Strike by 2 seconds. Additionally, damage taken while stunned is reduced by 30% for Shield Specialist, and damage taken from area effects is reduced by 30% for Plasmatech and Tactics."
+column = 2
+
+[[tree.talent]]
+id = "suppressive_tools"
+level = 64
+[tree.talent.imperial]
+name = "Suppressive Tools"
+icon = "creepingterror"
+description = "Magnetic Blast, Flame Burst, and Flame Sweep reduce the movement speed of affected targets by 25% for 3 seconds. Additionally, Neural Dart slows the target by 50% for 6 seconds."
+column = 3
+[tree.talent.republic]
+name = "Entangling Tools"
+icon = "movementslowed"
+description = "Tactical Surge, Ion Pulse, and Explosive Surge reduce the movement speed of affected targets by 25% for 3 seconds. Additionally, Neural Jolt slows the target by 50% for 6 seconds."
+column = 3
+
+[[tree.talent]]
+id = "shield_cannon"
+level = 68
+[tree.talent.imperial]
+name = "Shield Cannon"
+icon = "cannonheal"
+description = "Damaging a target with your Shoulder Cannon missiles heals you for 3% of your total health."
+column = 1
+[tree.talent.republic]
+name = "Guard Cannon"
+icon = "cannonheal"
+description = "Damaging a target with your Shoulder Cannon missiles heals you for 3% of your total health."
+column = 1
+
+[[tree.talent]]
+id = "hydraulic_overrides"
+level = 68
+is_default = true
+[tree.talent.imperial]
+name = "Hydraulic Overrides"
+icon = "deflection"
+description = "Grants 8 seconds of immunity from movement-impairing effects, knockdowns and physics and increases movement speed by 60%."
+column = 2
+[tree.talent.republic]
+name = "Hold the Line"
+icon = "trepublicelite"
+description = "Grants 8 seconds of immunity from all movement-impairing effects, knockdowns and physics and increases movement speed by 60%."
+column = 3
+
+[[tree.talent]]
+id = "electro_dart"
+level = 68
+[tree.talent.imperial]
+name = "Electro Dart"
+icon = "taserjolt"
+description = "Fires an electro dart, dealing energy damage and stunning the target for 4 seconds."
+column = 3
+[tree.talent.republic]
+name = "Cryo Grenade"
+icon = "cryobanGrenade"
+description = "Hurls a cryo grenade that freezes the target, dealing energy damage and stunning it for 4 seconds."
+column = 2
+
+[[tree.talent]]
+id = "enhanced_paralytics"
+level = 73
+[tree.talent.imperial]
+name = "Enhanced Paralytics"
+icon = "abl_bh_pt_enhanced_paralytics"
+description = "Increases the stun durations of Electro Dart by 1 second and Carbonize by 0.5 seconds."
+column = 1
+[tree.talent.republic]
+name = "Paralytic Augs"
+icon = "abl_tr_vg_paralytic_augs"
+description = "Increases the stun durations of Cryo Grenade by 1 second and Neural Surge by 0.5 seconds."
+column = 1
+
+[[tree.talent]]
+id = "sonic_rebounder"
+level = 73
+is_default = true
+[tree.talent.imperial]
+name = "Sonic Rebounder"
+icon = "abl_bh_pt_sonic_rebounder"
+description = "Sonic Missile protects all friendly targets in its area of impact, excluding you, granting Sonic Rebounder, which reflects the next direct, single-target attack back at the attacker."
+column = 2
+[tree.talent.republic]
+name = "Sonic Rebounder"
+icon = "abl_tr_vg_sonic_rebounder"
+description = "Sonic Round protects all friendly targets in its area of impact, excluding you, granting Sonic Rebounder, which reflects the next direct, single-target attack back at the attacker."
+column = 3
+
+[[tree.talent]]
+id = "efficient_suit"
+level = 73
+[tree.talent.imperial]
+name = "Efficient Suit"
+icon = "abl_bh_pt_efficent_suit"
+description = "Allows Kolto Overload to be activated while stunned and causes Kolto Overload to purge most stun effects when activated. In addition, increases the range of Grapple and Shoulder Cannon by 10 meters and eliminates the heat generated by Electro Dart and Carbonize."
+column = 3
+[tree.talent.republic]
+name = "Efficient Tools"
+icon = "abl_tr_vg_efficent_tools"
+description = "Allows Adrenaline Rush to be activated while stunned and causes Adrenaline Rush to purge most stun effects when activated. In addition, Efficient Tools increases the range of Harpoon and Shoulder Cannon by 10 meters and eliminates the energy cell cost of Cryo Grenade and Neural Surge."
+column = 2
+
+[[tree]]
+discipline = "AdvancedPrototype"
+default_gear = ["energized_vambrace", "shock_trooper", "mandalorian_armaments"]
+
+[[tree.talent]]
+id = "retracted_refresh"
+level = 23
+[tree.talent.imperial]
+name = "Retracted Refresh"
+icon = "retractableblade"
+description = "When the bleed effect from Retractable Blade is refreshed, you deal additional damage to 4 targets within 5 meters."
+column = 1
+[tree.talent.republic]
+name = "Ricochet Rounds"
+icon = "abl_tr_co_blazing_barrel"
+description = "When the bleed effect from Gut is refreshed, you deal additional damage to 4 targets within 5 meters."
+column = 3
+
+[[tree.talent]]
+id = "jugular"
+level = 23
+is_default = true
+[tree.talent.imperial]
+name = "Jugular"
+icon = "hiltstrike"
+description = "When the bleed effect from Retractable Blade is refreshed, the target takes bonus kinetic damage."
+column = 2
+[tree.talent.republic]
+name = "Serrated Blade"
+icon = "trickblades"
+description = "When the bleed effect from Gut is refreshed, the target takes bonus kinetic damage."
+column = 2
+
+[[tree.talent]]
+id = "easy_prey"
+level = 23
+[tree.talent.imperial]
+name = "Easy Prey"
+icon = "easy_prey_imp"
+description = "When Retractable Blade ticks, you gain a stack of Easy Prey. Each stack increases the damage done by your next intial hit with Retractable Blade by 25%. Max stacks 4. This effect can only occur once every 3 seconds."
+column = 3
+[tree.talent.republic]
+name = "Tactical Knife"
+icon = "easy_prey_rep"
+description = "When Gut ticks, you gain a stack of Tactical Draw. Each stack increases the damage done by your next intial hit with Gut by 25%. Max stacks 4. This effect can only occur once every 3 seconds."
+column = 1
+
+[[tree.talent]]
+id = "manhunter"
+level = 27
+[tree.talent.imperial]
+name = "Manhunter"
+icon = "frenzy"
+description = "Grapple gets two charges and finishes the cooldown of Rocket Punch and Flaming Fist."
+column = 1
+[tree.talent.republic]
+name = "Reserved Cables"
+icon = "frenzy"
+description = "Harpoon gets two charges and finishes the cooldown of Stockstrike."
+column = 3
+
+[[tree.talent]]
+id = "jet_charge"
+level = 27
+is_default = true
+[tree.talent.imperial]
+name = "Jet Charge"
+icon = "jetcharge"
+description = "Jet to a distant target, dealing kinetic damage, interrupting the target's current action and immobilizing the target for 2 seconds. Cannot be used against targets in cover. Using Jet Charge grants Battering Ram, resetting the cooldown of Jet Charge and increasing movement speed by 30% for 6 seconds. While Battering Ram is active, Jet Charge may be used once within 10 meters of the target and deals 50% additional damage but does not cause an additional interrupt, immobilize or charge. This effect cannot occur more than once every 15 seconds."
+column = 2
+[tree.talent.republic]
+name = "Storm"
+icon = "chargedplating"
+description = "Storm a distant target, dealing kinetic damage, interrupting the target's current action and immobilizing the target for 2 seconds. Cannot be used against targets in cover. Using Storm grants Battering Blitz, resetting the cooldown of Storm and increasing movement speed by 30% for 6 seconds. While Battering Blitz is active, Storm may be used once within 10 meters of the target and deals 50% additional damage but does not cause an additional interrupt, immobilize or charge. This effect cannot occur more than once every 15 seconds."
+column = 1
+
+[[tree.talent]]
+id = "reel_and_rattle"
+level = 27
+[tree.talent.imperial]
+name = "Reel and Rattle"
+icon = "abl_bh_pt_reel_and_rattle"
+description = "Grapple deals tech damage to pulled targets and grants Reel and Rattle, causing your next Rocket Punch against the pulled target to deal 20% additional kinetic damage and stun the target for 3 seconds. This effect lasts for 6 seconds."
+column = 3
+[tree.talent.republic]
+name = "Pull and Pummel"
+icon = "abl_tr_va_pull_and_pummel"
+description = "Harpoon deals tech damage to pulled targets and grants Pull and Pummel, causing your next Stockstrike against the pulled target to deal 20% additional kinetic damage and stun the target for 3 seconds. This effect lasts for 6 seconds."
+column = 2
+
+[[tree.talent]]
+id = "power_burst"
+level = 39
+[tree.talent.imperial]
+name = "Power Burst"
+icon = "abl_bh_pt_mutilating_shards"
+description = "Energy Burst grants you Power Burst, increasing the damage of Flame Burst or Thermal Detonator by 4% per Energy Lode. Max stacks grant a 16% damage increase to Flame Burst or Thermal Detonator."
+column = 1
+[tree.talent.republic]
+name = "High Yield Explosives"
+icon = "democharge"
+description = "Cell Burst grants you High Yield Explosives, increasing the damage of Ion Pulse or Assault Plastique by 4% per Energy Lode. Max stacks grant a 16% damage increase to Ion Pulse and Assault Plastique."
+column = 1
+
+[[tree.talent]]
+id = "heat_zone"
+level = 39
+[tree.talent.imperial]
+name = "Heat Zone"
+icon = "snipe_pass_field_command"
+description = "When Energy Burst deals damage to a target, it hits up to 3 additional targets with Energy Burst's intial damage within 5 meters."
+column = 2
+[tree.talent.republic]
+name = "Kill Zone"
+icon = "snipe_pass_field_command"
+description = "When Cell Burst deals damage to a target, it hits up to 3 additional targets with Cell Burst's intial damage within 5 meters."
+column = 3
+
+[[tree.talent]]
+id = "lingering_heat"
+level = 39
+is_default = true
+[tree.talent.imperial]
+name = "Lingering Heat"
+icon = "pt_pass_energy_burn"
+description = "Energy Burst applies an additional burn dealing elemental damage over 12 seconds."
+column = 3
+[tree.talent.republic]
+name = "Superheated Cells"
+icon = "van_pass_cell_burn"
+description = "Cell Burst applies an additional burn dealing elemental damage over 12 seconds."
+column = 2
+
+[[tree.talent]]
+id = "advanced_yield"
+level = 43
+[tree.talent.imperial]
+name = "Advanced Yield"
+icon = "abl_bh_pt_override_pressure_limiters"
+description = "Increases the range of Flame Burst, Magnetic Blast, Shatter Slug, Deadly Onslaught, Energy Burst, and Rail Shot to 15 meters. In addition, Retractable Blade ticks decrease the cooldown of Power Yield by 1 second. This effect can occur once every 10 seconds."
+column = 1
+[tree.talent.republic]
+name = "Advanced Infantry Tactics"
+icon = "abl_tr_va_override_energy_constraints"
+description = "Increases the range of Ion Pulse, Tactical Surge, Flak Shell, Artillery Blitz, Cell Burst, and High Impace Bolt to 15 meters. In addition, Gut ticks decrease the cooldown of Balmorran Advanced Weaponry by 1 second. This effect can occur once every 10 seconds."
+column = 1
+
+[[tree.talent]]
+id = "advanced_shielding"
+level = 43
+is_default = true
+[tree.talent.imperial]
+name = "Advanced Shielding"
+icon = "adv_shielding_imp"
+description = "When activating Energy Shield you gain Advanced Shielding, making your next Kolto Overload heal up to 45% health or your next Power Yield last for 15 seconds."
+column = 2
+[tree.talent.republic]
+name = "War Machine"
+icon = "adv_shielding_rep"
+description = "When activating Reactive Shield you gain War Machine, making your next Adrenaline Rush heal up to 45% health or your next Balmorran Advanced Weaponry last for 15 seconds."
+column = 2
+
+[[tree.talent]]
+id = "advanced_terminator_droid"
+level = 43
+[tree.talent.imperial]
+name = "Advanced Terminator Droid"
+icon = "probedroid"
+description = "Fires off a Terminator Droid to scan the area for 15 seconds, revealing stealthed opponents and immobilizing them for 3 seconds. In addition, all enemies inside the field of the Terminator Droid have their accuracy reduced by 10% and are slowed by 30%. Operation bosses cannot have their accuracy reduced."
+column = 3
+[tree.talent.republic]
+name = "Suppression Droid"
+icon = "probedroid"
+description = "Fires off a Suppression Droid to scan the area for 15 seconds, revealing stealthed opponents and immobilizing them for 3 seconds. In addition, all enemies inside the field of the Suppression Droid have their accuracy reduced by 10% and are slowed for 30%. Operation bosses cannot have their accuracy reduced."
+column = 3
+
+[[tree.talent]]
+id = "pyro_shield"
+level = 51
+is_default = true
+[tree.talent.imperial]
+name = "Pyro Shield"
+icon = "armormelt"
+description = "When activated, your Energy Shield ignites in a blaze, scorching attackers for elemental damage when they deal direct damage to you. This effect cannot occur more than once each second."
+column = 1
+[tree.talent.republic]
+name = "Electro Shield"
+icon = "portablecover"
+description = "When activated, your Reactive Shield charges with electricity, zapping attackers for elemental damage when they deal direct damage to you. This effect cannot occur more than once each second."
+column = 1
+
+[[tree.talent]]
+id = "gyroscopic_alignment_jets"
+level = 51
+[tree.talent.imperial]
+name = "Gyroscopic Alignment Jets"
+icon = "determination"
+description = "You vent 20 heat when stunned, immobilized, knocked down or otherwise incapacitated. Additionally, when this happens your next tech ability used within 15 seconds deals 10% more damage or healing."
+column = 2
+[tree.talent.republic]
+name = "Parallactic Combat Stims"
+icon = "stimulants"
+description = "You recharge 20 energy cells when stunned, immobilized, knocked down or otherwise incapacitated. Additionally, when this happens your next tech ability used within 15 seconds deals 10% more damage or healing."
+column = 2
+
+[[tree.talent]]
+id = "iron_will"
+level = 51
+[tree.talent.imperial]
+name = "Iron Will"
+icon = "abl_bhtr_ptvg_iron_will"
+description = "Reduces the cooldown of Determination by 30 seconds and the cooldown of Vent Heat by 15 seconds."
+column = 3
+[tree.talent.republic]
+name = "Iron Will"
+icon = "abl_bhtr_ptvg_iron_will"
+description = "Reduces the cooldown of Tenacity by 30 seconds and the cooldown of Recharge Cells by 15 seconds."
+column = 3
+
+[[tree.talent]]
+id = "reflective_armor"
+level = 64
+[tree.talent.imperial]
+name = "Reflective Armor"
+icon = "abl_bhtr_ptvg_reflective_armor"
+description = "When Close and Personal is triggered, it will also deal elemental damage to the attacker if the attacker is within 10 meters."
+column = 1
+[tree.talent.republic]
+name = "Reflective Armor"
+icon = "abl_bhtr_ptvg_reflective_armor"
+description = "When Into the Fray is triggered, it will also deal elemental damage to the attacker if the attacker is within 10 meters."
+column = 1
+
+[[tree.talent]]
+id = "hitman"
+level = 64
+is_default = true
+[tree.talent.imperial]
+name = "Hitman"
+icon = "pistolwhip"
+description = "Reduces the cooldown of Quell by 2 seconds. Additionally, damage taken while stunned is reduced by 30% for Shield Tech, and damage taken from area effects is reduced by 30% for Pyrotech and Advanced Prototype."
+column = 2
+[tree.talent.republic]
+name = "Frontline Defense"
+icon = "battlefrenzy"
+description = "Reduces the cooldown of Riot Strike by 2 seconds. Additionally, damage taken while stunned is reduced by 30% for Shield Specialist, and damage taken from area effects is reduced by 30% for Plasmatech and Tactics."
+column = 2
+
+[[tree.talent]]
+id = "suppressive_tools"
+level = 64
+[tree.talent.imperial]
+name = "Suppressive Tools"
+icon = "creepingterror"
+description = "Magnetic Blast, Flame Burst, and Flame Sweep reduce the movement speed of affected targets by 25% for 3 seconds. Additionally, Neural Dart slows the target by 50% for 6 seconds."
+column = 3
+[tree.talent.republic]
+name = "Entangling Tools"
+icon = "movementslowed"
+description = "Tactical Surge, Ion Pulse, and Explosive Surge reduce the movement speed of affected targets by 25% for 3 seconds. Additionally, Neural Jolt slows the target by 50% for 6 seconds."
+column = 3
+
+[[tree.talent]]
+id = "shield_cannon"
+level = 68
+[tree.talent.imperial]
+name = "Shield Cannon"
+icon = "cannonheal"
+description = "Damaging a target with your Shoulder Cannon missiles heals you for 3% of your total health."
+column = 1
+[tree.talent.republic]
+name = "Guard Cannon"
+icon = "cannonheal"
+description = "Damaging a target with your Shoulder Cannon missiles heals you for 3% of your total health."
+column = 1
+
+[[tree.talent]]
+id = "hydraulic_overrides"
+level = 68
+is_default = true
+[tree.talent.imperial]
+name = "Hydraulic Overrides"
+icon = "deflection"
+description = "Grants 8 seconds of immunity from movement-impairing effects, knockdowns and physics and increases movement speed by 60%."
+column = 2
+[tree.talent.republic]
+name = "Hold the Line"
+icon = "trepublicelite"
+description = "Grants 8 seconds of immunity from all movement-impairing effects, knockdowns and physics and increases movement speed by 60%."
+column = 3
+
+[[tree.talent]]
+id = "electro_dart"
+level = 68
+[tree.talent.imperial]
+name = "Electro Dart"
+icon = "taserjolt"
+description = "Fires an electro dart, dealing energy damage and stunning the target for 4 seconds."
+column = 3
+[tree.talent.republic]
+name = "Cryo Grenade"
+icon = "cryobanGrenade"
+description = "Hurls a cryo grenade that freezes the target, dealing energy damage and stunning it for 4 seconds."
+column = 2
+
+[[tree.talent]]
+id = "enhanced_paralytics"
+level = 73
+[tree.talent.imperial]
+name = "Enhanced Paralytics"
+icon = "abl_bh_pt_enhanced_paralytics"
+description = "Increases the stun durations of Electro Dart by 1 second and Carbonize by 0.5 seconds."
+column = 1
+[tree.talent.republic]
+name = "Paralytic Augs"
+icon = "abl_tr_vg_paralytic_augs"
+description = "Increases the stun durations of Cryo Grenade by 1 second and Neural Surge by 0.5 seconds."
+column = 1
+
+[[tree.talent]]
+id = "sonic_rebounder"
+level = 73
+is_default = true
+[tree.talent.imperial]
+name = "Sonic Rebounder"
+icon = "abl_bh_pt_sonic_rebounder"
+description = "Sonic Missile protects all friendly targets in its area of impact, excluding you, granting Sonic Rebounder, which reflects the next direct, single-target attack back at the attacker."
+column = 2
+[tree.talent.republic]
+name = "Sonic Rebounder"
+icon = "abl_tr_vg_sonic_rebounder"
+description = "Sonic Round protects all friendly targets in its area of impact, excluding you, granting Sonic Rebounder, which reflects the next direct, single-target attack back at the attacker."
+column = 3
+
+[[tree.talent]]
+id = "efficient_suit"
+level = 73
+[tree.talent.imperial]
+name = "Efficient Suit"
+icon = "abl_bh_pt_efficent_suit"
+description = "Allows Kolto Overload to be activated while stunned and causes Kolto Overload to purge most stun effects when activated. In addition, increases the range of Grapple and Shoulder Cannon by 10 meters and eliminates the heat generated by Electro Dart and Carbonize."
+column = 3
+[tree.talent.republic]
+name = "Efficient Tools"
+icon = "abl_tr_vg_efficent_tools"
+description = "Allows Adrenaline Rush to be activated while stunned and causes Adrenaline Rush to purge most stun effects when activated. In addition, Efficient Tools increases the range of Harpoon and Shoulder Cannon by 10 meters and eliminates the energy cell cost of Cryo Grenade and Neural Surge."
+column = 2
+
+[[tree]]
+discipline = "ShieldTech"
+default_gear = ["overwhelming_offense", "supercommando", "second_wind"]
+
+[[tree.talent]]
+id = "counter_attack"
+level = 23
+[tree.talent.imperial]
+name = "Counter Attack"
+icon = "marktarget"
+description = "Shielding an attack grants Counter Attack, increasing the damage of Firestorm and Rail Shot by 10%. This effect can occur once every 10 seconds, lasts for 20 seconds, and is removed once you deal damage with Rail Shot."
+column = 1
+[tree.talent.republic]
+name = "Defensive Armor"
+icon = "highimpactround"
+description = "Shielding an attack grants Defensive Armor, increasing the damage of Ion Storm and High Impact Bolt by 10%. This effect can occur once every 10 seconds, lasts for 20 seconds, and is removed once you deal damage with High Impact Bolt."
+column = 3
+
+[[tree.talent]]
+id = "target_rich_environment"
+level = 23
+is_default = true
+[tree.talent.imperial]
+name = "Target Rich Environment"
+icon = "swwarhardenednoble"
+description = "Dealing damage with Firestorm grants you a stack of Target Rich Environment for each enemy you hit, increasing the damage of your Tech and Elemental attacks by 3% per stack. Lasts for 10 seconds and stacks up to 8 times."
+column = 2
+[tree.talent.republic]
+name = "Pointman"
+icon = "swwarhardenednoble"
+description = "Dealing damage with Ion Storm grants you a stack of Point Man for each enemy you hit, increasing the damage of your Tech and Elemental attacks by 3% per stack. Lasts for 10 seconds and stacks up to 8 times."
+column = 2
+
+[[tree.talent]]
+id = "heavy_flamethrower"
+level = 23
+[tree.talent.imperial]
+name = "Heavy Flamethrower"
+icon = "bountyhunter"
+description = "Torches everything in a 10-meter cone with a flamethrower, dealing elemental damage to up to 8 targets and generating 28 heat over the duration. Affected targets are impaired for 45 seconds, reducing their Force and Tech damage by 5%. Can not be interrupted. Replaces Firestorm."
+column = 3
+[tree.talent.republic]
+name = "Pulse Cannon"
+icon = "highenergyclip"
+description = "Shocks everything in a 10-meter cone with a Pulse Cannon, dealing elemental damage to up to 8 targets and depleting 28 energy cells over the duration. Affected targets are impaired for 45 seconds, reducing their Force and Tech damage by 5%. Can not be interrupted. Replaces Ion Storm"
+column = 1
+
+[[tree.talent]]
+id = "manhunter"
+level = 27
+is_default = true
+[tree.talent.imperial]
+name = "Manhunter"
+icon = "frenzy"
+description = "Grapple gets two charges and finishes the cooldown of Rocket Punch and Flaming Fist."
+column = 1
+[tree.talent.republic]
+name = "Reserved Cables"
+icon = "frenzy"
+description = "Harpoon gets two charges and finishes the cooldown of Stockstrike."
+column = 3
+
+[[tree.talent]]
+id = "extraction_plan"
+level = 27
+[tree.talent.imperial]
+name = "Extraction Plan"
+icon = "grapple"
+description = "Fires a grapple line that pulls the target to the Bounty Hunter and generates a high amount of threat. In addition, grapple can also pull allies. Cannot be used on targets in cover. Replaces Grapple."
+column = 2
+[tree.talent.republic]
+name = "Extraction Plan"
+icon = "grapple"
+description = "Fires a harpoon line that pulls the target to the Vanguard and generates a high amount of threat. In addition, the harpoon can also pull allies. Cannot be used on targets in cover. Replaces Harpoon."
+column = 1
+
+[[tree.talent]]
+id = "translocate"
+level = 27
+[tree.talent.imperial]
+name = "Translocate"
+icon = "pt_translocate"
+description = "Swap places with a group member and bestow a benign presence upon them for up to 6 seconds. Targets with a benign presence are ignored by most enemies, cannot be leapt to or pulled, and are immune to interrupts and ability activation pushback until they use an aggressive or healing ability. This ability is immune to activation pushback and only works on other players."
+column = 3
+[tree.talent.republic]
+name = "Transpose"
+icon = "van_transpose"
+description = "Swap places with a group member and bestow a benign presence upon them for up to 6 seconds. Targets with a benign presence are ignored by most enemies, cannot be leapt to or pulled, and are immune to interrupts and ability activation pushback until they use an aggressive or healing ability. This ability is immune to activation pushback and only works on other players."
+column = 2
+
+[[tree.talent]]
+id = "contracted_defense"
+level = 39
+is_default = true
+[tree.talent.imperial]
+name = "Contracted Defense"
+icon = "abl_bh_me_conflict_response_protocols"
+description = "Firing Heat Blast grants you a stack of Contracted Defense. This increases your shield chance by 1% per stack. In addition Flame Burst and Flame Sweep also generate a stack of Contracted Defense after firing the initial Heat Blast. If stacks fall off, Heat Blast will need to be refired in order for Flame Sweep and Flame Burst to build stacks. Max stack of 5."
+column = 1
+[tree.talent.republic]
+name = "Frontline Solider"
+icon = "abl_bh_me_conflict_response_protocols"
+description = "Firing Energy Blast grants you a stack of Frontline Solider. This increases your shield chance by 1% per stack. In addition Ion Pulse and Explosive Surge also generate a stack a of Frontline Solider. Max stack of 5."
+column = 2
+
+[[tree.talent]]
+id = "heat_release"
+level = 39
+[tree.talent.imperial]
+name = "Heat Release"
+icon = "electronics"
+description = "Grants a stack of Heat Release for every target hit by Heat Blast. Each stack increases Shield Rating by 1%. Max stacks of 4 for 10 seconds. In addition targets are slowed by 20% for 6 seconds."
+column = 2
+[tree.talent.republic]
+name = "High Impact Shot"
+icon = "armorPiercingClip"
+description = "Grants a stack of Impact for every target hit by Energy Blast. Each stack increases Shield Rating by 1%. Max stacks of 4 for 10 seconds. In addition targets are slowed by 20% for 6 seconds."
+column = 3
+
+[[tree.talent]]
+id = "payday"
+level = 39
+[tree.talent.imperial]
+name = "Payday"
+icon = "merc_pass_honed_lock"
+description = "Fires a shot that consumes all Heat Screens to deal elemental damage, and increase shield absorption by 25% for 6 seconds. This ability is only usable with 3 Heat Screens, generates 25% additional threat, and does not respect the global cooldown. In addition it grants 3% shield chance and reduces the cooldown of Neural Dart by 3 seconds. Replaces Heat Blast."
+column = 3
+[tree.talent.republic]
+name = "Disruptor Rifle"
+icon = "boltaction"
+description = "Fires a shot that consumes all Power Screens to deal elemental damage, and increase shield absorption by 25% for 6 seconds. This ability is only usable with 3 Power Screens, generates 25% additional threat, and does not respect the global cooldown. In addition it grants 3% shield chance and reduces the cooldown of Neural Jolt by 3 seconds. Replaces Energy Blast"
+column = 1
+
+[[tree.talent]]
+id = "mandalorian_iron"
+level = 43
+is_default = true
+[tree.talent.imperial]
+name = "Mandalorian Iron"
+icon = "manda_iron_imp"
+description = "Taking damage during Explosive Fuel reduces the cooldown on Energy Yield by 2 seconds. In addition taking direct damage builds a stack of Mandalorian Iron, increasing your damage reduction by 1%. Stacks up to 3 times. This effect can occur once every 1.2 seconds."
+column = 1
+[tree.talent.republic]
+name = "Cortosis Weave Armor"
+icon = "merc_pass_peacekeeper"
+description = "Taking damage during Battle Focus reduces the cooldown on Infused Kolto Packs by 2 seconds. In addition taking direct damage builds a stack of Cortosis, increasing your damage reduction by 1%. Stacks up to 3 times. This effect can only occur once every 1.2 seconds."
+column = 2
+
+[[tree.talent]]
+id = "reactive_missile"
+level = 43
+[tree.talent.imperial]
+name = "Reactive Missile"
+icon = "cc_defensive"
+description = "When receiving redirected damage from guard, the cooldown on sonic missile is decreased by 2 seconds. This effect can only occur once every 3 seconds."
+column = 2
+[tree.talent.republic]
+name = "Reactive Round"
+icon = "cc_defensive"
+description = "When receiving redirected damage from guard, the cooldown on Sonic Round is decreased by 2 seconds. This effect can only occur once every 3 seconds."
+column = 1
+
+[[tree.talent]]
+id = "advanced_terminator_droid"
+level = 43
+[tree.talent.imperial]
+name = "Advanced Terminator Droid"
+icon = "probedroid"
+description = "Fires off a Terminator Droid to scan the area for 15 seconds, revealing stealthed opponents and immobilizing them for 3 seconds. In addition, all enemies inside the field of the Terminator Droid have their accuracy reduced by 10% and are slowed by 30%. Operation bosses cannot have their accuracy reduced."
+column = 3
+[tree.talent.republic]
+name = "Suppression Droid"
+icon = "probedroid"
+description = "Fires off a Suppression Droid to scan the area for 15 seconds, revealing stealthed opponents and immobilizing them for 3 seconds. In addition, all enemies inside the field of the Suppression Droid have their accuracy reduced by 10% and are slowed for 30%. Operation bosses cannot have their accuracy reduced."
+column = 3
+
+[[tree.talent]]
+id = "pyro_shield"
+level = 51
+is_default = true
+[tree.talent.imperial]
+name = "Pyro Shield"
+icon = "armormelt"
+description = "When activated, your Energy Shield ignites in a blaze, scorching attackers for elemental damage when they deal direct damage to you. This effect cannot occur more than once each second."
+column = 1
+[tree.talent.republic]
+name = "Electro Shield"
+icon = "portablecover"
+description = "When activated, your Reactive Shield charges with electricity, zapping attackers for elemental damage when they deal direct damage to you. This effect cannot occur more than once each second."
+column = 1
+
+[[tree.talent]]
+id = "gyroscopic_alignment_jets"
+level = 51
+[tree.talent.imperial]
+name = "Gyroscopic Alignment Jets"
+icon = "determination"
+description = "You vent 20 heat when stunned, immobilized, knocked down or otherwise incapacitated. Additionally, when this happens your next tech ability used within 15 seconds deals 10% more damage or healing."
+column = 2
+[tree.talent.republic]
+name = "Parallactic Combat Stims"
+icon = "stimulants"
+description = "You recharge 20 energy cells when stunned, immobilized, knocked down or otherwise incapacitated. Additionally, when this happens your next tech ability used within 15 seconds deals 10% more damage or healing."
+column = 2
+
+[[tree.talent]]
+id = "iron_will"
+level = 51
+[tree.talent.imperial]
+name = "Iron Will"
+icon = "abl_bhtr_ptvg_iron_will"
+description = "Reduces the cooldown of Determination by 30 seconds and the cooldown of Vent Heat by 15 seconds."
+column = 3
+[tree.talent.republic]
+name = "Iron Will"
+icon = "abl_bhtr_ptvg_iron_will"
+description = "Reduces the cooldown of Tenacity by 30 seconds and the cooldown of Recharge Cells by 15 seconds."
+column = 3
+
+[[tree.talent]]
+id = "reflective_armor"
+level = 64
+[tree.talent.imperial]
+name = "Reflective Armor"
+icon = "abl_bhtr_ptvg_reflective_armor"
+description = "When Close and Personal is triggered, it will also deal elemental damage to the attacker if the attacker is within 10 meters."
+column = 1
+[tree.talent.republic]
+name = "Reflective Armor"
+icon = "abl_bhtr_ptvg_reflective_armor"
+description = "When Into the Fray is triggered, it will also deal elemental damage to the attacker if the attacker is within 10 meters."
+column = 1
+
+[[tree.talent]]
+id = "hitman"
+level = 64
+is_default = true
+[tree.talent.imperial]
+name = "Hitman"
+icon = "pistolwhip"
+description = "Reduces the cooldown of Quell by 2 seconds. Additionally, damage taken while stunned is reduced by 30% for Shield Tech, and damage taken from area effects is reduced by 30% for Pyrotech and Advanced Prototype."
+column = 2
+[tree.talent.republic]
+name = "Frontline Defense"
+icon = "battlefrenzy"
+description = "Reduces the cooldown of Riot Strike by 2 seconds. Additionally, damage taken while stunned is reduced by 30% for Shield Specialist, and damage taken from area effects is reduced by 30% for Plasmatech and Tactics."
+column = 2
+
+[[tree.talent]]
+id = "suppressive_tools"
+level = 64
+[tree.talent.imperial]
+name = "Suppressive Tools"
+icon = "creepingterror"
+description = "Magnetic Blast, Flame Burst, and Flame Sweep reduce the movement speed of affected targets by 25% for 3 seconds. Additionally, Neural Dart slows the target by 50% for 6 seconds."
+column = 3
+[tree.talent.republic]
+name = "Entangling Tools"
+icon = "movementslowed"
+description = "Tactical Surge, Ion Pulse, and Explosive Surge reduce the movement speed of affected targets by 25% for 3 seconds. Additionally, Neural Jolt slows the target by 50% for 6 seconds."
+column = 3
+
+[[tree.talent]]
+id = "shield_cannon"
+level = 68
+[tree.talent.imperial]
+name = "Shield Cannon"
+icon = "cannonheal"
+description = "Damaging a target with your Shoulder Cannon missiles heals you for 3% of your total health."
+column = 1
+[tree.talent.republic]
+name = "Guard Cannon"
+icon = "cannonheal"
+description = "Damaging a target with your Shoulder Cannon missiles heals you for 3% of your total health."
+column = 1
+
+[[tree.talent]]
+id = "hydraulic_overrides"
+level = 68
+is_default = true
+[tree.talent.imperial]
+name = "Hydraulic Overrides"
+icon = "deflection"
+description = "Grants 8 seconds of immunity from movement-impairing effects, knockdowns and physics and increases movement speed by 60%."
+column = 2
+[tree.talent.republic]
+name = "Hold the Line"
+icon = "trepublicelite"
+description = "Grants 8 seconds of immunity from all movement-impairing effects, knockdowns and physics and increases movement speed by 60%."
+column = 3
+
+[[tree.talent]]
+id = "electro_dart"
+level = 68
+[tree.talent.imperial]
+name = "Electro Dart"
+icon = "taserjolt"
+description = "Fires an electro dart, dealing energy damage and stunning the target for 4 seconds."
+column = 3
+[tree.talent.republic]
+name = "Cryo Grenade"
+icon = "cryobanGrenade"
+description = "Hurls a cryo grenade that freezes the target, dealing energy damage and stunning it for 4 seconds."
+column = 2
+
+[[tree.talent]]
+id = "enhanced_paralytics"
+level = 73
+[tree.talent.imperial]
+name = "Enhanced Paralytics"
+icon = "abl_bh_pt_enhanced_paralytics"
+description = "Increases the stun durations of Electro Dart by 1 second and Carbonize by 0.5 seconds."
+column = 1
+[tree.talent.republic]
+name = "Paralytic Augs"
+icon = "abl_tr_vg_paralytic_augs"
+description = "Increases the stun durations of Cryo Grenade by 1 second and Neural Surge by 0.5 seconds."
+column = 1
+
+[[tree.talent]]
+id = "sonic_rebounder"
+level = 73
+is_default = true
+[tree.talent.imperial]
+name = "Sonic Rebounder"
+icon = "abl_bh_pt_sonic_rebounder"
+description = "Sonic Missile protects all friendly targets in its area of impact, excluding you, granting Sonic Rebounder, which reflects the next direct, single-target attack back at the attacker."
+column = 2
+[tree.talent.republic]
+name = "Sonic Rebounder"
+icon = "abl_tr_vg_sonic_rebounder"
+description = "Sonic Round protects all friendly targets in its area of impact, excluding you, granting Sonic Rebounder, which reflects the next direct, single-target attack back at the attacker."
+column = 3
+
+[[tree.talent]]
+id = "efficient_suit"
+level = 73
+[tree.talent.imperial]
+name = "Efficient Suit"
+icon = "abl_bh_pt_efficent_suit"
+description = "Allows Kolto Overload to be activated while stunned and causes Kolto Overload to purge most stun effects when activated. In addition, increases the range of Grapple and Shoulder Cannon by 10 meters and eliminates the heat generated by Electro Dart and Carbonize."
+column = 3
+[tree.talent.republic]
+name = "Efficient Tools"
+icon = "abl_tr_vg_efficent_tools"
+description = "Allows Adrenaline Rush to be activated while stunned and causes Adrenaline Rush to purge most stun effects when activated. In addition, Efficient Tools increases the range of Harpoon and Shoulder Cannon by 10 meters and eliminates the energy cell cost of Cryo Grenade and Neural Surge."
+column = 2

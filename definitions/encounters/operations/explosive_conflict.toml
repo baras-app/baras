@@ -1931,7 +1931,7 @@ conditions = [
   { type = "counter_compare", counter_id = "walker_burns", operator = "eq", value = 1 },
 ]
 trigger = { type = "phase_ended", phase_id = "walker_burn" }
-end_trigger = { type = "entity_death", name = "Baradium Bomber" }
+end_trigger = { type = "entity_death", selector = ["Baradium Bomber"] }
 
 [[boss.phases]]
 id = "wk_pulsar"
@@ -1940,7 +1940,7 @@ conditions = [
   { type = "counter_compare", counter_id = "walker_burns", operator = "eq", value = 2 },
 ]
 trigger = { type = "phase_ended", phase_id = "walker_burn" }
-end_trigger = { type = "entity_death", name = "Baradium Bomber" }
+end_trigger = { type = "entity_death", selector = ["Baradium Bomber"] }
 
 # Kephess lands about 5s after both Pulsar Droids die.
 [[boss.phases]]

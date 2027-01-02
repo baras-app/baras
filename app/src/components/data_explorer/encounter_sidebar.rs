@@ -1,8 +1,9 @@
 use dioxus::prelude::*;
 
 use super::ctx::{ExplorerCtx, repaint_with};
+use super::fight_rows::{FightRow, boss_groups, is_trash, result_icon};
 use crate::api;
-use crate::components::overview_table::pct_tier;
+use crate::components::encounter_types::area_lines;
 use crate::components::toggle_switch::ToggleSwitch;
 use crate::components::{ToastSeverity, use_parsely_upload, use_toast};
 use crate::state::Feed;
@@ -27,6 +28,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
     repaint_with(encounters);
 
     let mut toast = use_toast();
+    let mut parsely_upload = use_parsely_upload();
 
     // Refetched when the log's encounters change or the backend writes a history file
     let mut history_version = use_signal(|| 0u32);
@@ -37,9 +39,16 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
         let (_, _) = (history_version(), encounters.read().len());
         async move { api::get_session_run_links().await }
     });
+    let area_uploads = use_resource(move || {
+        let (_, _) = ((parsely_upload.encounter_uploads)(), encounters.read().len());
+        async move { api::get_area_uploads().await }
+    });
 
-    let mut parsely_upload = use_parsely_upload();
-    let compare = use_context::<crate::components::compare::CompareCtl>();
+    let mut select = move |id: u32| {
+        feed.set(Feed::Pinned);
+        selected_encounter.set(Some(id));
+        spawn(api::show_fight_on_overlays(Some(id)));
+    };
 
     rsx! {
         aside { class: if *sidebar_collapsed.read() { "explorer-sidebar collapsed" } else { "explorer-sidebar" },
@@ -87,12 +96,13 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                 feed.set(Feed::Following);
                             }
                             spawn(async move {
+                                api::show_fight_on_overlays(None).await;
                                 if let Some(info) = api::get_session_info().await {
                                     if info.in_combat {
                                         feed.set(Feed::Live);
                                         selected_encounter.set(None);
                                     } else if let Some(list) = api::get_encounter_history().await {
-                                        let latest_id = list.last().map(|e| e.encounter_id as u32);
+                                        let latest_id = list.last().map(|e| e.fight_id as u32);
                                         encounters.set(list);
                                         if let Some(id) = latest_id {
                                             selected_encounter.set(Some(id));
@@ -140,7 +150,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                     area_encounters
                                         .iter()
                                         .rev()
-                                        .find_map(|e| links.iter().find(|l| l.encounter_id == e.encounter_id))
+                                        .find_map(|e| links.iter().find(|l| l.encounter_id == e.fight_id))
                                         .cloned()
                                 });
 
@@ -149,6 +159,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                 let one_line = difficulty.is_none() && instance_secs.is_none();
 
                                 rsx! {
+                                    div { class: "fight-area",
                                     div {
                                         class: "sidebar-section-header",
                                         onclick: move |_| {
@@ -161,7 +172,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                             collapsed_sections.set(set);
                                         },
                                         i { class: "fa-solid {chevron_class} collapse-icon" }
-                                        // Name on its own line so the meta and button never squeeze it
+                                        // Name on its own line so the meta and buttons never squeeze it
                                         div { class: if one_line { "section-lines one-line" } else { "section-lines" },
                                             span { class: "section-area", title: "{area_name}", "{area_name}" }
                                             if one_line {
@@ -169,7 +180,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                             } else {
                                             div { class: "section-meta",
                                                 if let Some(diff) = difficulty {
-                                                    span { class: "section-difficulty", title: "{diff}", "{baras_types::history::short_difficulty(&diff)} • " }
+                                                    span { class: "section-difficulty", title: "{diff}", "{baras_types::short_difficulty(&diff)} • " }
                                                 }
                                                 if let Some(secs) = instance_secs {
                                                     span { class: "section-difficulty", title: "Time in this instance",
@@ -178,10 +189,8 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                     }
                                                 }
                                                 span { class: "section-count", " ({area_encounters.len()})" }
-                                            }
-                                            }
-                                        }
                                         if let Some(link) = run_link {
+                                            div { class: "section-actions",
                                             button {
                                                 class: "section-run-link",
                                                 title: "Copy this run's card as an image, ready to paste into Discord",
@@ -208,7 +217,9 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                 class: "section-run-link",
                                                 "data-tip": "run-link",
                                                 title: "Open this run's raid summary",
-                                                onclick: move |e| {
+                                                onclick: {
+                                                    let link = link.clone();
+                                                    move |e: MouseEvent| {
                                                     e.stop_propagation();
                                                     let mut s = state.write();
                                                     s.history.selected_run = Some((link.filename.clone(), link.start_ms));
@@ -217,146 +228,78 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                         s.history.filter.flashpoints = true;
                                                     }
                                                     s.active_tab = crate::types::MainTab::RaidSummaries;
+                                                    }
                                                 },
                                                 i { class: "fa-solid fa-dungeon" }
+                                            }
+                                            if let Some((start_line, end_line, area_line)) = area_lines(&encounters.read(), link.encounter_id) {
+                                                if let Some(url) = area_uploads.read().iter().flatten().find(|a| (a.start_line, a.end_line) == (start_line, end_line)).map(|a| a.upload.link.clone()) {
+                                                    button {
+                                                        class: "section-run-link success",
+                                                        title: "View this area on Parsely",
+                                                        onclick: move |e| {
+                                                            e.stop_propagation();
+                                                            let url = url.clone();
+                                                            spawn(async move { api::open_url(&url).await; });
+                                                        },
+                                                        i { class: "fa-solid fa-external-link" }
+                                                    }
+                                                } else {
+                                                    button {
+                                                        class: "section-run-link",
+                                                        title: "Upload this whole area to Parsely",
+                                                        onclick: {
+                                                            let name = area_name.clone();
+                                                            move |e: MouseEvent| {
+                                                                e.stop_propagation();
+                                                                let name = name.clone();
+                                                                spawn(async move {
+                                                                    if let Some(path) = api::get_active_file().await {
+                                                                        parsely_upload.open_encounter(path, name, None, start_line, end_line, area_line);
+                                                                    }
+                                                                });
+                                                            }
+                                                        },
+                                                        i { class: "fa-solid fa-cloud-arrow-up" }
+                                                    }
+                                                }
+                                            }
+                                            }
+                                        }
+                                            }
                                             }
                                         }
                                     }
 
                                     if !is_collapsed {
-                                        for (enc, alt) in area_encounters.iter().zip(boss_bands(area_encounters)) {
-                                            {
-                                                let enc_idx = enc.encounter_id as u32;
-                                                let enc_id = enc.encounter_id;
-                                                let is_selected = *selected_encounter.read() == Some(enc_idx);
-                                                // Arena rounds carry a tri-state outcome; everything else uses success
-                                                let (result_class, result_icon, result_title) = match enc.pvp_outcome.as_deref() {
-                                                    Some("win") => ("success", "fa-solid fa-check", "Win"),
-                                                    Some("loss") => ("wipe", "fa-solid fa-skull", "Loss"),
-                                                    Some(_) => ("unknown", "fa-solid fa-question", "Outcome unknown"),
-                                                    None if enc.success => ("success", "fa-solid fa-check", "Kill"),
-                                                    None => ("wipe", "fa-solid fa-skull", "Wipe"),
-                                                };
-                                                let npc_list = enc.npc_names.iter()
-                                                    .filter(|n| !n.trim().is_empty())
-                                                    .cloned()
-                                                    .collect::<Vec<_>>()
-                                                    .join(", ");
-                                                let persisted_link = enc.parsely_link.clone();
-                                                let start_line = enc.event_start_line.unwrap_or(0);
-                                                let end_line = enc.event_end_line.unwrap_or(0);
-                                                let area_line = enc.area_entered_line;
-
-                                                rsx! {
+                                        for group in boss_groups(area_encounters) {
+                                            div { key: "{group[0].fight_id}", class: "fight-group", class: if is_trash(&group[0]) { "fight-group-trash" },
+                                                if group.len() > 1 {
                                                     div {
-                                                        class: "sidebar-encounter-item",
-                                                        class: if is_selected { "selected" },
-                                                        class: if alt { "alt-boss" },
-                                                        onclick: move |_| {
-                                                            feed.set(Feed::Pinned);
-                                                            selected_encounter.set(Some(enc_idx));
+                                                        class: "fight-boss",
+                                                        title: "Show the latest pull",
+                                                        onclick: {
+                                                            let latest = group[0].fight_id as u32;
+                                                            move |_| select(latest)
                                                         },
-                                                        div { class: "encounter-main",
-                                                            span { class: "encounter-name", title: "{enc.display_name}", "{enc.display_name}" }
-                                                        }
-                                                        div { class: "encounter-meta",
-                                                            span { class: "encounter-duration", title: "Fight duration", "{formatting::format_duration(enc.duration_seconds)}" }
-                                                            if let Some(time) = &enc.start_time {
-                                                                {
-                                                                    let display_time = crate::display::clock_iso(crate::display::clock_12h(), time, true);
-                                                                    // Inside an instance: time since it was entered, clock time on hover
-                                                                    let since_entry = enc
-                                                                        .instance_entered
-                                                                        .as_deref()
-                                                                        .and_then(baras_types::history::iso_to_ms)
-                                                                        .zip(baras_types::history::iso_to_ms(time))
-                                                                        .map(|(entered, start)| (start - entered) / 1000)
-                                                                        .filter(|s| *s >= 0);
-                                                                    match since_entry {
-                                                                        Some(secs) => rsx! {
-                                                                            span { class: "encounter-time", title: "Started {display_time}, this long after entering the instance", "(+{formatting::format_duration(secs)})" }
-                                                                        },
-                                                                        None => rsx! { span { class: "encounter-time", "({display_time})" } },
-                                                                    }
-                                                                }
-                                                            }
-                                                            if let Some(r) = ttk_ratings.read().get(&enc_id) {
-                                                                span {
-                                                                    class: "pct-badge {pct_tier(r.pct)}",
-                                                                    title: "{baras_types::percentile_label(r.pct)}\n~{r.source.total} total kills\n{r.source.updated_note()}",
-                                                                    "{r.pct}"
-                                                                }
-                                                            }
-                                                            div { class: "encounter-main-right",
-                                                                if enc.boss_name.is_some() && enc.pvp_outcome.is_none() {
-                                                                    button {
-                                                                        class: "parsely-upload-btn",
-                                                                        title: "Compare With Another Pull",
-                                                                        onclick: move |e| {
-                                                                            e.stop_propagation();
-                                                                            compare.open(enc_idx);
-                                                                        },
-                                                                        i { class: "fa-solid fa-code-compare" }
-                                                                    }
-                                                                }
-                                                                {
-                                                                    if let Some(url) = persisted_link.clone() {
-                                                                        rsx! {
-                                                                            button {
-                                                                                class: "parsely-upload-btn success",
-                                                                                title: "View on Parsely",
-                                                                                onclick: move |e| {
-                                                                                    e.stop_propagation();
-                                                                                    let u = url.clone();
-                                                                                    spawn(async move { api::open_url(&u).await; });
-                                                                                },
-                                                                                i { class: "fa-solid fa-external-link" }
-                                                                            }
-                                                                        }
-                                                                    } else {
-                                                                        rsx! {
-                                                                            button {
-                                                                                class: "parsely-upload-btn",
-                                                                                title: "Upload to Parsely",
-                                                                                onclick: {
-                                                                                    let encounter_name = enc.display_name.clone();
-                                                                                    move |e| {
-                                                                                        e.stop_propagation();
-                                                                                        let name = encounter_name.clone();
-                                                                                        spawn(async move {
-                                                                                            if let Some(path) = api::get_active_file().await {
-                                                                                                parsely_upload.open_encounter(
-                                                                                                    path,
-                                                                                                    name,
-                                                                                                    enc_id,
-                                                                                                    start_line,
-                                                                                                    end_line,
-                                                                                                    area_line,
-                                                                                                );
-                                                                                            }
-                                                                                        });
-                                                                                    }
-                                                                                },
-                                                                                i { class: "fa-solid fa-upload" }
-                                                                            }
-                                                                        }
-                                                                    }
-                                                                }
-                                                                span { class: "result-indicator {result_class}", title: result_title,
-                                                                    i { class: "{result_icon}" }
-                                                                }
-                                                            }
-                                                        }
-                                                        if !npc_list.is_empty() {
-                                                            div { class: "encounter-npcs", title: "{npc_list}",
-                                                                i { class: "fa-solid fa-skull-crossbones" }
-                                                                " {npc_list}"
-                                                            }
-                                                         }
+                                                        {result_icon(group.iter().find(|f| f.success).unwrap_or(&group[0]))}
+                                                        span { class: "encounter-name", {group[0].boss_name.as_deref().unwrap_or_default()} }
+                                                        span { class: "fight-pulls", "{group.len()} pulls" }
+                                                    }
+                                                }
+                                                for fight in group {
+                                                    FightRow {
+                                                        key: "{fight.fight_id}",
+                                                        fight: fight.clone(),
+                                                        selected: *selected_encounter.read() == Some(fight.fight_id as u32),
+                                                        rating: ttk_ratings.read().get(&fight.fight_id).cloned(),
+                                                        in_group: group.len() > 1,
+                                                        on_select: select,
                                                     }
                                                 }
                                             }
                                         }
+                                    }
                                     }
                                 }
                             }
@@ -366,20 +309,4 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
             }
         }
     }
-}
-
-/// The band flips each time the boss changes; trash stays with the boss before it
-fn boss_bands(encounters: &[crate::components::encounter_types::EncounterSummary]) -> Vec<bool> {
-    let mut prev = None;
-    let mut alt = false;
-    encounters
-        .iter()
-        .map(|e| {
-            if let Some(boss) = e.boss_name.as_deref() {
-                alt ^= prev.is_some_and(|p| p != boss);
-                prev = Some(boss);
-            }
-            alt
-        })
-        .collect()
 }

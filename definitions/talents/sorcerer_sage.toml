@@ -1,0 +1,1045 @@
+version = 1
+
+[[tree]]
+discipline = "Lightning"
+default_gear = ["overwhelming_offense", "unmatched_haste", "gathering_storm"]
+
+[[tree.talent]]
+id = "forbidden_knowledge"
+level = 23
+[tree.talent.imperial]
+name = "Forbidden Knowledge"
+icon = "abl_si_as_shroud_madness"
+description = "Dealing Damage with Chain Lightning build stacks of Forbidden Knowledge. Increasing the healing done by Unnatural Preservation and reducing its cooldown."
+column = 1
+[tree.talent.republic]
+name = "Mysteries of the Force"
+icon = "prioritymedevac2"
+description = "Dealing damage with Telekinetic Wave builds stacks of Mysteries of the Force. Increasing the healing done by Force Mend and reducing its cooldown."
+column = 2
+
+[[tree.talent]]
+id = "halted_offensive"
+level = 23
+[tree.talent.imperial]
+name = "Halted Offensive"
+icon = "ass_pass_dark_bastion"
+description = "Delivers an arc of lightning that deals energy damage. Halted Offensive immoblizes the target for 0.5 seconds and slows the target by 50% for 6 seconds. Additionally, Halted Offensive overwhelms the target for 45 seconds. Overwhelmed targets take an additional 10% damage from area attacks. Replaces Chain Lightning."
+column = 2
+[tree.talent.republic]
+name = "Power of the Force"
+icon = "shad_pass_kinetic_bastion"
+description = "Sends a wave of telekinetic energy that deals kinetic damage to up to a single target. Additionally, Power of the Force immobilizes all affected targets for 0.5 seconds and slows all affected targets by 50% for 6 seconds. Additionally, Power of the Force overwhelms its targets for 45 seconds. Overwhelmed targets take an additional 10% damage from area attacks. Replaces Telekinetic Wave"
+column = 1
+
+[[tree.talent]]
+id = "suppressive_current"
+level = 23
+is_default = true
+[tree.talent.imperial]
+name = "Suppressive Current"
+icon = "chaosnexus"
+description = "Chain Lightning applies suppressive current to all targets it hits. The next Force Storm detonates the current doing additional damage."
+column = 3
+[tree.talent.republic]
+name = "Dormant Tremors"
+icon = "forcequake"
+description = "Telekinetic Wave applies Tremors to all targets it hits. The next Forcequake erupts the Tremors doing additional damage."
+column = 3
+
+[[tree.talent]]
+id = "eye_of_the_storm"
+level = 27
+[tree.talent.imperial]
+name = "Eye of the Storm"
+icon = "abl_si_so_storm_brewing"
+description = "Fire out a burst of over charged lightning dealing damage up to 3 enemies."
+column = 1
+[tree.talent.republic]
+name = "Forceful Retribution"
+icon = "sorcsage_overloaded_strike_rep"
+description = "Fires a blast of telekinetic energy at the target, dealing kinetic damage up to 3 enemies."
+column = 2
+
+[[tree.talent]]
+id = "cloud_mind"
+level = 27
+is_default = true
+[tree.talent.imperial]
+name = "Cloud Mind"
+icon = "cloudmind"
+description = "Wipes your enemies' thoughts, instantly lowering your threat by a moderate amount and increases your damage reduction by 25% for 6 seconds."
+column = 2
+[tree.talent.republic]
+name = "Cloud Mind"
+icon = "cloudmind"
+description = "Clouds the minds of your enemies, instantly lowering your threat by a moderate amount. Activating Cloud Mind grants Blockout, which increases damage reduction by 25% for 6 seconds."
+column = 1
+
+[[tree.talent]]
+id = "finish_them"
+level = 27
+[tree.talent.imperial]
+name = "Finish Them"
+icon = "shock"
+description = "Shock deals bonus damage and returns force when hitting targets affected by slows and increases your movement speed by 20%. This can only occur once every 8 seconds."
+column = 3
+[tree.talent.republic]
+name = "Clarity"
+icon = "pileofrubble"
+description = "Project deals bonus damage to slowed targets and increases your movement speed by 20%."
+column = 3
+
+[[tree.talent]]
+id = "off_balance"
+level = 39
+[tree.talent.imperial]
+name = "Off Balance"
+icon = "sorc_sage_uti_dizzying_force"
+description = "Thundering Blast immobilizes targets for 2 seconds. This can occur once every 9 seconds."
+column = 1
+[tree.talent.republic]
+name = "Off Balance"
+icon = "mentalfocus"
+description = "Targets hit by Turbulence are immobilized for 2 seconds."
+column = 3
+
+[[tree.talent]]
+id = "thunder_and_lightning"
+level = 39
+is_default = true
+[tree.talent.imperial]
+name = "Thunder and Lightning"
+icon = "abl_si_so_tempest_mastery"
+description = "Thundering Blast causes your next Chain Lightning or Halted Offensive to deal 10% more damage."
+column = 2
+[tree.talent.republic]
+name = "Incoming Turbulence"
+icon = "abl_jc_sa_resonating_vibrations"
+description = "Turbulence increases the damage of your next Telekinetic Wave or Power of the Force by 10%."
+column = 1
+
+[[tree.talent]]
+id = "dark_embrace"
+level = 39
+[tree.talent.imperial]
+name = "Dark Embrace"
+icon = "abl_si_as_audacity"
+description = "Dealing damage with Thundering Blast ticks Affliction."
+column = 3
+[tree.talent.republic]
+name = "Mental Disparity"
+icon = "cloudmind_2"
+description = "Dealing damage with Turbulence ticks Weaken Mind."
+column = 2
+
+[[tree.talent]]
+id = "insulating_blast"
+level = 43
+is_default = true
+[tree.talent.imperial]
+name = "Insulating Blast"
+icon = "abl_si_so_enlivening_entropy"
+description = "Thundering Blast grants a stack of Insulating Blast, which increases your damage reduction by 5% for 18 seconds."
+column = 1
+[tree.talent.republic]
+name = "Defensive Blast"
+icon = "abl_jc_sh_KineticWard"
+description = "Turbulence grants Defensive Blast, which increases your damage reduction by 5% for 18 seconds."
+column = 1
+
+[[tree.talent]]
+id = "unlimited_power"
+level = 43
+[tree.talent.imperial]
+name = "Unlimited Power"
+icon = "uti_imp_rep_power_raid_buff"
+description = "Increases mastery, endurance, and presence for you and your Operation group members within 40 meters by 10%. Lasts 10 seconds. Those affected by Unlimited Power become Drained and cannot regain Unlimited Power for 5 minutes."
+column = 2
+[tree.talent.republic]
+name = "Force Empowerment"
+icon = "uti_imp_rep_power_raid_buff"
+description = "Increases mastery, endurance, and presence for you and your Operation group members within 40 meters by 10%. Lasts 10 seconds. Those affected by Force Empowerment become Drained and cannot regain Force Empowerment for 5 minutes."
+column = 2
+
+[[tree.talent]]
+id = "overcharged_barrier"
+level = 43
+[tree.talent.imperial]
+name = "Overcharged Barrier"
+icon = "sorcsage_over_charged_barrier_imp"
+description = "Increases all healing received by 5% and increases damage absorbed by Static Barrier by 10%."
+column = 3
+[tree.talent.republic]
+name = "Enhanced Force Armor"
+icon = "sorcsage_over_charged_barrier_rep"
+description = "Increases all healing received by 5% and increases damage absorbed by Force Armor by 10%."
+column = 3
+
+[[tree.talent]]
+id = "lightning_barrier"
+level = 51
+is_default = true
+[tree.talent.imperial]
+name = "Lightning Barrier"
+icon = "barriercleanse"
+description = "Your Static Barrier crackles with electricity, shocking attackers for energy damage when it absorbs direct damage to you. This effect does not affect Static Barriers placed on allies and cannot occur more than once each second."
+column = 1
+[tree.talent.republic]
+name = "Telekinetic Defense"
+icon = "unleash"
+description = "Your Force Armor reverberates with Force energy, blasting attackers for energy damage when it absorbs direct damage to you. This effect does not affect Force Armors placed on allies and cannot occur more than once each second."
+column = 1
+
+[[tree.talent]]
+id = "defiance"
+level = 51
+[tree.talent.imperial]
+name = "Defiance"
+icon = "smash"
+description = "Increases damage reduction by 3%."
+column = 2
+[tree.talent.republic]
+name = "Resistance"
+icon = "jedigeneral"
+description = "Increases damage reduction by 3%."
+column = 3
+
+[[tree.talent]]
+id = "torturous_tactics"
+level = 51
+[tree.talent.imperial]
+name = "Torturous Tactics"
+icon = "carbonize"
+description = "Lowers the cooldown of Electrocute by 10 seconds. In addition, targets stunned by your Electrocute deal 25% less damage for 10 seconds when Electrocute wears off."
+column = 3
+[tree.talent.republic]
+name = "Staggering Stratagem"
+icon = "groundswell"
+description = "Reduces the cooldown of Force Stun by 10 seconds. In addition, targets stunned by your Force Stun deal 25% less damage for 10 seconds when Force Stun wears off."
+column = 2
+
+[[tree.talent]]
+id = "unnatural_vigor"
+level = 64
+[tree.talent.imperial]
+name = "Unnatural Vigor"
+icon = "abl_si_so_wicked_vivacity"
+description = "Unnatural Preservation increases your damage reduction by 15% for 6 seconds. Additionally, reduces the cooldown of Unnatural Preservation by 5 seconds."
+column = 1
+[tree.talent.republic]
+name = "Valorous Spirit"
+icon = "abl_jc_sa_unfettered_spirit"
+description = "Force Mend increases your damage reduction by 15% for 6 seconds. Additionally, reduces the cooldown of Force Mend by 5 seconds."
+column = 2
+
+[[tree.talent]]
+id = "surging_speed"
+level = 64
+is_default = true
+[tree.talent.imperial]
+name = "Surging Speed"
+icon = "cc_follow"
+description = "Reduces the cooldowns of Force Speed by 5 seconds and Force Barrier by 30 seconds. In addition, Force Speed lasts 0.5 seconds longer, Polarity Shift increases your movement speed by 100% while active, and the active cooldown of Force Speed is finished when Force Barrier ends."
+column = 2
+[tree.talent.republic]
+name = "Metaphysical Alacrity"
+icon = "stealthspeed"
+description = "Reduces the cooldowns of Force Speed by 5 seconds and Force Barrier by 30 seconds. In addition, Force Speed lasts 0.5 seconds longer, Mental Alacrity increases your movement speed by 100% while active, and the active cooldown of Force Speed is finished when Force Barrier ends."
+column = 1
+
+[[tree.talent]]
+id = "backlash"
+level = 64
+[tree.talent.imperial]
+name = "Backlash"
+icon = "backlash"
+description = "Static Barriers you place on yourself erupt in a flash of light when they end, blinding up to 8 nearby enemies for 3 seconds. This effect breaks from direct damage."
+column = 3
+[tree.talent.republic]
+name = "Kinetic Collapse"
+icon = "interceptorshield"
+description = "Force Armors you place on yourself erupt in a flash of light when they end, blinding up to 8 nearby enemies for 3 seconds. This effect breaks from direct damage."
+column = 3
+
+[[tree.talent]]
+id = "whirlwind"
+level = 68
+[tree.talent.imperial]
+name = "Whirlwind"
+icon = "whirlwind"
+description = "Traps the target in a whirlwind for 8 seconds. Non-player, non-standard, and non-weak targets heal rapidly while trapped. Damage causes this effect to end prematurely."
+column = 1
+[tree.talent.republic]
+name = "Force Lift"
+icon = "skydrop"
+description = "Lifts the target helplessly into the air, preventing all action for up to 8 seconds. Non-player, non-standard and non-weak targets heal rapidly while lifted out of harm's way. Damage will break the effect prematurely."
+column = 2
+
+[[tree.talent]]
+id = "phase_walk"
+level = 68
+is_default = true
+[tree.talent.imperial]
+name = "Phase Walk"
+icon = "phasewalkassassin"
+description = "Activating this ability marks your current location for 10 minutes. When this ability is activated again, if you are within 60 meters of the marked location, you instantly return to the marked location. Phase Walk goes on cooldown for 60 seconds when used to return to the marked location."
+column = 2
+[tree.talent.republic]
+name = "Phase Walk"
+icon = "phasewalkshadow"
+description = "Activating this ability marks your current location for 10 minutes. When this ability is activated again, if you are within 60 meters of the marked location, you instantly return to the marked location. Phase Walk goes on cooldown for 60 seconds when used to return to the marked location."
+column = 3
+
+[[tree.talent]]
+id = "volt_rush"
+level = 68
+[tree.talent.imperial]
+name = "Volt Rush"
+icon = "Volt_Rush_6_0"
+description = "Deals energy damage to your target and leaves you feeling Energized for up to 5 seconds. Energized can stack three times, with each stack increasing Volt Rush damage by 30%. The ability has 3 charges and recharges every 10 seconds."
+column = 3
+[tree.talent.republic]
+name = "Telekinetic Blitz"
+icon = "Telekinetic_Blitz_6_0"
+description = "Deals kinetic damage to your target and leaves you feeling Empowered for 5 seconds. Empowered can stack three times, with each stack increasing Telekinetic Blitz damage by 30%. The ability has 3 charges and recharges every 10 seconds."
+column = 1
+
+[[tree.talent]]
+id = "emersion"
+level = 73
+[tree.talent.imperial]
+name = "Emersion"
+icon = "fade"
+description = "Force Speed grants Emersion, removing all movement-impairing effects and granting immunity to them for the duration."
+column = 1
+[tree.talent.republic]
+name = "Egress"
+icon = "fade"
+description = "Force Speed grants Egress, removing all movement-impairing effects and granting immunity to them for the duration."
+column = 1
+
+[[tree.talent]]
+id = "corrupted_flesh"
+level = 73
+is_default = true
+[tree.talent.imperial]
+name = "Corrupted Flesh"
+icon = "lightningstorm"
+description = "Reduces the damage taken from all periodic effects by 15%."
+column = 2
+[tree.talent.republic]
+name = "Mind Ward"
+icon = "introspection"
+description = "Reduces the damage taken by all periodic effects by 15%."
+column = 3
+
+[[tree.talent]]
+id = "conspiring_force"
+level = 73
+[tree.talent.imperial]
+name = "Conspiring Force"
+icon = "doom_aura"
+description = "Targets affected by your Affliction are slowed by 30% for its duration."
+column = 3
+[tree.talent.republic]
+name = "Confound"
+icon = "damagevulnerability"
+description = "Targets affected by your Weaken Mind are slowed by 30% for its duration."
+column = 2
+
+[[tree]]
+discipline = "Madness"
+default_gear = ["overwhelming_offense", "unmatched_haste", "gathering_storm"]
+
+[[tree.talent]]
+id = "unrelenting_affliction"
+level = 23
+is_default = true
+[tree.talent.imperial]
+name = "Unrelenting Affliction"
+icon = "forcehorrors"
+description = "When a Deathmark is consumed there is a 50% chance for a Deathmark to not be consumed."
+column = 1
+[tree.talent.republic]
+name = "Consuming Light"
+icon = "forcesuppression"
+description = "When a charge of Force Suppression would be consumed there is a 50% chance for a Force Suppression charge to not be consumed."
+column = 1
+
+[[tree.talent]]
+id = "death_brand"
+level = 23
+[tree.talent.imperial]
+name = "Death Brand"
+icon = "sorcsage_death_brand_imp"
+description = "Deals single target internal damage and applies Deathmarks. Death Brand heals you for 50% of the damage it deals. Replaces Death Field."
+column = 2
+[tree.talent.republic]
+name = "Shifted Balance"
+icon = "abl_jc_sh_prolific_justice"
+description = "Deals single target internal damage and applies Force Suppression. Shifted Balance heals you for 50% of the damage dealt. Replaces Force in Balance."
+column = 2
+
+[[tree.talent]]
+id = "sustained_corruption"
+level = 23
+[tree.talent.imperial]
+name = "Sustained Corruption"
+icon = "suffocate"
+description = "When a Deathmark is consumed you are healed for 1% of your maximum health."
+column = 3
+[tree.talent.republic]
+name = "One with the Force"
+icon = "scound_pass_prolonged_prescription"
+description = "Charges of Force Suppression heal the caster for 1% of their health when they are consumed. This effect can occur once every 3 seconds."
+column = 3
+
+[[tree.talent]]
+id = "critical_movement"
+level = 27
+is_default = true
+[tree.talent.imperial]
+name = "Critical Movement"
+icon = "forceSpeed"
+description = "Periodic damage reduces the cooldown of Force Speed by 3 seconds. This effect can only occur once every 5 seconds."
+column = 1
+[tree.talent.republic]
+name = "Enhanced Force Speed"
+icon = "forcespeed"
+description = "Periodic damage reduces the cooldown of Force Speed by 3 seconds. This effect can only occur once every 5 seconds."
+column = 2
+
+[[tree.talent]]
+id = "overloaded_strike"
+level = 27
+[tree.talent.imperial]
+name = "Overloaded Strike"
+icon = "sorcsage_overloaded_strike_imp"
+description = "Overloaded Strike hits up to two additional targets within 10 meters dealing damage to both targets. Replaces Lightning Strike."
+column = 2
+[tree.talent.republic]
+name = "Destructive Wave"
+icon = "sonicboom"
+description = "Fires a blast of telekinetic energy at the target, dealing kinetic damage up to 3 enemies within 10 meters. Replaces Disturbance"
+column = 3
+
+[[tree.talent]]
+id = "plague_master"
+level = 27
+[tree.talent.imperial]
+name = "Plague Master"
+icon = "abl_si_so_pestilence"
+description = "Shock finishes off all your directly applied damage over time effects at once, dealing their remaining damage. The cooldown for Shock is increased by 12 seconds."
+column = 3
+[tree.talent.republic]
+name = "Teachings of Rajivari"
+icon = "drainingforce"
+description = "Project finishes off all your directly applied damage over time effects at once, dealing their remaining damage. The cooldown for Project is increased by 12 seconds."
+column = 1
+
+[[tree.talent]]
+id = "creeping_end"
+level = 39
+[tree.talent.imperial]
+name = "Creeping End"
+icon = "chargedgauntlets"
+description = "Dealing damage with Creeping Terror reduces the cooldown of Recklessness by 2 seconds. This effect can only occur once every 3 seconds."
+column = 1
+[tree.talent.republic]
+name = "Returning Light"
+icon = "replenish"
+description = "Dealing damage with Sever Force reduces the cooldown of Force Potency by 2 seconds. This effect can only occur once every 3 seconds."
+column = 3
+
+[[tree.talent]]
+id = "eternal_torment"
+level = 39
+[tree.talent.imperial]
+name = "Eternal Torment"
+icon = "abl_si_as_profuse_horror"
+description = "Creeping Terror has a 30% chance to deal damage up to 4 targets within 10 meters of the intial target."
+column = 2
+[tree.talent.republic]
+name = "Center Point"
+icon = "mindcrush"
+description = "Sever Force has a 30% chance to deal damage up to 4 targets within 10 meters of the intial target."
+column = 1
+
+[[tree.talent]]
+id = "downfall"
+level = 39
+is_default = true
+[tree.talent.imperial]
+name = "Downfall"
+icon = "drainingforce"
+description = "Dealing damage with Creeping Terror consumes two Deathmarks increasing the damage of Creeping Terror."
+column = 3
+[tree.talent.republic]
+name = "Shatter Connection"
+icon = "abl_jc_sa_resonant_pulse"
+description = "Dealing damage with Sever Force shatters the connection to the Force of the target, consuming two stacks of Force Suppression and dealing increased damage."
+column = 2
+
+[[tree.talent]]
+id = "cloud_mind"
+level = 43
+[tree.talent.imperial]
+name = "Cloud Mind"
+icon = "cloudmind"
+description = "Wipes your enemies' thoughts, instantly lowering your threat by a moderate amount and increases your damage reduction by 25% for 6 seconds."
+column = 1
+[tree.talent.republic]
+name = "Cloud Mind"
+icon = "cloudmind"
+description = "Clouds the minds of your enemies, instantly lowering your threat by a moderate amount. Activating Cloud Mind grants Blockout, which increases damage reduction by 25% for 6 seconds."
+column = 1
+
+[[tree.talent]]
+id = "corrupted_defense"
+level = 43
+is_default = true
+[tree.talent.imperial]
+name = "Corrupted Defense"
+icon = "abl_sw_ju_consuming_power"
+description = "Dealing critical damage with your damage over time abilites increases your damage reduction by 5% for 10 seconds. Stacks up to 3 times."
+column = 2
+[tree.talent.republic]
+name = "Warden of the Force"
+icon = "jkmiralukansurvivor"
+description = "Dealing critical damage with your damage over time abilites increases your damage reduction by 5% for 10 seconds. Stacks up to 3 times."
+column = 2
+
+[[tree.talent]]
+id = "unlimited_power"
+level = 43
+[tree.talent.imperial]
+name = "Unlimited Power"
+icon = "uti_imp_rep_power_raid_buff"
+description = "Increases mastery, endurance, and presence for you and your Operation group members within 40 meters by 10%. Lasts 10 seconds. Those affected by Unlimited Power become Drained and cannot regain Unlimited Power for 5 minutes."
+column = 3
+[tree.talent.republic]
+name = "Force Empowerment"
+icon = "uti_imp_rep_power_raid_buff"
+description = "Increases mastery, endurance, and presence for you and your Operation group members within 40 meters by 10%. Lasts 10 seconds. Those affected by Force Empowerment become Drained and cannot regain Force Empowerment for 5 minutes."
+column = 3
+
+[[tree.talent]]
+id = "lightning_barrier"
+level = 51
+[tree.talent.imperial]
+name = "Lightning Barrier"
+icon = "barriercleanse"
+description = "Your Static Barrier crackles with electricity, shocking attackers for energy damage when it absorbs direct damage to you. This effect does not affect Static Barriers placed on allies and cannot occur more than once each second."
+column = 1
+[tree.talent.republic]
+name = "Telekinetic Defense"
+icon = "unleash"
+description = "Your Force Armor reverberates with Force energy, blasting attackers for energy damage when it absorbs direct damage to you. This effect does not affect Force Armors placed on allies and cannot occur more than once each second."
+column = 1
+
+[[tree.talent]]
+id = "defiance"
+level = 51
+is_default = true
+[tree.talent.imperial]
+name = "Defiance"
+icon = "smash"
+description = "Increases damage reduction by 3%."
+column = 2
+[tree.talent.republic]
+name = "Resistance"
+icon = "jedigeneral"
+description = "Increases damage reduction by 3%."
+column = 3
+
+[[tree.talent]]
+id = "torturous_tactics"
+level = 51
+[tree.talent.imperial]
+name = "Torturous Tactics"
+icon = "carbonize"
+description = "Lowers the cooldown of Electrocute by 10 seconds. In addition, targets stunned by your Electrocute deal 25% less damage for 10 seconds when Electrocute wears off."
+column = 3
+[tree.talent.republic]
+name = "Staggering Stratagem"
+icon = "groundswell"
+description = "Reduces the cooldown of Force Stun by 10 seconds. In addition, targets stunned by your Force Stun deal 25% less damage for 10 seconds when Force Stun wears off."
+column = 2
+
+[[tree.talent]]
+id = "unnatural_vigor"
+level = 64
+is_default = true
+[tree.talent.imperial]
+name = "Unnatural Vigor"
+icon = "abl_si_so_wicked_vivacity"
+description = "Unnatural Preservation increases your damage reduction by 15% for 6 seconds. Additionally, reduces the cooldown of Unnatural Preservation by 5 seconds."
+column = 1
+[tree.talent.republic]
+name = "Valorous Spirit"
+icon = "abl_jc_sa_unfettered_spirit"
+description = "Force Mend increases your damage reduction by 15% for 6 seconds. Additionally, reduces the cooldown of Force Mend by 5 seconds."
+column = 2
+
+[[tree.talent]]
+id = "surging_speed"
+level = 64
+[tree.talent.imperial]
+name = "Surging Speed"
+icon = "cc_follow"
+description = "Reduces the cooldowns of Force Speed by 5 seconds and Force Barrier by 30 seconds. In addition, Force Speed lasts 0.5 seconds longer, Polarity Shift increases your movement speed by 100% while active, and the active cooldown of Force Speed is finished when Force Barrier ends."
+column = 2
+[tree.talent.republic]
+name = "Metaphysical Alacrity"
+icon = "stealthspeed"
+description = "Reduces the cooldowns of Force Speed by 5 seconds and Force Barrier by 30 seconds. In addition, Force Speed lasts 0.5 seconds longer, Mental Alacrity increases your movement speed by 100% while active, and the active cooldown of Force Speed is finished when Force Barrier ends."
+column = 1
+
+[[tree.talent]]
+id = "backlash"
+level = 64
+[tree.talent.imperial]
+name = "Backlash"
+icon = "backlash"
+description = "Static Barriers you place on yourself erupt in a flash of light when they end, blinding up to 8 nearby enemies for 3 seconds. This effect breaks from direct damage."
+column = 3
+[tree.talent.republic]
+name = "Kinetic Collapse"
+icon = "interceptorshield"
+description = "Force Armors you place on yourself erupt in a flash of light when they end, blinding up to 8 nearby enemies for 3 seconds. This effect breaks from direct damage."
+column = 3
+
+[[tree.talent]]
+id = "whirlwind"
+level = 68
+[tree.talent.imperial]
+name = "Whirlwind"
+icon = "whirlwind"
+description = "Traps the target in a whirlwind for 8 seconds. Non-player, non-standard, and non-weak targets heal rapidly while trapped. Damage causes this effect to end prematurely."
+column = 1
+[tree.talent.republic]
+name = "Force Lift"
+icon = "skydrop"
+description = "Lifts the target helplessly into the air, preventing all action for up to 8 seconds. Non-player, non-standard and non-weak targets heal rapidly while lifted out of harm's way. Damage will break the effect prematurely."
+column = 2
+
+[[tree.talent]]
+id = "phase_walk"
+level = 68
+is_default = true
+[tree.talent.imperial]
+name = "Phase Walk"
+icon = "phasewalkassassin"
+description = "Activating this ability marks your current location for 10 minutes. When this ability is activated again, if you are within 60 meters of the marked location, you instantly return to the marked location. Phase Walk goes on cooldown for 60 seconds when used to return to the marked location."
+column = 2
+[tree.talent.republic]
+name = "Phase Walk"
+icon = "phasewalkshadow"
+description = "Activating this ability marks your current location for 10 minutes. When this ability is activated again, if you are within 60 meters of the marked location, you instantly return to the marked location. Phase Walk goes on cooldown for 60 seconds when used to return to the marked location."
+column = 3
+
+[[tree.talent]]
+id = "volt_rush"
+level = 68
+[tree.talent.imperial]
+name = "Volt Rush"
+icon = "Volt_Rush_6_0"
+description = "Deals energy damage to your target and leaves you feeling Energized for up to 5 seconds. Energized can stack three times, with each stack increasing Volt Rush damage by 30%. The ability has 3 charges and recharges every 10 seconds."
+column = 3
+[tree.talent.republic]
+name = "Telekinetic Blitz"
+icon = "Telekinetic_Blitz_6_0"
+description = "Deals kinetic damage to your target and leaves you feeling Empowered for 5 seconds. Empowered can stack three times, with each stack increasing Telekinetic Blitz damage by 30%. The ability has 3 charges and recharges every 10 seconds."
+column = 1
+
+[[tree.talent]]
+id = "emersion"
+level = 73
+is_default = true
+[tree.talent.imperial]
+name = "Emersion"
+icon = "fade"
+description = "Force Speed grants Emersion, removing all movement-impairing effects and granting immunity to them for the duration."
+column = 1
+[tree.talent.republic]
+name = "Egress"
+icon = "fade"
+description = "Force Speed grants Egress, removing all movement-impairing effects and granting immunity to them for the duration."
+column = 1
+
+[[tree.talent]]
+id = "corrupted_flesh"
+level = 73
+[tree.talent.imperial]
+name = "Corrupted Flesh"
+icon = "lightningstorm"
+description = "Reduces the damage taken from all periodic effects by 15%."
+column = 2
+[tree.talent.republic]
+name = "Mind Ward"
+icon = "introspection"
+description = "Reduces the damage taken by all periodic effects by 15%."
+column = 3
+
+[[tree.talent]]
+id = "conspiring_force"
+level = 73
+[tree.talent.imperial]
+name = "Conspiring Force"
+icon = "doom_aura"
+description = "Targets affected by your Affliction are slowed by 30% for its duration."
+column = 3
+[tree.talent.republic]
+name = "Confound"
+icon = "damagevulnerability"
+description = "Targets affected by your Weaken Mind are slowed by 30% for its duration."
+column = 2
+
+[[tree]]
+discipline = "Corruption"
+default_gear = ["storms_succor", "unmatched_haste", "gathering_storm"]
+
+[[tree.talent]]
+id = "fueled_corruption"
+level = 23
+is_default = true
+[tree.talent.imperial]
+name = "Fueled Corruption"
+icon = "sorc_pass_secrets_of_the_dark_side"
+description = "Dark Infusion applies Fueled Corruption, which heals the target for over 12 seconds."
+column = 1
+[tree.talent.republic]
+name = "Sustained Aura"
+icon = "abl_sm_sc_bedside_manner"
+description = "Deliverance applies Sustained Aura, which heals the target for over 12 seconds."
+column = 2
+
+[[tree.talent]]
+id = "rally"
+level = 23
+[tree.talent.imperial]
+name = "Rally"
+icon = "sorcsage_rally"
+description = "Heals up to two friendly targets for health. Replaces Dark Infusion."
+column = 2
+[tree.talent.republic]
+name = "Keeper of Peace"
+icon = "sorcsage_rally"
+description = "Heals up to two friendly target for health. Replaces Deliverance."
+column = 1
+
+[[tree.talent]]
+id = "haste"
+level = 23
+[tree.talent.imperial]
+name = "Haste"
+icon = "koltostream"
+description = "After casting Dark Infusion you are granted haste, making your next Dark Infusion instant. This effect can occur once every 10 seconds."
+column = 3
+[tree.talent.republic]
+name = "Hastening Call"
+icon = "firstaid"
+description = "After casting Deliverance you are granted haste, making your next Deliverance instant. This effect can occur once every 10 seconds."
+column = 3
+
+[[tree.talent]]
+id = "dark_speed"
+level = 27
+[tree.talent.imperial]
+name = "Dark Speed"
+icon = "sorc_uti_dark_speed"
+description = "Dark Heal increases the movement speed of the target by 50% for 6 seconds. This effect cannot occur more than once every 12 seconds."
+column = 1
+[tree.talent.republic]
+name = "Benevolent Haste"
+icon = "sage_uti_benevolent_haste"
+description = "Benevolence increases the movement speed of the target by 50% for 6 seconds. This effect cannot occur more than once every 12 seconds."
+column = 2
+
+[[tree.talent]]
+id = "cloud_mind"
+level = 27
+is_default = true
+[tree.talent.imperial]
+name = "Cloud Mind"
+icon = "cloudmind"
+description = "Wipes your enemies' thoughts, instantly lowering your threat by a moderate amount and increases your damage reduction by 25% for 6 seconds."
+column = 2
+[tree.talent.republic]
+name = "Cloud Mind"
+icon = "cloudmind"
+description = "Clouds the minds of your enemies, instantly lowering your threat by a moderate amount. Activating Cloud Mind grants Blockout, which increases damage reduction by 25% for 6 seconds."
+column = 1
+
+[[tree.talent]]
+id = "dark_power"
+level = 27
+[tree.talent.imperial]
+name = "Dark Power"
+icon = "darkGift"
+description = "Dark Heal has a 50% chance to cause your Resurgence to tick twice."
+column = 3
+[tree.talent.republic]
+name = "Bastion of Light"
+icon = "darkGift"
+description = "Benevolence has a 50% chance to cause your Rejuvenate to tick twice."
+column = 3
+
+[[tree.talent]]
+id = "dark_resurgence"
+level = 39
+[tree.talent.imperial]
+name = "Dark Resurgence"
+icon = "smugglerrecuperate"
+description = "Innervate spreads your Resurgence up to 4 allies within 8 meters."
+column = 1
+[tree.talent.republic]
+name = "Rejuvenating Aura"
+icon = "salvation"
+description = "Healing Trance spreads your Rejuvenate up to 4 allies within 8 meters."
+column = 3
+
+[[tree.talent]]
+id = "polarizing"
+level = 39
+[tree.talent.imperial]
+name = "Polarizing"
+icon = "polarityCharge"
+description = "Polarity Shift increases the healing done of Innervate by 3%."
+column = 2
+[tree.talent.republic]
+name = "Potent Resolve"
+icon = "mentalacuity"
+description = "Mental Alacrity increases the healing done of Healing Trance by 3%."
+column = 1
+
+[[tree.talent]]
+id = "corrupted_bastion"
+level = 39
+is_default = true
+[tree.talent.imperial]
+name = "Corrupted Bastion"
+icon = "sorcsage_corrupted_defense_imp"
+description = "Innervate builds stacks of Corrupted Bastion, each stack increases the healing done by Dark Heal, Rally or Dark Infusion by 5% per stack. Max stacks 3."
+column = 3
+[tree.talent.republic]
+name = "Resurging Power"
+icon = "sorcsage_corrupted_defense_rep"
+description = "Healing Trance builds stacks of Resurging Power, each stack increases the healing done by Benevolence, Keeper of Peace, or Deliverance by 5% per stack. Stacks up to 3 times."
+column = 2
+
+[[tree.talent]]
+id = "unhindered_resolve"
+level = 43
+is_default = true
+[tree.talent.imperial]
+name = "Unhindered Resolve"
+icon = "rejuvinate"
+description = "Channeling Innervate grants a stack of Unhindered Resolve. Each stack grants 2% damage reduction per stack. Max of 3 stacks."
+column = 1
+[tree.talent.republic]
+name = "Force Defense"
+icon = "jkforcesensitiveorphan"
+description = "Channeling Healing Trance grants a stack of Force Defense. Each stack grants 2% damage reduction per stack. Max of 3 stacks."
+column = 1
+
+[[tree.talent]]
+id = "death_s_embrace"
+level = 43
+[tree.talent.imperial]
+name = "Death's Embrace"
+icon = "reanimation"
+description = "If a friendly player has Resurgence applied to them and are killed during the duration of Resurgence, your next Reanimation, Rally, or Dark Infusion is instant. In addition, when taking direct damage the cooldown on Force Barrier is reduced by 3 seconds and the cooldown on Extrication is reduced by 2 seconds. This effect can occur once every 5 seconds."
+column = 2
+[tree.talent.republic]
+name = "There is no Death"
+icon = "secondchance"
+description = "If a friendly player has Rejuvenate applied to them and are killed during the duration of Rejuvenate, your next Revival, Rally, or Deliverance is instant. In addition, when taking direct damage the cooldown on Force Barrier is reduced by 3 seconds and the cooldown on Rescue is reduced by 2 seconds. This effect can occur once every 5 seconds."
+column = 2
+
+[[tree.talent]]
+id = "unlimited_power"
+level = 43
+[tree.talent.imperial]
+name = "Unlimited Power"
+icon = "uti_imp_rep_power_raid_buff"
+description = "Increases mastery, endurance, and presence for you and your Operation group members within 40 meters by 10%. Lasts 10 seconds. Those affected by Unlimited Power become Drained and cannot regain Unlimited Power for 5 minutes."
+column = 3
+[tree.talent.republic]
+name = "Force Empowerment"
+icon = "uti_imp_rep_power_raid_buff"
+description = "Increases mastery, endurance, and presence for you and your Operation group members within 40 meters by 10%. Lasts 10 seconds. Those affected by Force Empowerment become Drained and cannot regain Force Empowerment for 5 minutes."
+column = 3
+
+[[tree.talent]]
+id = "lightning_barrier"
+level = 51
+[tree.talent.imperial]
+name = "Lightning Barrier"
+icon = "barriercleanse"
+description = "Your Static Barrier crackles with electricity, shocking attackers for energy damage when it absorbs direct damage to you. This effect does not affect Static Barriers placed on allies and cannot occur more than once each second."
+column = 1
+[tree.talent.republic]
+name = "Telekinetic Defense"
+icon = "unleash"
+description = "Your Force Armor reverberates with Force energy, blasting attackers for energy damage when it absorbs direct damage to you. This effect does not affect Force Armors placed on allies and cannot occur more than once each second."
+column = 1
+
+[[tree.talent]]
+id = "defiance"
+level = 51
+[tree.talent.imperial]
+name = "Defiance"
+icon = "smash"
+description = "Increases damage reduction by 3%."
+column = 2
+[tree.talent.republic]
+name = "Resistance"
+icon = "jedigeneral"
+description = "Increases damage reduction by 3%."
+column = 2
+
+[[tree.talent]]
+id = "force_mobility"
+level = 51
+is_default = true
+[tree.talent.imperial]
+name = "Force Mobility"
+icon = "abl_sijc_sosa_force_mobility"
+description = "Innervate may be activated while moving."
+column = 3
+[tree.talent.republic]
+name = "Force Mobility"
+icon = "abl_sijc_sosa_force_mobility"
+description = "Healing Trance can be activated while moving."
+column = 3
+
+[[tree.talent]]
+id = "unnatural_vigor"
+level = 64
+is_default = true
+[tree.talent.imperial]
+name = "Unnatural Vigor"
+icon = "abl_si_so_wicked_vivacity"
+description = "Unnatural Preservation increases your damage reduction by 15% for 6 seconds. Additionally, reduces the cooldown of Unnatural Preservation by 5 seconds."
+column = 1
+[tree.talent.republic]
+name = "Valorous Spirit"
+icon = "abl_jc_sa_unfettered_spirit"
+description = "Force Mend increases your damage reduction by 15% for 6 seconds. Additionally, reduces the cooldown of Force Mend by 5 seconds."
+column = 2
+
+[[tree.talent]]
+id = "surging_speed"
+level = 64
+[tree.talent.imperial]
+name = "Surging Speed"
+icon = "cc_follow"
+description = "Reduces the cooldowns of Force Speed by 5 seconds and Force Barrier by 30 seconds. In addition, Force Speed lasts 0.5 seconds longer, Polarity Shift increases your movement speed by 100% while active, and the active cooldown of Force Speed is finished when Force Barrier ends."
+column = 2
+[tree.talent.republic]
+name = "Metaphysical Alacrity"
+icon = "stealthspeed"
+description = "Reduces the cooldowns of Force Speed by 5 seconds and Force Barrier by 30 seconds. In addition, Force Speed lasts 0.5 seconds longer, Mental Alacrity increases your movement speed by 100% while active, and the active cooldown of Force Speed is finished when Force Barrier ends."
+column = 1
+
+[[tree.talent]]
+id = "backlash"
+level = 64
+[tree.talent.imperial]
+name = "Backlash"
+icon = "backlash"
+description = "Static Barriers you place on yourself erupt in a flash of light when they end, blinding up to 8 nearby enemies for 3 seconds. This effect breaks from direct damage."
+column = 3
+[tree.talent.republic]
+name = "Kinetic Collapse"
+icon = "interceptorshield"
+description = "Force Armors you place on yourself erupt in a flash of light when they end, blinding up to 8 nearby enemies for 3 seconds. This effect breaks from direct damage."
+column = 3
+
+[[tree.talent]]
+id = "whirlwind"
+level = 68
+[tree.talent.imperial]
+name = "Whirlwind"
+icon = "whirlwind"
+description = "Traps the target in a whirlwind for 8 seconds. Non-player, non-standard, and non-weak targets heal rapidly while trapped. Damage causes this effect to end prematurely."
+column = 1
+[tree.talent.republic]
+name = "Force Lift"
+icon = "skydrop"
+description = "Lifts the target helplessly into the air, preventing all action for up to 8 seconds. Non-player, non-standard and non-weak targets heal rapidly while lifted out of harm's way. Damage will break the effect prematurely."
+column = 2
+
+[[tree.talent]]
+id = "phase_walk"
+level = 68
+is_default = true
+[tree.talent.imperial]
+name = "Phase Walk"
+icon = "phasewalkassassin"
+description = "Activating this ability marks your current location for 10 minutes. When this ability is activated again, if you are within 60 meters of the marked location, you instantly return to the marked location. Phase Walk goes on cooldown for 60 seconds when used to return to the marked location."
+column = 2
+[tree.talent.republic]
+name = "Phase Walk"
+icon = "phasewalkshadow"
+description = "Activating this ability marks your current location for 10 minutes. When this ability is activated again, if you are within 60 meters of the marked location, you instantly return to the marked location. Phase Walk goes on cooldown for 60 seconds when used to return to the marked location."
+column = 3
+
+[[tree.talent]]
+id = "volt_rush"
+level = 68
+[tree.talent.imperial]
+name = "Volt Rush"
+icon = "Volt_Rush_6_0"
+description = "Deals energy damage to your target and leaves you feeling Energized for up to 5 seconds. Energized can stack three times, with each stack increasing Volt Rush damage by 30%. The ability has 3 charges and recharges every 10 seconds."
+column = 3
+[tree.talent.republic]
+name = "Telekinetic Blitz"
+icon = "Telekinetic_Blitz_6_0"
+description = "Deals kinetic damage to your target and leaves you feeling Empowered for 5 seconds. Empowered can stack three times, with each stack increasing Telekinetic Blitz damage by 30%. The ability has 3 charges and recharges every 10 seconds."
+column = 1
+
+[[tree.talent]]
+id = "emersion"
+level = 73
+is_default = true
+[tree.talent.imperial]
+name = "Emersion"
+icon = "fade"
+description = "Force Speed grants Emersion, removing all movement-impairing effects and granting immunity to them for the duration."
+column = 1
+[tree.talent.republic]
+name = "Egress"
+icon = "fade"
+description = "Force Speed grants Egress, removing all movement-impairing effects and granting immunity to them for the duration."
+column = 1
+
+[[tree.talent]]
+id = "corrupted_flesh"
+level = 73
+[tree.talent.imperial]
+name = "Corrupted Flesh"
+icon = "lightningstorm"
+description = "Reduces the damage taken from all periodic effects by 15%."
+column = 2
+[tree.talent.republic]
+name = "Mind Ward"
+icon = "introspection"
+description = "Reduces the damage taken by all periodic effects by 15%."
+column = 3
+
+[[tree.talent]]
+id = "conspiring_force"
+level = 73
+[tree.talent.imperial]
+name = "Conspiring Force"
+icon = "doom_aura"
+description = "Targets affected by your Affliction are slowed by 30% for its duration."
+column = 3
+[tree.talent.republic]
+name = "Confound"
+icon = "damagevulnerability"
+description = "Targets affected by your Weaken Mind are slowed by 30% for its duration."
+column = 2

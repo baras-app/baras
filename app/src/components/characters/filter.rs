@@ -2,11 +2,10 @@ use std::collections::HashMap;
 
 use dioxus::prelude::*;
 
+use baras_types::TIERS;
 use baras_types::characters::{CharacterRow, OperationRef, operation_key};
 
 use super::lockouts::tier_short;
-
-const TIERS: [&str; 3] = ["Story", "Veteran", "Master"];
 
 /// A kill locks every boss before it, so this is also the index of the next boss
 fn progress(row: &CharacterRow, op_key: &str, tier: &str) -> usize {

@@ -15,7 +15,8 @@ pub enum ParselyUploadType {
     Encounter {
         path: String,
         encounter_name: String,
-        enc_id: u64,
+        /// None for a whole area
+        enc_id: Option<u64>,
         start_line: u64,
         end_line: u64,
         area_entered_line: Option<u64>,
@@ -76,7 +77,7 @@ impl ParselyUploadManager {
         &mut self,
         path: String,
         encounter_name: String,
-        enc_id: u64,
+        enc_id: Option<u64>,
         start_line: u64,
         end_line: u64,
         area_entered_line: Option<u64>,
@@ -241,7 +242,10 @@ pub fn ParselyUploadModal() -> Element {
                                     if let Ok(ref r) = resp
                                         && r.success
                                             && let Some(ref link) = r.link {
-                                                let _ = api::set_encounter_parsely_link(enc_id, link, visibility).await;
+                                                let _ = match enc_id {
+                                                    Some(enc_id) => api::set_encounter_parsely_link(enc_id, link, visibility).await,
+                                                    None => api::set_area_parsely_link(&path, start_line, end_line, link, visibility).await,
+                                                };
                                                 *manager.encounter_uploads.write() += 1;
                                             }
 
@@ -283,7 +287,7 @@ pub fn ParselyUploadModal() -> Element {
                                     toast.show(format!("Upload failed: {}", err), ToastSeverity::Critical);
                                 }
                                 Err(e) => {
-                                    toast.show(format!("Upload error: {}", e), ToastSeverity::Critical);
+                                    toast.show(format!("Upload failed: {}", e), ToastSeverity::Critical);
                                 }
                             }
                         });

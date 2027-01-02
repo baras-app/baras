@@ -22,7 +22,7 @@ enum Targets {
 
 #[component]
 pub fn EffectUptimeView(
-    encounter_idx: Option<u32>,
+    fight_id: Option<u32>,
     time_range: TimeRange,
     duration_secs: f32,
     selected_source: Option<String>,
@@ -41,10 +41,10 @@ pub fn EffectUptimeView(
         .map(|n| selected_source_id.map_or(n, |id| format!("id:{id}")));
 
     let cells = use_resource(use_reactive!(
-        |(encounter_idx, time_range, duration_secs, selector)| async move {
+        |(fight_id, time_range, duration_secs, selector)| async move {
             let source = selector?;
             let tr = (time_range.end > 0.0).then_some(time_range);
-            api::query_effect_uptime_by_target(encounter_idx, &source, tr.as_ref(), duration_secs).await
+            api::query_effect_uptime_by_target(fight_id, &source, tr.as_ref(), duration_secs).await
         }
     ));
 

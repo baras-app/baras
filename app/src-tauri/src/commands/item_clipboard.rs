@@ -1,13 +1,12 @@
-use baras_core::boss::{
-    BossTimerDefinition, ChallengeDefinition, CounterDefinition, EntityDefinition, PhaseDefinition,
+use baras_types::{
+    BossTimerDefinition, ChallengeDefinition, CounterDefinition, EncounterItem, EntityDefinition, PhaseDefinition,
 };
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, State};
 
 use super::clipboard::copy_text;
-use super::encounters::{create_encounter_item, load_all_bosses};
+use super::encounters::{area_at, create_encounter_item};
 use crate::service::ServiceHandle;
-use baras_core::boss::EncounterItem;
 
 #[derive(Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -75,12 +74,8 @@ pub async fn paste_encounter_item(
         return Err(format!("The clipboard holds a {}, not a {item_type}", item.kind()));
     }
 
-    let bosses = load_all_bosses(&app_handle)?;
-    let boss = bosses
-        .iter()
-        .find(|b| b.boss.id == boss_id && b.file_path.to_string_lossy() == file_path)
-        .map(|b| &b.boss)
-        .ok_or_else(|| format!("Boss '{boss_id}' not found"))?;
+    let area = area_at(&app_handle, &file_path)?;
+    let boss = area.boss(&boss_id)?;
     let slot = match &mut item {
         EncounterItem::Timer(t) => Some((&mut t.id, boss.timers.iter().map(|x| x.id.as_str()).collect::<Vec<_>>())),
         EncounterItem::Phase(p) => Some((&mut p.id, boss.phases.iter().map(|x| x.id.as_str()).collect())),

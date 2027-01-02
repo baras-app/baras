@@ -1,6 +1,9 @@
 use std::io::{BufReader, Write};
 use std::path::{Path, PathBuf};
 
+use baras_engine::log::{line_time, lines, without_ending};
+use baras_types::ParselyUploadResponse;
+use chrono::TimeDelta;
 use flate2::Compression;
 use flate2::write::GzEncoder;
 use reqwest::multipart::{Form, Part};
@@ -11,22 +14,17 @@ use crate::service::ServiceHandle;
 const PARSELY_URL: &str = "https://parsely.io/api/upload2";
 pub(crate) const USER_AGENT: &str = "BARAS v0.1.0";
 const REFERER: &str = "baras-app";
+const PARSELY_DOWN: &str =
+    "Parsely is most likely having problems. Try again later, or upload the log on the parsely.io website.";
 
 /// Catches late-arriving damage/death events from SWTOR's log buffering for accurate classification.
-const PARSELY_TRAILING_SECS: u32 = 5;
-
-#[derive(Debug, serde::Serialize)]
-pub struct ParselyUploadResponse {
-    pub success: bool,
-    pub link: Option<String>,
-    pub error: Option<String>,
-}
+const PARSELY_TRAILING: TimeDelta = TimeDelta::seconds(5);
 
 /// Uploads take only combat logs (by name), so the webview cannot send any other file
 fn ensure_combat_log(path: &Path) -> Result<(), String> {
     path.file_name()
         .and_then(|n| n.to_str())
-        .and_then(baras_core::context::parse_log_filename)
+        .and_then(baras_core::log_folder::parse_log_filename)
         .map(|_| ())
         .ok_or_else(|| format!("Not a combat log: {}", path.display()))
 }
@@ -59,6 +57,38 @@ pub async fn upload_to_parsely(
         .unwrap_or("combat.txt")
         .to_string();
 
+    let options = UploadOptions {
+        visibility,
+        notes,
+        guild_log,
+        guild,
+        no_guild,
+    };
+    send_upload(compressed, filename, options, &handle).await
+}
+
+struct UploadOptions {
+    visibility: u8,
+    notes: Option<String>,
+    guild_log: bool,
+    guild: Option<String>,
+    no_guild: bool,
+}
+
+async fn send_upload(
+    compressed: Vec<u8>,
+    filename: String,
+    options: UploadOptions,
+    handle: &ServiceHandle,
+) -> Result<ParselyUploadResponse, String> {
+    let UploadOptions {
+        visibility,
+        notes,
+        guild_log,
+        guild,
+        no_guild,
+    } = options;
+
     let file_part = Part::bytes(compressed)
         .file_name(filename)
         .mime_str("text/html")
@@ -83,7 +113,7 @@ pub async fn upload_to_parsely(
             form = form.text("guild", g.to_string());
         }
 
-        remember_guild(&handle, guild.as_deref()).await;
+        remember_guild(handle, guild.as_deref()).await;
     }
 
     if guild_log && !no_guild {
@@ -99,14 +129,17 @@ pub async fn upload_to_parsely(
         .timeout(std::time::Duration::from_secs(300))
         .send()
         .await
-        .map_err(|e| format!("Upload failed: {}", e))?;
+        .map_err(parsely_down)?;
 
-    let response_text = response
-        .text()
-        .await
-        .map_err(|e| format!("Failed to read response: {}", e))?;
+    let status = response.status();
+    let response_text = response.text().await.map_err(parsely_down)?;
 
-    parse_parsely_response(&response_text)
+    parse_parsely_response(status, &response_text)
+}
+
+fn parsely_down(error: reqwest::Error) -> String {
+    tracing::warn!(?error, "Parsely upload failed");
+    PARSELY_DOWN.to_string()
 }
 
 async fn remember_guild(handle: &ServiceHandle, picked: Option<&str>) {
@@ -181,169 +214,60 @@ pub async fn upload_encounter_to_parsely(
     let base_filename = path.file_name().and_then(|n| n.to_str()).unwrap_or("combat.txt");
     let filename = format!("{}_lines_{}-{}.txt", base_filename, start_line, end_line);
 
-    let file_part = Part::bytes(compressed)
-        .file_name(filename)
-        .mime_str("text/html")
-        .map_err(|e| format!("Failed to create file part: {}", e))?;
-
-    let mut form = Form::new()
-        .part("file", file_part)
-        .text("public", visibility.to_string());
-
-    if let Some(ref note) = notes
-        && !note.is_empty()
-    {
-        form = form.text("notes", note.clone());
-    }
-
-    let config = handle.config().await;
-    if !config.parsely.username.is_empty() && !config.parsely.password.is_empty() {
-        form = form.text("username", config.parsely.username.clone());
-        form = form.text("password", config.parsely.password.clone());
-        let resolved_guild = resolve_upload_guild(&config.parsely, guild.as_deref(), no_guild);
-        if let Some(g) = resolved_guild.as_deref() {
-            form = form.text("guild", g.to_string());
-        }
-
-        remember_guild(&handle, guild.as_deref()).await;
-    }
-
-    if guild_log && !no_guild {
-        form = form.text("guild-log", "1");
-    }
-
-    let client = reqwest::Client::new();
-    let response = client
-        .post(PARSELY_URL)
-        .header("User-Agent", USER_AGENT)
-        .header("Referer", REFERER)
-        .multipart(form)
-        .timeout(std::time::Duration::from_secs(300))
-        .send()
-        .await
-        .map_err(|e| format!("Upload failed: {}", e))?;
-
-    let response_text = response
-        .text()
-        .await
-        .map_err(|e| format!("Failed to read response: {}", e))?;
-
-    parse_parsely_response(&response_text)
+    let options = UploadOptions {
+        visibility,
+        notes,
+        guild_log,
+        guild,
+        no_guild,
+    };
+    send_upload(compressed, filename, options, &handle).await
 }
 
-/// Includes [`PARSELY_TRAILING_SECS`] past `end_line` for late-arriving damage/death events.
-/// Log files are Windows-1252: raw bytes split by newlines, no UTF-8 conversion.
+/// Includes [`PARSELY_TRAILING`] past `end_line` for late-arriving damage/death events.
 fn extract_and_compress_lines(
     path: &Path,
     start_line: u64,
     end_line: u64,
     area_entered_line: Option<u64>,
 ) -> std::io::Result<Vec<u8>> {
-    use std::io::Read;
-
-    let mut file = std::fs::File::open(path)?;
-    let mut contents = Vec::new();
-    file.read_to_end(&mut contents)?;
-
+    let log = std::fs::read(path)?;
     let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
-    let mut area_line_content: Option<&[u8]> = None;
-
-    let capture_area_line = area_entered_line.map(|l| l < start_line).unwrap_or(false);
-
-    let mut line_num: u64 = 0;
-    let mut start = 0;
-    let mut end_line_secs: Option<u32> = None;
-
-    for (i, &byte) in contents.iter().enumerate() {
-        if byte == b'\n' {
-            line_num += 1;
-            let line_end = if i > 0 && contents[i - 1] == b'\r' { i - 1 } else { i };
-            let line = &contents[start..line_end];
-
-            if capture_area_line && Some(line_num) == area_entered_line {
-                area_line_content = Some(line);
-            }
-
-            if line_num >= start_line && line_num <= end_line {
-                if let Some(area_line) = area_line_content.take() {
-                    encoder.write_all(area_line)?;
-                    encoder.write_all(b"\n")?;
-                }
-                encoder.write_all(line)?;
-                encoder.write_all(b"\n")?;
-
-                if line_num == end_line {
-                    end_line_secs = extract_timestamp_secs(line);
-                }
-            } else if line_num > end_line {
-                if let Some(end_secs) = end_line_secs {
-                    if let Some(line_secs) = extract_timestamp_secs(line) {
-                        // Midnight wraparound
-                        let elapsed = if line_secs >= end_secs {
-                            line_secs - end_secs
-                        } else {
-                            break;
-                        };
-                        if elapsed <= PARSELY_TRAILING_SECS {
-                            encoder.write_all(line)?;
-                            encoder.write_all(b"\n")?;
-                        } else {
-                            break;
-                        }
-                    } else {
-                        break;
-                    }
-                } else {
-                    break;
-                }
-            }
-
-            start = i + 1;
-        }
+    for line in encounter_lines(&log, start_line, end_line, area_entered_line) {
+        encoder.write_all(without_ending(line))?;
+        encoder.write_all(b"\n")?;
     }
-
-    if start < contents.len() {
-        line_num += 1;
-        let line = &contents[start..];
-
-        if capture_area_line && Some(line_num) == area_entered_line {
-            area_line_content = Some(line);
-        }
-
-        if line_num >= start_line && line_num <= end_line {
-            if let Some(area_line) = area_line_content.take() {
-                encoder.write_all(area_line)?;
-                encoder.write_all(b"\n")?;
-            }
-            encoder.write_all(line)?;
-            encoder.write_all(b"\n")?;
-        }
-    }
-
     encoder.finish()
 }
 
-/// `[HH:MM:SS.mmm] ...` → HH*3600 + MM*60 + SS
-fn extract_timestamp_secs(line: &[u8]) -> Option<u32> {
-    if line.len() < 14 || line[0] != b'[' {
-        return None;
+/// The `AreaEntered` line always comes first. A fight's lines start right after the fight before it, so when the player
+/// zoned in between, that line is among them and the ones above it belong to the previous area.
+fn encounter_lines(log: &[u8], start_line: u64, end_line: u64, area_entered_line: Option<u64>) -> Vec<&[u8]> {
+    let start_line = area_entered_line
+        .filter(|area| (start_line..=end_line).contains(area))
+        .unwrap_or(start_line);
+
+    let mut found = Vec::new();
+    let mut ended_at = None;
+    for (number, line) in (1u64..).zip(lines(log)) {
+        if number > end_line {
+            let in_time = ended_at
+                .zip(line_time(line))
+                // Past midnight the time is lower: stop there
+                .is_some_and(|(end, now)| (TimeDelta::zero()..=PARSELY_TRAILING).contains(&(now - end)));
+            if !in_time {
+                break;
+            }
+            found.push(line);
+        } else if number >= start_line || Some(number) == area_entered_line {
+            found.push(line);
+            ended_at = line_time(line);
+        }
     }
-    let h = digit2(line[1], line[2])?;
-    let m = digit2(line[4], line[5])?;
-    let s = digit2(line[7], line[8])?;
-    Some(h * 3600 + m * 60 + s)
+    found
 }
 
-#[inline]
-fn digit2(a: u8, b: u8) -> Option<u32> {
-    if a.is_ascii_digit() && b.is_ascii_digit() {
-        Some((a - b'0') as u32 * 10 + (b - b'0') as u32)
-    } else {
-        None
-    }
-}
-
-fn parse_parsely_response(xml: &str) -> Result<ParselyUploadResponse, String> {
+fn parse_parsely_response(status: reqwest::StatusCode, xml: &str) -> Result<ParselyUploadResponse, String> {
     if xml.contains("<status>error</status>") {
         let error_msg = extract_xml_element(xml, "error").unwrap_or_else(|| "Unknown error".to_string());
         return Ok(ParselyUploadResponse {
@@ -358,7 +282,7 @@ fn parse_parsely_response(xml: &str) -> Result<ParselyUploadResponse, String> {
         return Ok(ParselyUploadResponse {
             success: false,
             link: None,
-            error: Some("Upload rejected by server".to_string()),
+            error: Some("Parsely rejected the log".to_string()),
         });
     }
 
@@ -374,11 +298,9 @@ fn parse_parsely_response(xml: &str) -> Result<ParselyUploadResponse, String> {
         });
     }
 
-    Ok(ParselyUploadResponse {
-        success: false,
-        link: None,
-        error: Some(format!("Unexpected response: {}", xml)),
-    })
+    let start: String = xml.chars().take(300).collect();
+    tracing::warn!(%status, response = %start, "Unexpected Parsely response");
+    Err(PARSELY_DOWN.to_string())
 }
 
 fn extract_xml_element(xml: &str, tag: &str) -> Option<String> {
@@ -406,20 +328,49 @@ pub async fn query_parsely_ttk_ratings(
 
 #[tauri::command]
 pub async fn query_dummy_parse(
-    encounter_idx: u32,
+    fight_id: u32,
     source_name: String,
     time_range: Option<baras_types::TimeRange>,
     handle: State<'_, ServiceHandle>,
 ) -> Result<baras_types::DummyParse, String> {
-    handle.dummy_parse(encounter_idx, source_name, time_range).await
+    handle.dummy_parse(fight_id, source_name, time_range).await
 }
 
 /// With `local_only`, None means the table has to be downloaded first (ask again without it).
 #[tauri::command]
 pub async fn query_parsely_percentiles(
-    encounter_idx: u32,
+    fight_id: u32,
     local_only: bool,
     handle: State<'_, ServiceHandle>,
 ) -> Result<Option<baras_types::EncounterRatings>, String> {
-    Ok(handle.parsely_percentiles(encounter_idx, local_only).await)
+    Ok(handle.parsely_percentiles(fight_id, local_only).await)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_encounter_upload_starts_with_its_area_line() {
+        let log = b"[10:00:00.000] fleet\r\n\r\n[10:00:01.000] idle\r\n[10:00:02.000] area\r\n[10:00:03.000] pull\r\n\
+            [10:00:04.000] end\r\n[10:00:09.000] late\r\n[10:00:10.000] next\r\n";
+        let cut = |start, area| {
+            encounter_lines(log, start, 5, area)
+                .into_iter()
+                .map(|line| std::str::from_utf8(&line[15..]).unwrap().trim_end())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            cut(1, Some(3)),
+            ["area", "pull", "end", "late"],
+            "zoned in after the last fight"
+        );
+        assert_eq!(cut(4, Some(3)), ["area", "pull", "end", "late"], "entered before it");
+        assert_eq!(
+            cut(4, Some(1)),
+            ["fleet", "pull", "end", "late"],
+            "lines between are left out"
+        );
+        assert_eq!(cut(4, None), ["pull", "end", "late"]);
+    }
 }

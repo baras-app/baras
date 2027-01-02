@@ -8,7 +8,7 @@ use crate::api::{
     self, AbilityBreakdown, BreakdownMode, DamageTakenSummary, EncounterRatings, EncounterTimeline, EntityBreakdown,
     NpcHealthRow, PlayerDeath, RaidOverviewRow, TimeRange,
 };
-use crate::components::encounter_types::EncounterSummary;
+use crate::components::encounter_types::FinishedFight;
 use crate::components::sort::SortState;
 use crate::components::{ItemRatings, provide_item_ratings};
 use crate::state::{DataExplorerStateStoreExt, Feed, UiSessionStateStoreExt, use_session};
@@ -41,7 +41,7 @@ pub(super) struct OverviewTableData {
 #[derive(Clone, Copy)]
 pub(super) struct ExplorerCtx {
     pub state: Ui,
-    pub encounters: Signal<Vec<EncounterSummary>>,
+    pub encounters: Signal<Vec<FinishedFight>>,
     pub selected_encounter: WriteSignal<Option<u32>>,
     /// Follows `selected_encounter` once that encounter's timeline and page have loaded, in the same update
     pub shown_encounter: Signal<Option<u32>>,
@@ -108,7 +108,7 @@ pub(super) struct ExplorerCtx {
     /// Comma-separated names; a row matching any is kept
     pub ability_filter: Signal<String>,
     pub overview_table_data: Memo<OverviewTableData>,
-    pub filtered_history: Memo<Vec<EncounterSummary>>,
+    pub filtered_history: Memo<Vec<FinishedFight>>,
     pub sections: Memo<AreaSections>,
     pub entity_list: Memo<Vec<EntityBreakdown>>,
     pub class_icon_lookup: Memo<HashMap<String, String>>,
@@ -117,7 +117,7 @@ pub(super) struct ExplorerCtx {
 }
 
 pub(super) fn use_explorer_ctx(state: Ui) -> ExplorerCtx {
-    let encounters = use_signal(Vec::<EncounterSummary>::new);
+    let encounters = use_signal(Vec::<FinishedFight>::new);
 
     let de = state.data_explorer();
     let config = crate::state::use_config().value;
@@ -279,10 +279,10 @@ pub(super) fn use_explorer_ctx(state: Ui) -> ExplorerCtx {
             return ItemRatings::default();
         };
         let encounters = encounters.read();
-        let pull = encounters.iter().find(|e| e.encounter_id == u64::from(idx));
+        let pull = encounters.iter().find(|e| e.fight_id == u64::from(idx));
         ItemRatings(
             pull.iter()
-                .flat_map(|e| &e.player_metrics)
+                .flat_map(|e| &e.players)
                 .filter_map(|p| Some((p.name.clone(), p.item_rating?)))
                 .collect(),
         )
@@ -375,7 +375,7 @@ impl ExplorerCtx {
             self.encounters
                 .read()
                 .iter()
-                .any(|e| e.encounter_id == idx as u64 && e.boss_name.is_some() && e.encounter_type == "Raid")
+                .any(|e| e.fight_id == idx as u64 && e.boss_name.is_some() && e.kind == "operation")
         })
     }
 
@@ -388,7 +388,7 @@ impl ExplorerCtx {
             self.encounters
                 .read()
                 .iter()
-                .any(|e| e.encounter_id == idx as u64 && e.encounter_type == "PvP")
+                .any(|e| e.fight_id == idx as u64 && e.kind == "pvp")
         })
     }
 

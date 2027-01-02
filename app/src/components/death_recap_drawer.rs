@@ -19,7 +19,7 @@ const TICK_SECS: f32 = 3.0;
 
 #[derive(Props, Clone, PartialEq)]
 pub struct DeathRecapDrawerProps {
-    pub encounter_idx: Option<u32>,
+    pub fight_id: Option<u32>,
     pub player_name: String,
     pub death_time_secs: f32,
     pub on_close: EventHandler<()>,
@@ -45,7 +45,7 @@ pub fn DeathRecapDrawer(props: DeathRecapDrawerProps) -> Element {
     // (no reopen animation). The old recap stays up until the new one lands;
     // `latest` drops responses that a quicker click has already superseded.
     let mut latest = use_signal(|| (String::new(), 0.0f32));
-    let (idx, name, death_time) = (props.encounter_idx, props.player_name.clone(), props.death_time_secs);
+    let (idx, name, death_time) = (props.fight_id, props.player_name.clone(), props.death_time_secs);
     use_effect(use_reactive!(|(idx, name, death_time)| {
         latest.set((name.clone(), death_time));
         spawn(async move {

@@ -2,7 +2,13 @@
 **/combat_*.txt
 ref-files
 CLAUDE.local.md
+# scripts/ is the maintainer workflow (agent tooling, research pipeline): private by choice, so other
+# projects cannot clone the workflow. General-purpose gates and data tools are tracked in tools/.
+# Ask before publishing anything else from here.
 scripts/*
+# ui-check's recorded answers hold real character names and local settings, and out/ is regenerated.
+tools/ui-check/fixtures/
+tools/ui-check/out/
 orbs-conversion/
 test-log-files/operations
 test-log-files/50mb/*.txt
@@ -13,9 +19,13 @@ docs/*
 !docs/ui-patterns.md
 !docs/ui-sizing.md
 !docs/game-reference.md
+!docs/dsl.md
+!docs/format.md
+!docs/how-it-works.md
+!docs/CONTRIBUTING.md
+!docs/images/
 .planning/
 *.pkl
 .claude/
 __pycache__/
-core/examples/
 .superpowers/

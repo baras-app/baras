@@ -366,7 +366,7 @@ pub fn spawn_register_hotkeys(
     });
 }
 
-/// With auto-hide active, show_all() records intent but spawns nothing; a toast tells the user.
+/// With auto-hide active, show_all() records intent but holds overlays back; a toast tells the user.
 async fn toggle_visibility_hotkey(overlay_state: SharedOverlayState, service_handle: ServiceHandle) {
     let any_running = overlay_state.lock().map(|s| s.any_running()).unwrap_or(false);
 
@@ -391,7 +391,7 @@ async fn toggle_operation_timer_hotkey(service: ServiceHandle) {
         return;
     }
 
-    let is_running = service.is_operation_timer_running();
+    let is_running = service.is_operation_timer_running().await;
 
     if is_running {
         if let Err(e) = service.stop_operation_timer().await {

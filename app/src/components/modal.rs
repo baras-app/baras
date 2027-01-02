@@ -78,6 +78,7 @@ pub fn ConfirmDialog(
     #[props(default = "btn-danger")] tone: &'static str,
     #[props(default = "Cancel")] cancel_label: &'static str,
     #[props(default)] sticky: bool,
+    #[props(default)] confirm_disabled: bool,
     on_confirm: EventHandler<()>,
     on_cancel: EventHandler<()>,
     actions: Option<Element>,
@@ -91,7 +92,7 @@ pub fn ConfirmDialog(
             on_close: on_cancel,
             footer: rsx! {
                 button { class: "btn btn-sm", onclick: move |_| on_cancel.call(()), "{cancel_label}" }
-                button { class: "btn {tone} btn-sm", onclick: move |_| on_confirm.call(()), "{confirm_label}" }
+                button { class: "btn {tone} btn-sm", disabled: confirm_disabled, onclick: move |_| on_confirm.call(()), "{confirm_label}" }
                 {actions}
             },
             p { "{consequence}" }

@@ -12,16 +12,21 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Deserializer, Serialize};
 use tracing::{debug, warn};
 
-use baras_core::encounter::metrics::PlayerMetrics;
-use baras_core::encounter::summary::ChallengeSummary;
-use baras_core::game_data::{Discipline, Role};
-use baras_types::{DummyParse, DummyPercentiles, EncounterRatings, RatingPercentiles, RatingSource, TtkRating};
+use baras_engine::Engine;
+use baras_engine::fight::metrics::PlayerMetrics;
+use baras_engine::fight::summary::FinishedFight;
+use baras_types::{
+    Discipline, DummyParse, DummyPercentiles, EncounterRatings, RatingPercentiles, RatingSource, Role, TtkRating,
+};
 
 use super::ServiceHandle;
 
 mod challenges;
+mod tables;
 use crate::commands::USER_AGENT;
 use crate::state::MutexExt;
+pub(super) use tables::boss_table;
+use tables::{AreaTables, DUMMY_TABLE, FightTables};
 
 const RATING_URL: &str = "https://parsely.io/api/rating";
 const FETCH_TIMEOUT: Duration = Duration::from_secs(10);
@@ -89,7 +94,7 @@ struct RatingTable {
     crit_percent: Thresholds,
     #[serde(deserialize_with = "lenient")]
     crit_damage_percent: Thresholds,
-    /// Seconds, under `all` only
+    /// Seconds; bosses have `all` only
     #[serde(deserialize_with = "lenient")]
     ttk: Thresholds,
     #[serde(rename = "_meta", deserialize_with = "lenient_meta")]
@@ -122,6 +127,11 @@ impl RatingTable {
         now - built < REBUILD_PERIOD_SECS || now - self.checked < RECHECK_INTERVAL_SECS
     }
 
+    /// Parses of this discipline and its mirror
+    fn discipline_count(&self, slug: &str) -> u32 {
+        rating_key(&self.dps, slug).map_or(0, |key| self.meta.count(key))
+    }
+
     fn source(&self) -> RatingSource {
         RatingSource {
             total: self.meta.counts.all,
@@ -142,7 +152,7 @@ fn rating_key<'a>(thresholds: &'a Thresholds, slug: &str) -> Option<&'a str> {
         .find(|key| key.split(',').any(|s| s == slug))
 }
 
-fn disc_slug(discipline: baras_core::game_data::Discipline) -> String {
+fn disc_slug(discipline: baras_types::Discipline) -> String {
     discipline.name().to_ascii_lowercase().replace(' ', "-")
 }
 
@@ -236,7 +246,7 @@ fn write_cache_file(path: &str, table: &RatingTable) {
     // Whole file or nothing, so a crash can't leave half a table behind
     let written = serde_json::to_vec(table)
         .map_err(std::io::Error::other)
-        .and_then(|json| baras_core::atomic_write::write_atomic(&file, &json));
+        .and_then(|json| baras_engine::atomic_write::write_atomic(&file, &json));
     // The table still serves from memory; it is fetched again next launch
     if let Err(e) = written {
         warn!("Could not cache Parsely ratings at {}: {e}", file.display());
@@ -266,6 +276,7 @@ pub struct RatingsCache {
     /// One request at a time, so a view and a prefetch never download the
     /// same table twice and the site is never hit in parallel
     fetching: tokio::sync::Mutex<()>,
+    areas: Mutex<HashMap<i64, Arc<AreaTables>>>,
 }
 
 fn today() -> String {
@@ -354,70 +365,89 @@ impl RatingsCache {
 // Query
 // ─────────────────────────────────────────────────────────────────────────
 
+struct TimedKill {
+    path: String,
+    secs: f32,
+    /// Dummies are rated within the discipline, bosses against every kill
+    slug: Option<String>,
+}
+
 impl ServiceHandle {
     /// Kills whose table can't be had are left out.
     pub async fn parsely_ttk_ratings(&self) -> Vec<(u64, TtkRating)> {
         // Copy what the lookup needs so the session lock isn't held over a fetch
-        let kills: Vec<(u64, String, i64)> = {
+        let kills: Vec<(u64, TimedKill)> = {
             let session_guard = self.shared.session.read().await;
             let Some(session) = session_guard.as_ref() else {
                 return Vec::new();
             };
             let session = session.read().await;
-            let Some(cache) = session.session_cache.as_ref() else {
-                return Vec::new();
-            };
-            cache
-                .encounter_history
-                .summaries()
+            session
+                .fights()
                 .iter()
-                .filter(|s| s.success && !s.partial)
-                .filter_map(|s| Some((s.encounter_id, s.parsely_rating.clone()?, s.duration_seconds)))
+                .filter_map(|s| Some((s.fight_id, self.timed_kill(&session, s)?)))
                 .collect()
         };
 
         let mut ratings = Vec::with_capacity(kills.len());
-        for (id, path, duration) in kills {
-            if let Some(rating) = self.ttk_rating(&path, duration).await {
+        for (id, kill) in kills {
+            if let Some(rating) = self.ttk_rating(&kill).await {
                 ratings.push((id, rating));
             }
         }
         ratings
     }
 
-    pub async fn parsely_ttk_rating(&self, encounter_idx: u32) -> Option<TtkRating> {
-        let (path, duration) = self
+    pub async fn parsely_ttk_rating(&self, fight_id: u32) -> Option<TtkRating> {
+        let kill = self
             .shared
-            .read_session(|session| {
-                let summary = session.summary(encounter_idx).filter(|s| s.success && !s.partial)?;
-                Some((summary.parsely_rating.clone()?, summary.duration_seconds))
-            })
+            .read_session(|session| self.timed_kill(session, session.finished_fight(fight_id.into())?))
             .await??;
-        self.ttk_rating(&path, duration).await
+        self.ttk_rating(&kill).await
     }
 
-    async fn ttk_rating(&self, path: &str, duration: i64) -> Option<TtkRating> {
-        // TEMPORARY: dummy kill times are rated against every discipline at once
-        // (see `dummy_percentiles`), so dummy kills get no kill time rating
-        if path == baras_core::encounter::summary::DUMMY_RATING_PATH {
+    fn timed_kill(&self, session: &Engine, fight: &FinishedFight) -> Option<TimedKill> {
+        if !fight.success || fight.partial {
             return None;
         }
-        let table = self.shared.parsely_ratings.get(path).await?;
-        let pct = percentile(&table.ttk, "all", duration as f32);
-        // `_meta` counts player parses, one per player per kill; the
-        // path ends in the group size (`sparky/hm/16`)
-        let size = path.rsplit('/').next().and_then(|s| s.parse().ok()).unwrap_or(1).max(1);
+        let path = self.shared.parsely_ratings.tables_of(session, fight).boss?;
+        if path != DUMMY_TABLE {
+            return Some(TimedKill {
+                path,
+                secs: fight.duration_seconds as f32,
+                slug: None,
+            });
+        }
+        let name = session.player()?.name;
+        let player = fight.players.iter().find(|p| p.name == name)?;
+        Some(TimedKill {
+            path,
+            secs: fight.duration_ms as f32 / 1000.0,
+            slug: Some(disc_slug(player.discipline?)),
+        })
+    }
+
+    async fn ttk_rating(&self, kill: &TimedKill) -> Option<TtkRating> {
+        let table = self.shared.parsely_ratings.get(&kill.path).await?;
+        let pct = percentile(&table.ttk, kill.slug.as_deref().unwrap_or("all"), kill.secs);
         let mut source = table.source();
-        source.total = source.total.div_ceil(size);
+        source.total = match &kill.slug {
+            Some(slug) => table.discipline_count(slug),
+            // `_meta` counts player parses, one per player per kill; the
+            // path ends in the group size (`sparky/hm/16`)
+            None => {
+                let size = kill.path.rsplit('/').next().and_then(|s| s.parse().ok()).unwrap_or(1);
+                source.total.div_ceil(size.max(1))
+            }
+        };
         (pct > 0).then_some(TtkRating { pct, source })
     }
 
     pub(super) async fn rate_dummy_rows(&self, rows: &mut [baras_types::history::DummyRow]) {
-        use baras_core::encounter::summary::DUMMY_RATING_PATH;
         if rows.is_empty() {
             return;
         }
-        let Some(table) = self.shared.parsely_ratings.get(DUMMY_RATING_PATH).await else {
+        let Some(table) = self.shared.parsely_ratings.get(DUMMY_TABLE).await else {
             return;
         };
         let live = baras_types::history::PATCHES.last().map(|(_, v)| *v);
@@ -425,7 +455,7 @@ impl ServiceHandle {
             row.dps_pct = row
                 .discipline
                 .as_deref()
-                .and_then(baras_core::game_data::Discipline::from_name)
+                .and_then(baras_types::Discipline::from_name)
                 .map(|d| percentile(&table.dps, &disc_slug(d), row.dps as f32))
                 .filter(|pct| *pct > 0);
         }
@@ -434,7 +464,7 @@ impl ServiceHandle {
     pub(super) async fn dummy_percentiles(
         &self,
         path: &str,
-        discipline: baras_core::game_data::Discipline,
+        discipline: baras_types::Discipline,
         parse: &DummyParse,
     ) -> Option<DummyPercentiles> {
         let table = self.shared.parsely_ratings.get(path).await?;
@@ -443,7 +473,7 @@ impl ServiceHandle {
         // TEMPORARY: Parsely's crit % counts off-hand misses/dodges as hits, ours
         // counts landed hits only, so dual-wield crit percentiles would be inflated.
         // 0 = not shown.
-        use baras_core::game_data::Class;
+        use baras_types::Class;
         let dual_wield = matches!(
             discipline.class(),
             Class::Mercenary | Class::Gunslinger | Class::Marauder | Class::Sentinel
@@ -457,66 +487,46 @@ impl ServiceHandle {
             },
             crit_damage: rate(&table.crit_damage_percent, parse.crit_damage_pct),
             apm: rate(&table.apm, parse.apm),
-            // TEMPORARY: Parsely's dummy TTK table is one "all" bucket across every
-            // discipline, so the percentile misleads for any single discipline.
-            // Bring it back (rated by `slug`) once Parsely splits TTK by discipline.
-            // 0 = not shown.
-            ttk: 0,
-            count: rating_key(&table.dps, &slug).map_or(0, |key| table.meta.count(key)),
+            ttk: rate(&table.ttk, parse.duration_secs),
+            count: table.discipline_count(&slug),
             source: table.source(),
         })
     }
 
     /// Healing is rated for healers only. With `local_only` the network is never touched and None
     /// means the boss table has to be downloaded first.
-    pub async fn parsely_percentiles(&self, encounter_idx: u32, local_only: bool) -> Option<EncounterRatings> {
+    pub async fn parsely_percentiles(&self, fight_id: u32, local_only: bool) -> Option<EncounterRatings> {
         // Copy what the lookup needs so the session lock isn't held over a fetch
-        let (path, area_paths, players, rated_challenges) = {
+        let (tables, area_paths, players) = {
             let session_guard = self.shared.session.read().await;
             let session = session_guard.as_ref()?.read().await;
-            let summaries = session.session_cache.as_ref()?.encounter_history.summaries();
-            let summary = session.summary(encounter_idx)?;
-            if !challenges::is_rated(summary) {
+            let fight = session.finished_fight(fight_id.into())?;
+            if !challenges::is_rated(fight) {
                 return Some(EncounterRatings::default());
             }
+            let tables_of = |fight| self.shared.parsely_ratings.tables_of(&session, fight);
             // Every rated boss and challenge in this area, so tabbing between them stays in memory
-            let mut area_paths: Vec<String> = summaries
+            let mut area_paths: Vec<String> = session
+                .fights()
                 .iter()
-                .filter(|s| s.area_id == summary.area_id)
-                .flat_map(|s| {
-                    let challenge_paths = s
-                        .challenges
-                        .iter()
-                        .filter_map(challenges::table_paths)
-                        .flat_map(|(single, total)| std::iter::once(single).chain(total));
-                    s.parsely_rating.clone().into_iter().chain(challenge_paths)
-                })
+                .filter(|f| f.area_id == fight.area_id)
+                .flat_map(|f| tables_of(f).paths().cloned().collect::<Vec<_>>())
                 .collect();
             area_paths.sort_unstable();
             area_paths.dedup();
-            let rated_challenges: Vec<ChallengeSummary> = summary
-                .challenges
-                .iter()
-                .filter(|c| c.parsely.is_some())
-                .cloned()
-                .collect();
-            (
-                summary.parsely_rating.clone(),
-                area_paths,
-                summary.player_metrics.clone(),
-                rated_challenges,
-            )
+            (tables_of(fight), area_paths, fight.players.clone())
         };
+        let FightTables {
+            boss: path,
+            challenges: rated_challenges,
+        } = tables;
 
         let cache = &self.shared.parsely_ratings;
         if local_only {
             cache.keep_only(&area_paths);
             // A challenge table still to download makes the whole answer wait for it
-            let challenge_paths = rated_challenges
-                .iter()
-                .filter_map(challenges::table_paths)
-                .flat_map(|(single, total)| std::iter::once(single).chain(total));
-            if challenge_paths.into_iter().any(|p| cache.needs_download(&p)) {
+            let mut challenge_paths = rated_challenges.iter().flat_map(|c| c.paths());
+            if challenge_paths.any(|p| cache.needs_download(p)) {
                 return None;
             }
         } else {
@@ -536,18 +546,16 @@ impl ServiceHandle {
             .filter_map(|pm| Some((pm.name.clone(), pm.discipline?)))
             .collect();
         let mut challenge_ratings = HashMap::with_capacity(rated_challenges.len());
-        for c in &rated_challenges {
-            let Some((single, total)) = challenges::table_paths(c) else {
-                continue;
-            };
-            let single = table(single).await;
-            let total = match total {
+        for rated in rated_challenges {
+            let c = rated.challenge;
+            let single = table(rated.single).await;
+            let total = match rated.total {
                 Some(path) => table(path).await,
                 None => None,
             };
             challenge_ratings.insert(
                 c.name.clone(),
-                challenges::rate_challenge(c, &disciplines, single.as_deref(), total.as_deref()),
+                challenges::rate_challenge(&c, &disciplines, single.as_deref(), total.as_deref()),
             );
         }
 
@@ -579,7 +587,7 @@ fn boss_ratings(table: &RatingTable, players: Vec<PlayerMetrics>) -> EncounterRa
                 let slug = disc_slug(disc);
                 let rate = |t: &Thresholds, v: f32| percentile(t, &slug, v);
                 let healer = disc.role() == Role::Healer;
-                let count = rating_key(&table.dps, &slug).map_or(0, |key| table.meta.count(key));
+                let count = table.discipline_count(&slug);
                 Some((
                     pm.name,
                     RatingPercentiles {

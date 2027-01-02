@@ -292,7 +292,7 @@ fn chart_js(option: &Value, tooltip: &str) -> Option<JsValue> {
 #[derive(Props, Clone, PartialEq)]
 pub struct ChartsPanelProps {
     /// None = live
-    pub encounter_idx: Option<u32>,
+    pub fight_id: Option<u32>,
     pub duration_secs: f32,
     pub time_range: TimeRange,
     pub selected_source: WriteSignal<Option<String>>,
@@ -307,13 +307,13 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
     let european = crate::state::use_european();
     let mut time_range_signal = use_signal(|| props.time_range);
 
-    let mut encounter_idx_signal = use_signal(|| props.encounter_idx);
+    let mut encounter_idx_signal = use_signal(|| props.fight_id);
 
     if *time_range_signal.read() != props.time_range {
         time_range_signal.set(props.time_range);
     }
-    if *encounter_idx_signal.read() != props.encounter_idx {
-        encounter_idx_signal.set(props.encounter_idx);
+    if *encounter_idx_signal.read() != props.fight_id {
+        encounter_idx_signal.set(props.fight_id);
     }
 
     // Selector: the name, or `id:<n>` to pin one NPC spawn
@@ -619,7 +619,7 @@ pub fn ChartsPanel(props: ChartsPanelProps) -> Element {
         all
     };
 
-    let is_live = props.encounter_idx.is_none();
+    let is_live = props.fight_id.is_none();
     let dps_empty = dps_data.read().is_empty();
     let hps_empty = hps_data.read().is_empty();
     let dtps_empty = dtps_data.read().is_empty();

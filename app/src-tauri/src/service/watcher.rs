@@ -1,8 +1,7 @@
-use super::effect_data::clear_uptime_tracking;
-use super::{CombatService, OverlayUpdate, ServiceCommand, cleanup, directory, history, process_monitor};
-use baras_core::context::DirectoryIndex;
-use baras_core::directory_watcher;
-use baras_core::directory_watcher::DirectoryWatcher;
+use super::{CombatService, OverlayUpdate, ServiceCommand, cleanup, directory, history, log_reader, process_monitor};
+use baras_core::log_folder::KnownLogs;
+use baras_core::log_folder::watcher::{DirectoryWatcher, diff_listing};
+use baras_engine::log::LogIndex;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use tauri::Emitter;
@@ -37,7 +36,7 @@ impl CombatService {
             }
             Err(_) => return,
         };
-        let (new, gone) = self.shared.directory_index.read().await.diff_listing(&listing, ready);
+        let (new, gone) = diff_listing(&self.shared.logs.read().await.folder, &listing, ready);
         // New first, so a log seen under another path form is switched to
         // before anything is dropped
         for path in new {
@@ -71,15 +70,12 @@ impl CombatService {
         // Reported again (watcher and rescan both saw it, or a sync client re-announced it): nothing new,
         // unless an index refresh listed the new log before its event came and the switch is still due
         let (added, newest) = {
-            let mut index = self.shared.directory_index.write().await;
-            let added = index.add_file(&path);
-            (added, index.newest_file().map(|f| f.path.clone()))
+            let mut logs = self.shared.logs.write().await;
+            let added = logs.folder.add(&path);
+            (added, logs.folder.newest().map(|log| log.path.clone()))
         };
         if !added {
-            let active = match self.shared.session.read().await.as_ref() {
-                Some(session) => session.read().await.active_file.clone(),
-                None => None,
-            };
+            let active = cleanup::live_path(&self.shared).await;
             if !needs_rotation_check(
                 &path,
                 newest.as_deref(),
@@ -90,8 +86,8 @@ impl CombatService {
             }
         }
 
-        // The previous "newest" file is now complete and should be indexed
-        Self::spawn_area_indexer(self.shared.clone(), self.area_index.clone(), self.app_handle.clone());
+        // The previous "newest" file is now complete and should be read to its end
+        log_reader::spawn(self.shared.clone(), self.app_handle.clone());
 
         let _ = self.app_handle.emit("log-files-changed", ());
 
@@ -100,9 +96,9 @@ impl CombatService {
         }
 
         let (is_newest, is_empty) = {
-            let index = self.shared.directory_index.read().await;
-            match index.newest_file() {
-                Some(f) if f.path == path => (true, f.is_empty),
+            let logs = self.shared.logs.read().await;
+            match logs.folder.newest() {
+                Some(log) if log.path == path => (true, log.is_empty()),
                 _ => (false, false),
             }
         };
@@ -111,15 +107,11 @@ impl CombatService {
             return;
         }
 
-        let has_player = {
-            let session_guard = self.shared.session.read().await;
-            if let Some(session) = session_guard.as_ref() {
-                let s = session.read().await;
-                s.session_cache.as_ref().map(|c| c.player_initialized).unwrap_or(false)
-            } else {
-                false
-            }
-        };
+        let has_player = self
+            .shared
+            .read_session(|session| session.player_confirmed())
+            .await
+            .unwrap_or(false);
 
         // Preserves the current session for viewing/uploading until new data arrives
         if is_empty && has_player {
@@ -133,7 +125,9 @@ impl CombatService {
             interval.tick().await;
             self.pending_file_interval = Some(interval);
             // The old character logged out: drop its "show when absent" placeholders
-            clear_uptime_tracking(&self.shared).await;
+            self.shared
+                .with_session(|session| session.clear_uptime_tracking())
+                .await;
             let _ = self.app_handle.emit("session-ended", ());
             self.overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
             return;
@@ -149,15 +143,12 @@ impl CombatService {
     }
 
     pub(super) async fn file_modified(&mut self, path: PathBuf) {
-        let updated = self
-            .shared
-            .directory_index
-            .write()
-            .await
-            .refresh_missing_character(&path);
-
-        if updated {
-            debug!(path = %path.display(), "Re-read character name from modified file");
+        let is_unnamed = {
+            let logs = self.shared.logs.read().await;
+            logs.folder.get(&path).is_some_and(|log| !log_reader::is_named(log))
+        };
+        if is_unnamed && log_reader::read_one(&self.shared, &path).await {
+            debug!(path = %path.display(), "Read character name from modified file");
             let _ = self.app_handle.emit("log-files-changed", ());
         }
 
@@ -176,18 +167,12 @@ impl CombatService {
             }
         };
 
-        self.shared
-            .directory_index
-            .write()
-            .await
-            .refresh_missing_character(&path);
-
         let has_content = {
-            let index = self.shared.directory_index.read().await;
-            index
-                .newest_file()
-                .map(|f| f.path == path && !f.is_empty)
-                .unwrap_or(false)
+            let mut logs = self.shared.logs.write().await;
+            logs.folder.look_at(&path);
+            logs.folder
+                .newest()
+                .is_some_and(|log| log.path == path && !log.is_empty())
         };
 
         if has_content {
@@ -203,18 +188,10 @@ impl CombatService {
     }
 
     pub(super) async fn file_removed(&mut self, path: PathBuf) {
-        let was_active = {
-            let session_guard = self.shared.session.read().await;
-            if let Some(session) = session_guard.as_ref() {
-                let s = session.read().await;
-                s.active_file.as_ref().map(|p| p == &path).unwrap_or(false)
-            } else {
-                false
-            }
-        };
+        let was_active = cleanup::live_path(&self.shared).await.as_ref() == Some(&path);
         {
-            let mut index = self.shared.directory_index.write().await;
-            index.remove_file(&path);
+            let mut logs = self.shared.logs.write().await;
+            logs.folder.remove(&path);
         }
 
         let _ = self.app_handle.emit("log-files-changed", ());
@@ -222,12 +199,18 @@ impl CombatService {
         if was_active {
             self.stop_tailing().await;
             let next = {
-                let index = self.shared.directory_index.read().await;
-                index.newest_file().map(|f| f.path.clone())
+                let logs = self.shared.logs.read().await;
+                logs.folder.newest().map(|log| log.path.clone())
             };
             if let Some(next_path) = next {
                 self.start_tailing(next_path).await;
             }
+        }
+    }
+
+    pub(super) async fn log_replaced(&mut self, path: PathBuf) {
+        if cleanup::live_path(&self.shared).await.as_ref() == Some(&path) {
+            self.start_tailing(path).await;
         }
     }
 
@@ -255,44 +238,50 @@ impl CombatService {
             return;
         }
 
-        match directory_watcher::build_index_newest(&dir) {
-            Ok((quick_index, newest)) => {
-                {
-                    let mut index_guard = self.shared.directory_index.write().await;
-                    *index_guard = quick_index;
-                }
+        match LogIndex::newest_in(&dir) {
+            Ok(index) => {
+                let newest = index.newest().map(|log| log.path.clone());
+                self.shared.logs.write().await.folder = index;
                 let _ = self.app_handle.emit("log-files-changed", ());
 
-                if let Some(ref newest_path) = newest {
-                    self.start_tailing(newest_path.clone()).await;
+                if let Some(newest) = newest {
+                    self.start_tailing(newest).await;
                 }
             }
             Err(e) => {
-                error!(directory = %dir.display(), error = %e, "Failed to quick-index newest file");
-                let _ = self.app_handle.emit("directory-error", e);
+                error!(directory = %dir.display(), error = %e, "Failed to find the newest log");
+                let _ = self
+                    .app_handle
+                    .emit("directory-error", format!("Failed to find the newest log: {e}"));
             }
         }
 
-        // The disk cache avoids re-opening thousands of files on every startup.
+        // What is remembered avoids opening thousands of files on every startup
         let backfill_dir = dir.clone();
         let backfill_shared = self.shared.clone();
         let backfill_app_handle = self.app_handle.clone();
-        let backfill_area_index = self.area_index.clone();
         tokio::task::spawn_blocking(move || {
-            let cache_path =
-                DirectoryIndex::default_cache_path().unwrap_or_else(|| PathBuf::from("directory_cache.json"));
-            match directory_watcher::build_index_cached(&backfill_dir, &cache_path) {
-                Ok((full_index, _)) => {
+            let mut remembered = KnownLogs::load();
+            match LogIndex::list(&backfill_dir, std::mem::take(&mut remembered.folder)) {
+                Ok(full_index) => {
+                    remembered.folder = full_index;
                     let shared = backfill_shared;
                     let app_handle = backfill_app_handle;
                     // Blocking write into the async RwLock: we're on a spawn_blocking thread
                     let rt = tokio::runtime::Handle::current();
-                    rt.block_on(async {
-                        let mut index_guard = shared.directory_index.write().await;
-                        index_guard.merge_from(full_index);
+                    let is_current = rt.block_on(async {
+                        // Another folder may have been chosen while this one was listed
+                        let is_current = Path::new(&shared.config.read().await.log_directory) == backfill_dir;
+                        if is_current {
+                            shared.logs.write().await.absorb(remembered);
+                        }
+                        is_current
                     });
+                    if !is_current {
+                        return;
+                    }
                     shared.index_ready.store(true, Ordering::SeqCst);
-                    CombatService::spawn_area_indexer(shared.clone(), backfill_area_index, app_handle.clone());
+                    log_reader::spawn(shared.clone(), app_handle.clone());
                     let _ = app_handle.emit("log-files-changed", ());
                     info!("Background index backfill complete");
                     baras_core::library::sweep_partial(&backfill_dir);
@@ -363,11 +352,19 @@ impl CombatService {
             let _ = handle.await;
         }
 
-        let ended = self.shared.session.write().await.take();
-        if let Some(session) = &ended
-            && let Some(path) = session.read().await.active_file.clone()
+        // The log loop is gone, so it ends once every fight is written: a late one must not land in the emptied folder
+        if let Some(handle) = self.writer_handle.take()
+            && tokio::time::timeout(std::time::Duration::from_secs(5), handle)
+                .await
+                .is_err()
         {
-            self.shared.directory_index.write().await.refresh_file_size(&path);
+            warn!("Fights are still being written, going on without them");
+        }
+
+        let ended = self.shared.session.write().await.take();
+        if let Some(session) = &ended {
+            let path = session.read().await.path().to_path_buf();
+            self.shared.logs.write().await.folder.look_at(&path);
         }
         if let Some(session) = ended
             && self.shared.is_live_tailing.load(Ordering::SeqCst)
@@ -394,7 +391,7 @@ impl CombatService {
 
                         if was_running && !is_running {
                             info!("Game process no longer detected");
-                            clear_uptime_tracking(&shared).await;
+                            shared.with_session(|session| session.clear_uptime_tracking()).await;
                         } else if !was_running && is_running {
                             // Stale-recovery stays blocked until a fresh session confirms a new character.
                             info!("Game process detected; waiting for fresh log session before restoring overlays");
@@ -425,13 +422,20 @@ impl CombatService {
 
     pub(super) async fn refresh_index(&mut self) {
         let log_dir = self.shared.config.read().await.log_directory.clone();
-        let cache_path = DirectoryIndex::default_cache_path().unwrap_or_else(|| PathBuf::from("directory_cache.json"));
-        let built = tokio::task::spawn_blocking(move || {
-            DirectoryIndex::build_index_cached(&PathBuf::from(&log_dir), &cache_path)
+        let is_ready = self.shared.index_ready.load(Ordering::SeqCst);
+        let known = self.shared.logs.read().await.folder.clone();
+        let listed = tokio::task::spawn_blocking(move || {
+            let known = if is_ready { known } else { KnownLogs::load().folder };
+            LogIndex::list(Path::new(&log_dir), known)
         })
         .await;
-        if let Ok(Ok(index)) = built {
-            *self.shared.directory_index.write().await = index;
+        match listed {
+            Ok(Ok(index)) => {
+                self.shared.logs.write().await.folder = index;
+                log_reader::spawn(self.shared.clone(), self.app_handle.clone());
+            }
+            Ok(Err(e)) => warn!(error = %e, "Log folder not listed"),
+            Err(_) => {}
         }
     }
 }

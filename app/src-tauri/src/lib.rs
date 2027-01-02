@@ -122,10 +122,10 @@ fn setup(
     let (audio_tx, audio_rx) = create_audio_channel();
     app.handle().manage(audio_tx.clone());
 
-    if let Err(e) = baras_core::storage::clear_data_dir() {
+    if let Err(e) = baras_core::session_folders::clear_data_dir() {
         tracing::error!(error = %e, "Failed to clear data directory");
     }
-    if let Err(e) = baras_core::storage::clear_compare_dir() {
+    if let Err(e) = baras_core::session_folders::clear_compare_dir() {
         tracing::error!(error = %e, "Failed to clear compare directory");
     }
 
@@ -231,13 +231,32 @@ fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
     }
 }
 
+/// WebKitGTK 2.54 aborts its page process, freezing the window, when an element with a pending
+/// accessibility update is removed (closing a menu or dialog). Any desktop app that turns the
+/// accessibility bus on triggers it. A value set by the user wins, for screen readers.
+///
+/// # Safety
+/// No other thread may be running yet.
+#[cfg(target_os = "linux")]
+unsafe fn keep_webkit_off_accessibility_bus() {
+    const VAR: &str = "WEBKIT_A11Y_BUS_ADDRESS";
+    if std::env::var_os(VAR).is_none() {
+        unsafe { std::env::set_var(VAR, "unix:path=/dev/null") };
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // SAFETY: first thing in the process, before logging or the runtime spawn
     // a thread; it only sets an environment variable.
     unsafe { baras_raid_ocr::configure_threads() };
+    #[cfg(target_os = "linux")]
+    // SAFETY: as above
+    unsafe {
+        keep_webkit_off_accessibility_bus()
+    };
 
-    baras_core::context::environment::init(std::env::args().skip(1));
+    baras_core::log_folder::environment::init(std::env::args().skip(1));
 
     // Guard must outlive app for buffered log flushing
     let _logging_guard = logging::init();
@@ -341,6 +360,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::get_active_file,
         commands::get_session_info,
         commands::get_encounter_history,
+        commands::show_fight_on_overlays,
         commands::get_pull_history_overview,
         commands::get_boss_pulls,
         commands::get_pvp_matches,
@@ -364,6 +384,8 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::clear_manual_lock,
         commands::set_encounter_parsely_link,
         commands::set_log_parsely_link,
+        commands::set_area_parsely_link,
+        commands::get_area_uploads,
         commands::get_library,
         commands::set_log_favorite,
         commands::set_log_meta,
@@ -394,6 +416,9 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::set_profile_match,
         commands::set_default_profile,
         commands::get_area_index,
+        commands::get_encounter_problems,
+        commands::get_effect_problems,
+        commands::get_unreadable_files,
         commands::get_timer_overlay_counts,
         commands::fetch_area_bosses,
         commands::create_area,
@@ -424,10 +449,15 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::import_encounter_toml,
         commands::get_effect_definitions,
         commands::update_effect_definition,
-        commands::set_effect_toggles,
+        commands::edit_effects_in_bulk,
         commands::create_effect_definition,
         commands::delete_effect_definition,
         commands::get_icon_preview,
+        commands::get_icon_by_name,
+        commands::get_ability_names,
+        commands::get_talent_tree,
+        commands::get_talent_picks,
+        commands::set_talent_picks,
         commands::get_mirror_abilities,
         commands::export_effects_toml,
         commands::preview_import_effects,

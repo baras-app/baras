@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
-use baras_types::history::{RunSummary, TIERS};
+use baras_types::TIERS;
+use baras_types::history::RunSummary;
 
 use super::operations::{RunKey, key_of, tier_class};
 use super::run_detail::fmt_secs;

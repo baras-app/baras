@@ -344,7 +344,7 @@ pub fn PvpTab(backfill: Backfill, state: Ui) -> Element {
                 div { class: "empty-state-guidance",
                     i { class: "fa-solid fa-crosshairs empty-state-icon" }
                     p { "No PvP matches recorded yet." }
-                    p { class: "hint", "Warzones and arenas are picked up from your logs the same way boss pulls are. Logs scanned before this view existed need one re-scan." }
+                    p { class: "hint", "Warzones and arenas come from your logs the same way boss pulls do. Re-scan logs to pick up older matches." }
                     button { class: "btn btn-sm", disabled: backfill.running(), onclick: move |_| backfill.start(true),
                         i { class: "fa-solid fa-rotate" } " Scan Logs"
                     }

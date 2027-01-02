@@ -1,0 +1,110 @@
+name: CLI
+
+# Builds baras-cli alone and, when asked, publishes it as a pre-release under a tag of its own.
+# The app's releases (build.yml) carry baras-cli too; this is for a CLI out of step with them.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag and name of the pre-release, such as cli-beta-1 (not a v… tag: those are the app's)"
+        type: string
+        required: true
+      publish:
+        description: "Publish the pre-release (off: the archives stay workflow artifacts)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: cli-${{ inputs.tag }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  TAG: ${{ inputs.tag }}
+
+jobs:
+  build:
+    name: build-${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: linux, os: ubuntu-24.04, target: x86_64-unknown-linux-gnu, exe: "" }
+          - { platform: windows, os: windows-latest, target: x86_64-pc-windows-msvc, exe: ".exe" }
+          - { platform: macos, os: macos-15, target: aarch64-apple-darwin, exe: "" }
+    steps:
+      - name: Check the tag
+        shell: bash
+        run: |
+          if [[ ! "$TAG" =~ ^[a-z][a-z0-9.-]*$ || "$TAG" =~ ^v[0-9] ]]; then
+            echo "::error::'$TAG' is no tag for a CLI pre-release: lowercase letters, digits, dots and dashes, and not v<number>"
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: ${{ matrix.target }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: ". -> target"
+          save-if: ${{ github.ref == 'refs/heads/master' }}
+
+      - name: Pin macOS deployment target
+        if: matrix.platform == 'macos'
+        run: |
+          echo "MACOSX_DEPLOYMENT_TARGET=$(jq -r '.bundle.macOS.minimumSystemVersion' app/src-tauri/tauri.conf.json)" >> "$GITHUB_ENV"
+
+      - name: Build and pack baras-cli
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --locked --release --package baras-cli --target ${{ matrix.target }}
+          .github/scripts/package-cli.sh \
+            "target/${{ matrix.target }}/release/baras-cli${{ matrix.exe }}" \
+            "baras-cli_${TAG}_${{ matrix.target }}" target/cli-dist
+
+      - name: Upload archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: baras-cli-${{ matrix.platform }}
+          path: target/cli-dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  # Never the latest release, and never in latest.json: the app's updater does not see it.
+  publish:
+    if: ${{ inputs.publish }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Download archives
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: baras-cli-*
+          path: dist
+          merge-multiple: true
+
+      - name: Publish the pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" dist/* \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "baras-cli $TAG" \
+            --notes "A pre-release of baras-cli, the BARAS engine as a command-line program. Unpack the archive for your system and keep the \`definitions\` folder beside the program. [docs/format.md](https://github.com/$GH_REPO/blob/$GITHUB_SHA/docs/format.md) describes the commands and the output."

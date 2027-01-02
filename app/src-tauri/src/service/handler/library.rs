@@ -1,12 +1,30 @@
+use baras_engine::GameTime;
+use std::collections::HashMap;
 use std::path::PathBuf;
 
-use baras_core::history::LibraryMeta;
+use baras_core::history::{LibraryMeta, PullIndex, history_file_name};
+use baras_engine::log::LogEntry;
 use baras_types::history::{ArchiveMoveReport, CleanupPlan, CleanupReport, ContentTag, LibraryRow, LogStatus};
 
 use crate::service::{AreaVisitInfo, LogFileInfo, ServiceCommand, cleanup};
 use crate::state::MutexExt;
 
 use super::ServiceHandle;
+
+/// A log that goes on after a crash may not say whose it is: its history does
+fn character_name(log: &LogEntry, pulls: &PullIndex) -> Option<String> {
+    if let Some(player) = log.contents.as_ref().and_then(|contents| contents.player.as_ref()) {
+        return Some(player.name.clone());
+    }
+    let recorded = pulls.character_of(&history_file_name(log.file_name()));
+    recorded
+        .filter(|name| !name.is_empty() && *name != "Unknown")
+        .map(str::to_owned)
+}
+
+fn shown_date(at: GameTime) -> String {
+    at.naive().format("%Y-%m-%d %-H:%M").to_string()
+}
 
 impl ServiceHandle {
     // ─────────────────────────────────────────────────────────────────────────
@@ -24,19 +42,32 @@ impl ServiceHandle {
     pub async fn log_files(&self) -> Vec<LogFileInfo> {
         let log_dir = PathBuf::from(self.config().await.log_directory);
         let catalog = self.area_catalog();
-        let index = self.shared.directory_index.read().await;
-        let area_cache = self.shared.area_cache.read().await;
+        let logs = self.shared.logs.read().await;
         let shared = self.shared.clone();
         tokio::task::block_in_place(|| {
             let pulls = cleanup::pull_index(&shared, &log_dir);
             let meta = shared.library_meta.locked();
 
-            index
-                .entries()
-                .into_iter()
-                .map(|e| {
-                    let facts = pulls.facts_for(&e.filename);
-                    let areas = baras_core::library::log_areas(area_cache.get(&e.path), facts, &catalog).map(|areas| {
+            // Numbered per character and day, oldest first
+            let mut sessions: HashMap<(String, chrono::NaiveDate), u32> = HashMap::new();
+            let mut files: Vec<LogFileInfo> = logs
+                .folder
+                .logs()
+                .iter()
+                .map(|log| {
+                    let character_name = character_name(log, &pulls);
+                    let display_name = match &character_name {
+                        Some(name) => {
+                            let session = sessions
+                                .entry((name.clone(), log.started_at.naive().date()))
+                                .or_default();
+                            *session += 1;
+                            format!("{name} Session {session}")
+                        }
+                        None => "Waiting for player...".to_string(),
+                    };
+                    let facts = pulls.facts_for(log.file_name());
+                    let areas = baras_core::library::log_areas(log.contents.as_ref(), facts, &catalog).map(|areas| {
                         areas
                             .iter()
                             .map(|a| AreaVisitInfo {
@@ -50,31 +81,32 @@ impl ServiceHandle {
 
                     LogFileInfo {
                         link: facts.map(|f| f.link()).unwrap_or_default(),
-                        path: e.path.to_string_lossy().into_owned(),
-                        display_name: e.display_name(),
-                        character_name: e.character_name.clone(),
-                        date: e.formatted_datetime(),
-                        day_of_week: e.day_of_week(),
-                        is_empty: e.is_empty,
-                        file_size: e.file_size,
+                        path: log.path.to_string_lossy().into_owned(),
+                        display_name,
+                        character_name,
+                        date: shown_date(log.started_at),
+                        day_of_week: log.started_at.naive().format("%A").to_string(),
+                        is_empty: log.is_empty(),
+                        file_size: log.size,
                         areas,
                         parsely: meta
-                            .log(&e.filename)
+                            .log(log.file_name())
                             .and_then(|m| m.parsely.as_ref().map(|p| p.link.clone())),
                     }
                 })
-                .collect()
+                .collect();
+            files.reverse();
+            files
         })
     }
 
     pub async fn log_directory_size(&self) -> u64 {
-        let index = self.shared.directory_index.read().await;
-        index.total_size()
+        let logs = self.shared.logs.read().await;
+        logs.folder.logs().iter().map(|log| log.size).sum()
     }
 
     pub async fn log_file_count(&self) -> usize {
-        let index = self.shared.directory_index.read().await;
-        index.len()
+        self.shared.logs.read().await.folder.logs().len()
     }
 
     pub async fn preview_log_cleanup(&self) -> CleanupPlan {
@@ -109,21 +141,22 @@ impl ServiceHandle {
         let log_dir = PathBuf::from(self.config().await.log_directory);
         let shared = self.shared.clone();
         let catalog = self.area_catalog();
-        let directory = self.shared.directory_index.read().await;
-        let areas = self.shared.area_cache.read().await;
+        let logs = self.shared.logs.read().await;
         tokio::task::block_in_place(|| {
             let pulls = cleanup::pull_index(&shared, &log_dir);
             let meta = shared.library_meta.locked();
-            let patch = |at: chrono::NaiveDateTime| {
-                baras_core::game_data::game_version_at(&at.format("%Y-%m-%dT%H:%M").to_string()).to_string()
+            let patch = |at: GameTime| {
+                baras_engine::game_data::game_version_at(&at.naive().format("%Y-%m-%dT%H:%M").to_string()).to_string()
             };
-            let mut rows_out: Vec<LibraryRow> = directory
-                .entries()
-                .into_iter()
-                .map(|e| {
-                    let info = pulls.log_info(&e.filename);
+            let mut rows_out: Vec<LibraryRow> = logs
+                .folder
+                .logs()
+                .iter()
+                .map(|log| {
+                    let filename = log.file_name();
+                    let info = pulls.log_info(filename);
                     let rows = info.map_or(&[][..], |(r, _)| r);
-                    let is_open = open.as_deref() == Some(e.path.as_path());
+                    let is_open = open.as_deref() == Some(log.path.as_path());
                     let status = if is_open && tailing {
                         LogStatus::Live
                     } else {
@@ -133,20 +166,20 @@ impl ServiceHandle {
                             None => LogStatus::NoHistory,
                         }
                     };
-                    let log_meta = meta.log(&e.filename);
-                    let facts = pulls.facts_for(&e.filename);
+                    let log_meta = meta.log(filename);
+                    let facts = pulls.facts_for(filename);
                     let log_areas =
-                        baras_core::library::log_areas(areas.get(&e.path), facts, &catalog).unwrap_or_default();
+                        baras_core::library::log_areas(log.contents.as_ref(), facts, &catalog).unwrap_or_default();
                     LibraryRow {
                         link: facts.map(|f| f.link()).unwrap_or_default(),
                         content: baras_core::library::content_tags(&log_areas, rows),
-                        path: e.path.to_string_lossy().into_owned(),
-                        filename: e.filename.clone(),
-                        game_version: patch(e.created_at),
-                        date: e.formatted_datetime(),
-                        character: e.character_name.clone(),
+                        path: log.path.to_string_lossy().into_owned(),
+                        filename: filename.to_owned(),
+                        game_version: patch(log.started_at),
+                        date: shown_date(log.started_at),
+                        character: character_name(log, &pulls),
                         server: rows.first().map(|r| r.server.clone()).unwrap_or_default(),
-                        size: e.file_size,
+                        size: log.size,
                         original_size: None,
                         areas: log_areas.iter().map(|x| x.display_name()).collect(),
                         pulls: rows.len() as u32,
@@ -159,14 +192,14 @@ impl ServiceHandle {
                         open: is_open,
                         favorite: log_meta.is_some_and(|m| m.favorite),
                         tags: log_meta.map(|m| m.tags.clone()).unwrap_or_default(),
-                        run_tags: meta.run_tags_for_log(&e.filename),
+                        run_tags: meta.run_tags_for_log(filename),
                         note: log_meta.map(|m| m.note.clone()).unwrap_or_default(),
                         parsely: log_meta.and_then(|m| m.parsely.as_ref().map(|p| p.link.clone())),
-                        parsely_fights: meta.pull_parsely_count(&e.filename),
+                        parsely_fights: meta.pull_parsely_count(filename),
                     }
                 })
                 .collect();
-            // Archived logs are no longer in the directory; the areas moved with them.
+            // Archived logs are no longer in the folder.
             // A log both on disk and archived (interrupted archive, manual copy) lists once, as the on-disk file
             let on_disk: std::collections::HashSet<String> = rows_out.iter().map(|r| r.filename.clone()).collect();
             for a in baras_core::library::archived_logs()
@@ -182,16 +215,15 @@ impl ServiceHandle {
                 };
                 let log_meta = meta.log(&a.filename);
                 let facts = pulls.facts_for(&a.filename);
-                let log_areas = baras_core::library::log_areas(areas.get(&a.path), facts, &catalog).unwrap_or_default();
-                let created = baras_core::context::parse_log_filename(&a.filename).map(|(_, dt)| dt);
+                let log_areas =
+                    baras_core::library::log_areas(logs.archived_contents(&a), facts, &catalog).unwrap_or_default();
+                let created = baras_core::log_folder::parse_log_filename(&a.filename).map(|(_, dt)| dt);
                 rows_out.push(LibraryRow {
                     link: facts.map(|f| f.link()).unwrap_or_default(),
                     content: baras_core::library::content_tags(&log_areas, rows),
                     path: a.path.to_string_lossy().into_owned(),
                     game_version: created.map(patch).unwrap_or_default(),
-                    date: created
-                        .map(|dt| dt.format("%Y-%m-%d %-H:%M").to_string())
-                        .unwrap_or_default(),
+                    date: created.map(shown_date).unwrap_or_default(),
                     character: rows.first().map(|r| r.character.clone()),
                     server: rows.first().map(|r| r.server.clone()).unwrap_or_default(),
                     size: a.compressed_size,
@@ -241,19 +273,11 @@ impl ServiceHandle {
         // Held for the whole restore, so a move or cleanup can't start mid-way
         let _busy = crate::service::archive_move::Busy::take(&self.shared.archive_busy)?;
         let log_dir = PathBuf::from(self.config().await.log_directory);
-        let mut directory = self.shared.directory_index.write().await;
-        let mut areas = self.shared.area_cache.write().await;
-        let restored = {
-            let mut meta = self.shared.library_meta.locked();
-            let mut lib = baras_core::library::LibraryMut {
-                directory: &mut directory,
-                areas: &mut areas,
-                meta: &mut meta,
-                live: None,
-            };
-            baras_core::library::restore(&mut lib, &log_dir, &filename).map_err(|e| e.to_string())?
-        };
-        cleanup::save_log_caches(&self.app_handle, &directory, &areas);
+        let restored = cleanup::with_library(&self.shared, None, |lib| {
+            baras_core::library::restore(lib, &log_dir, &filename).map_err(|e| e.to_string())
+        })
+        .await?;
+        cleanup::save_logs(&self.shared, &self.app_handle).await;
         Ok(restored)
     }
 
@@ -278,9 +302,7 @@ impl ServiceHandle {
             report
         })
         .await;
-        let directory = self.shared.directory_index.read().await;
-        let areas = self.shared.area_cache.read().await;
-        cleanup::save_log_caches(&self.app_handle, &directory, &areas);
+        cleanup::save_logs(&self.shared, &self.app_handle).await;
         report
     }
 
@@ -299,7 +321,7 @@ impl ServiceHandle {
     /// The only log still growing
     pub async fn refresh_file_sizes(&self) {
         if let Some(live) = crate::service::cleanup::live_path(&self.shared).await {
-            self.shared.directory_index.write().await.refresh_file_size(&live);
+            self.shared.logs.write().await.folder.look_at(&live);
         }
     }
 }

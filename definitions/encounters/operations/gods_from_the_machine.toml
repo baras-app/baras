@@ -2394,9 +2394,6 @@ effects = [4134133655667051]
 source = "any"
 target = "any"
 
-[boss.timer.condition]
-type = "all_of"
-
 [[boss.timer.conditions]]
 type = "not"
 

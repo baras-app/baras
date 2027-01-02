@@ -5,6 +5,7 @@ use crate::types::{BossHealthConfig, IconPosition};
 
 use super::draft::SettingsDraft;
 use super::frame_style::{FrameRow, StyleRow};
+use super::metrics_global::{MetricOverrideRow, MetricRow};
 use super::page::Page;
 use super::widgets::{BorderRows, Check, ColorRow, OwnRow, SelectRow};
 
@@ -20,6 +21,7 @@ pub fn BossHealthTab(draft: SettingsDraft, tab: Signal<String>, on_open_global: 
             tab_key: tab,
             on_open_global,
             top: rsx! {
+                MetricOverrideRow { draft, tab_key: tab, row: MetricRow::Spacing }
                 OwnRow {
                     Slider {
                         label: "Lower Bar Scale",

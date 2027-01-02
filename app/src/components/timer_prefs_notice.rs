@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 
 use crate::api;
 use crate::components::modal::Modal;
-use crate::types::TimerPrefsNotice;
+use baras_types::TimerMigrationReport;
 
 fn plural(n: usize, one: &str, many: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
@@ -11,7 +11,7 @@ fn plural(n: usize, one: &str, many: &str) -> String {
 /// `on_show_pinned`: open the encounter builder on the timers still pinned to the player's edits
 #[component]
 pub fn TimerPrefsNoticeModal(on_show_pinned: EventHandler<()>) -> Element {
-    let mut notice = use_signal(|| None::<TimerPrefsNotice>);
+    let mut notice = use_signal(|| None::<TimerMigrationReport>);
     use_future(move || async move {
         notice.set(api::take_timer_prefs_notice().await);
     });

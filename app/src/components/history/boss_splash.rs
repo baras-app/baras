@@ -2,7 +2,8 @@ use std::collections::HashSet;
 
 use dioxus::prelude::*;
 
-use baras_types::history::{BossNode, PullFilter, TIERS};
+use baras_types::TIERS;
+use baras_types::history::{BossNode, PullFilter};
 
 const TIER_HEADS: [(&str, &str); 3] = [("SM", "sm"), ("VM", "vm"), ("MM", "mm")];
 

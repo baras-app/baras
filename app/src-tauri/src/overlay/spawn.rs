@@ -42,7 +42,6 @@ unsafe impl<T> Send for SendPtr<T> {}
 #[cfg(target_os = "macos")]
 unsafe impl<T> Sync for SendPtr<T> {}
 
-use baras_core::context::{OverlayPositionConfig, OverlaySettings};
 use baras_overlay::{
     AbilityCastOverlay, AlertsOverlay, BossHealthOverlay, BossPriorityOverlay, ChallengeOverlay, CombatTimeOverlay,
     CooldownOverlay, DotTrackerOverlay, EffectsOverlay, EnemyFramesOverlay, MetricOverlay, NotesOverlay,
@@ -52,7 +51,7 @@ use baras_overlay::{
 
 use super::OverlayManager;
 use super::state::{OverlayCommand, OverlayHandle, PositionEvent};
-use baras_types::OverlayType;
+use baras_types::{OverlayPositionConfig, OverlaySettings, OverlayType};
 
 /// Read by every overlay thread each loop; set from `AppConfig::overlay_fps`
 static OVERLAY_FPS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(30);
@@ -118,6 +117,11 @@ fn apply_command<O: Overlay>(overlay: &mut O, kind: OverlayType, cmd: OverlayCom
         }
         OverlayCommand::SetScale(scale) => {
             overlay.frame_mut().set_fixed_scale(scale);
+            overlay.invalidate();
+            true
+        }
+        OverlayCommand::SetBarGap(gap) => {
+            overlay.frame_mut().set_bar_gap(gap);
             overlay.invalidate();
             true
         }

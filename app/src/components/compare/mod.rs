@@ -50,8 +50,8 @@ pub enum Opened {
 pub struct CompareCtl(Signal<Option<Opened>>);
 
 impl CompareCtl {
-    pub fn open(mut self, encounter_idx: u32) {
-        self.0.set(Some(Opened::Encounter(encounter_idx)));
+    pub fn open(mut self, fight_id: u32) {
+        self.0.set(Some(Opened::Encounter(fight_id)));
     }
 
     pub fn open_pull(mut self, filename: String, start_ms: i64) {
@@ -258,7 +258,7 @@ fn CompareModal(opened: Opened, on_close: EventHandler<()>) -> Element {
         Some(Ok(c)) => format!(
             "{} · {}",
             c.a.row.boss,
-            baras_types::history::short_difficulty(&c.a.row.difficulty)
+            baras_types::short_difficulty(&c.a.row.difficulty)
         ),
         _ => String::new(),
     };

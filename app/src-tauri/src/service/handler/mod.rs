@@ -35,16 +35,12 @@ impl ServiceHandle {
     }
 
     async fn active_file_path(&self) -> Option<PathBuf> {
-        let guard = self.shared.session.read().await;
-        let session = guard.as_ref()?;
-        session.read().await.active_file.clone()
+        self.shared.read_session(|session| session.path().to_path_buf()).await
     }
 
     pub async fn active_file(&self) -> Option<String> {
-        self.shared
-            .with_session(|session| session.active_file.as_ref().map(|p| p.to_string_lossy().to_string()))
-            .await
-            .unwrap_or(Some("None".to_string()))
+        let path = self.active_file_path().await;
+        Some(path.map_or_else(|| "None".to_string(), |p| p.to_string_lossy().into_owned()))
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -79,6 +75,7 @@ impl ServiceHandle {
         if let Some(id) = select_encounter
             && self.active_file_path().await.as_ref() == Some(&path)
         {
+            self.show_fight_on_overlays(Some(id)).await;
             let _ = self.app_handle.emit("select-encounter", id);
             return Ok(OpenOutcome::AlreadyOpen);
         }
@@ -111,7 +108,7 @@ impl ServiceHandle {
     /// When the user shows the overlay or turns it off, never on a hide (the reload resets a running pull)
     pub fn set_board_models(&self, wanted: bool) {
         if self.shared.boss_board_enabled.swap(wanted, Ordering::SeqCst) != wanted {
-            let _ = self.cmd_tx.send(ServiceCommand::ReloadTimerDefinitions);
+            let _ = self.cmd_tx.send(ServiceCommand::ApplyEngineSettings);
         }
     }
 
@@ -139,11 +136,10 @@ impl ServiceHandle {
         self.send(ServiceCommand::ResetOperationTimer)
     }
 
-    pub fn is_operation_timer_running(&self) -> bool {
-        self.shared
-            .operation_timer
-            .lock()
-            .map(|t| t.is_running())
-            .unwrap_or(false)
+    pub async fn is_operation_timer_running(&self) -> bool {
+        match self.shared.session.read().await.as_ref() {
+            Some(session) => session.read().await.run_timer().is_running(),
+            None => false,
+        }
     }
 }

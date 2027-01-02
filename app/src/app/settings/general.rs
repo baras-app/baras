@@ -52,6 +52,15 @@ pub(super) fn GeneralSection(mut ui_state: Ui) -> Element {
                 }
             }
             SettingRow {
+                label: "Pull Start Times",
+                hint: "What the Data Explorer sidebar shows beside each pull",
+                Segmented {
+                    value: d.start_since_entry,
+                    options: vec![(false, "Clock"), (true, "Since Entry")],
+                    on_change: move |on: bool| display.update(move |d| d.start_since_entry = on),
+                }
+            }
+            SettingRow {
                 label: "Operation Reset Hour",
                 hint: "Weekly lockouts reset Tuesday at this hour (UTC); Story resets daily",
                 NumberInput {

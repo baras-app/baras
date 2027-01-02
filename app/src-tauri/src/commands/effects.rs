@@ -1,245 +1,54 @@
 //! Bundled definitions are read-only; user edits live in `definitions/effects.toml`
 //! as sparse overrides of bundled effects or full custom definitions (`UserEffects`).
 
-use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager, State};
 
-use baras_core::dsl::{AudioConfig, Trigger};
-use baras_core::effects::{
-    AlertTrigger, DefinitionConfig, DefinitionSet, DisplayTarget, EFFECTS_DSL_VERSION, EffectDefinition, UserEffects,
-    eq_ignoring_toggles,
+use baras_engine::effects::{
+    DefinitionConfig, DefinitionSet, EFFECTS_DSL_VERSION, UserEffects, eq_ignoring_toggles, parse_effect_definitions,
+    upgraded_import,
 };
-use baras_core::game_data::{Discipline, DisciplineFilter};
-use baras_types::{RefreshAbility, RefreshScope};
+use baras_engine::game_data::{internal_name, model_ability_name};
+use baras_types::{
+    EffectAlert, EffectBulkEdit, EffectDefinition, EffectImportDiff, EffectImportPreview, EffectListItem,
+};
 
-use crate::service::{ServiceHandle, load_bundled_effects};
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Types for Frontend
-// ─────────────────────────────────────────────────────────────────────────────
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct EffectListItem {
-    pub id: String,
-    pub name: String,
-    pub display_text: Option<String>,
-    #[serde(default)]
-    pub note: Option<String>,
-    pub is_user_override: bool,
-    pub is_bundled: bool,
-    pub enabled: bool,
-    pub trigger: Trigger,
-    pub ignore_effect_removed: bool,
-    pub refresh_abilities: Vec<RefreshAbility>,
-    pub is_aoe_refresh: bool,
-    #[serde(default)]
-    pub aoe_refresh_immediate: bool,
-    pub duration_secs: Option<f32>,
-    pub is_refreshed_on_modify: bool,
-    #[serde(default)]
-    pub single_instance_per_target: bool,
-    pub default_charges: Option<u8>,
-    pub color: Option<[u8; 4]>,
-    pub show_at_secs: f32,
-    #[serde(default, alias = "display_target")]
-    pub display_targets: Vec<DisplayTarget>,
-    pub icon_ability_id: Option<u64>,
-    pub show_icon: bool,
-    pub display_source: bool,
-    #[serde(default)]
-    pub show_target: bool,
-    #[serde(default)]
-    pub track_uptime: bool,
-    #[serde(default)]
-    pub track_uptime_after_first: bool,
-    #[serde(default)]
-    pub stack_priority: bool,
-    #[serde(default = "baras_core::serde_defaults::default_true")]
-    pub show_countdown: bool,
-    #[serde(default)]
-    pub show_single_stack: bool,
-    pub is_affected_by_alacrity: bool,
-    pub cooldown_ready_secs: f32,
-    /// Empty = all
-    #[serde(default)]
-    pub disciplines: Vec<String>,
-    /// Empty = no constraint
-    #[serde(default)]
-    pub source_disciplines: Vec<String>,
-    /// Empty = no constraint
-    #[serde(default)]
-    pub target_disciplines: Vec<String>,
-    #[serde(default)]
-    pub ignore_refreshes: bool,
-    #[serde(default)]
-    pub refresh_scope: RefreshScope,
-    pub persist_past_death: bool,
-    pub track_outside_combat: bool,
-    pub on_apply_trigger_timer: Option<String>,
-    pub on_expire_trigger_timer: Option<String>,
-    #[serde(default)]
-    pub is_alert: bool,
-    pub alert_text: Option<String>,
-    pub alert_on: AlertTrigger,
-    #[serde(default)]
-    pub alert_countdown_secs: Option<f32>,
-    pub audio: AudioConfig,
-    #[serde(default)]
-    pub modifiers: Vec<baras_types::EffectModifier>,
-}
-
-impl EffectListItem {
-    fn from_definition(def: &EffectDefinition, is_user_override: bool, is_bundled: bool) -> Self {
-        Self {
-            id: def.id.clone(),
-            name: def.name.clone(),
-            display_text: def.display_text.clone(),
-            note: def.note.clone(),
-            is_user_override,
-            is_bundled,
-            enabled: def.enabled,
-            trigger: def.trigger.clone(),
-            ignore_effect_removed: def.ignore_effect_removed,
-            refresh_abilities: def.refresh_abilities.clone(),
-            is_aoe_refresh: def.is_aoe_refresh,
-            aoe_refresh_immediate: def.aoe_refresh_immediate,
-            duration_secs: def.duration_secs,
-            is_refreshed_on_modify: def.is_refreshed_on_modify,
-            single_instance_per_target: def.single_instance_per_target,
-            default_charges: def.default_charges,
-            color: def.color,
-            show_at_secs: def.show_at_secs,
-            display_targets: def.display_targets.clone(),
-            icon_ability_id: def.icon_ability_id,
-            show_icon: def.show_icon,
-            display_source: def.display_source,
-            show_target: def.show_target,
-            track_uptime: def.track_uptime,
-            track_uptime_after_first: def.track_uptime_after_first,
-            stack_priority: def.stack_priority,
-            show_countdown: def.show_countdown,
-            show_single_stack: def.show_single_stack,
-            is_affected_by_alacrity: def.is_affected_by_alacrity,
-            cooldown_ready_secs: def.cooldown_ready_secs,
-            disciplines: def.disciplines.iter().map(|d| d.name().to_string()).collect(),
-            source_disciplines: def.source_disciplines.iter().map(|d| d.name().to_string()).collect(),
-            target_disciplines: def.target_disciplines.iter().map(|d| d.name().to_string()).collect(),
-            ignore_refreshes: def.ignore_refreshes,
-            refresh_scope: def.refresh_scope,
-            persist_past_death: def.persist_past_death,
-            track_outside_combat: def.track_outside_combat,
-            on_apply_trigger_timer: def.on_apply_trigger_timer.clone(),
-            on_expire_trigger_timer: def.on_expire_trigger_timer.clone(),
-            is_alert: def.is_alert,
-            alert_text: def.alert_text.clone(),
-            alert_on: def.alert_on,
-            alert_countdown_secs: def.alert_countdown_secs,
-            audio: def.audio.clone(),
-            modifiers: def.modifiers.clone(),
-        }
-    }
-
-    fn to_definition(&self) -> EffectDefinition {
-        EffectDefinition {
-            id: self.id.clone(),
-            name: self.name.clone(),
-            display_text: self.display_text.clone(),
-            note: self.note.clone(),
-            enabled: self.enabled,
-            trigger: self.trigger.clone(),
-            ignore_effect_removed: self.ignore_effect_removed,
-            refresh_abilities: self.refresh_abilities.clone(),
-            is_aoe_refresh: self.is_aoe_refresh,
-            aoe_refresh_immediate: self.aoe_refresh_immediate,
-            duration_secs: self.duration_secs,
-            is_refreshed_on_modify: self.is_refreshed_on_modify,
-            single_instance_per_target: self.single_instance_per_target,
-            default_charges: self.default_charges,
-            color: self.color,
-            show_at_secs: self.show_at_secs,
-            disciplines: self
-                .disciplines
-                .iter()
-                .filter_map(|name| Discipline::from_name(name))
-                .collect(),
-            source_disciplines: self
-                .source_disciplines
-                .iter()
-                .filter_map(|name| DisciplineFilter::from_name(name))
-                .collect(),
-            target_disciplines: self
-                .target_disciplines
-                .iter()
-                .filter_map(|name| DisciplineFilter::from_name(name))
-                .collect(),
-            ignore_refreshes: self.ignore_refreshes,
-            refresh_scope: self.refresh_scope,
-            persist_past_death: self.persist_past_death,
-            track_outside_combat: self.track_outside_combat,
-            on_apply_trigger_timer: self.on_apply_trigger_timer.clone(),
-            on_expire_trigger_timer: self.on_expire_trigger_timer.clone(),
-            is_alert: self.is_alert,
-            alert_text: self.alert_text.clone(),
-            alert_on: self.alert_on,
-            alert_countdown_secs: self.alert_countdown_secs,
-            audio: self.audio.clone(),
-            display_targets: self.display_targets.clone(),
-            icon_ability_id: self.icon_ability_id,
-            is_affected_by_alacrity: self.is_affected_by_alacrity,
-            cooldown_ready_secs: self.cooldown_ready_secs,
-            show_icon: self.show_icon,
-            display_source: self.display_source,
-            show_target: self.show_target,
-            track_uptime: self.track_uptime,
-            track_uptime_after_first: self.track_uptime_after_first,
-            stack_priority: self.stack_priority,
-            show_countdown: self.show_countdown,
-            show_single_stack: self.show_single_stack,
-            modifiers: self.modifiers.clone(),
-        }
-    }
-
-    fn has_valid_trigger(&self) -> bool {
-        match &self.trigger {
-            Trigger::EffectApplied { effects, .. } | Trigger::EffectRemoved { effects, .. } => {
-                !effects.is_empty() || !self.refresh_abilities.is_empty()
-            }
-            Trigger::AbilityCast { abilities, .. }
-            | Trigger::DamageTaken { abilities, .. }
-            | Trigger::HealingTaken { abilities, .. } => !abilities.is_empty() || !self.refresh_abilities.is_empty(),
-            _ => false,
-        }
-    }
-}
+use crate::service::{ServiceHandle, edit_user_effects, load_bundled_effects, load_user_effects};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helper Functions
 // ─────────────────────────────────────────────────────────────────────────────
 
-const NO_TRIGGER_ERR: &str = "Trigger must be set before saving";
-
 /// A load failure is an error, never an empty set: saving over it would wipe the file.
 fn load_effects(app_handle: &AppHandle) -> Result<(DefinitionSet, UserEffects), String> {
     let bundled = load_bundled_effects(app_handle);
-    let user = match UserEffects::default_path() {
-        Some(p) => UserEffects::load(&p, &bundled).map_err(|e| e.to_string())?,
+    let user = match baras_core::paths::user_effects_file() {
+        Some(p) => load_user_effects(&p, &bundled).map_err(|e| e.to_string())?,
         None => UserEffects::default(),
     };
     Ok((bundled, user))
 }
 
-fn save_user_effects(user: &UserEffects) -> Result<(), String> {
-    let path = UserEffects::default_path().ok_or("Cannot determine user effects path")?;
-    user.save(&path).map_err(|e| e.to_string())
+fn edit_effects<T>(
+    app_handle: &AppHandle,
+    change: impl FnOnce(&mut UserEffects, &DefinitionSet) -> Result<T, String>,
+) -> Result<T, String> {
+    let path = baras_core::paths::user_effects_file().ok_or("Cannot determine user effects path")?;
+    let bundled = load_bundled_effects(app_handle);
+    edit_user_effects(&path, &bundled, |user| change(user, &bundled))
+}
+
+fn upsert(user: &mut UserEffects, def: &EffectDefinition, bundled: &DefinitionSet) -> Result<(), String> {
+    user.upsert(def, bundled.get(&def.id)).map_err(|e| e.to_string())
 }
 
 /// A bundled effect only counts as overridden when it differs beyond the toggles
 fn list_item(def: &EffectDefinition, bundled: &DefinitionSet) -> EffectListItem {
     match bundled.get(&def.id) {
-        Some(b) => EffectListItem::from_definition(def, !eq_ignoring_toggles(def, b), true),
-        None => EffectListItem::from_definition(def, true, false),
+        Some(b) => EffectListItem::from_definition(def, !eq_ignoring_toggles(def, b), Some(b)),
+        None => EffectListItem::from_definition(def, true, None),
     }
 }
 
@@ -260,13 +69,13 @@ pub async fn update_effect_definition(
     service: State<'_, ServiceHandle>,
     effect: EffectListItem,
 ) -> Result<(), String> {
-    if !effect.has_valid_trigger() {
-        return Err(NO_TRIGGER_ERR.to_string());
+    if let Some(problem) = effect.save_problem() {
+        return Err(problem.to_string());
     }
 
-    let (bundled, mut user) = load_effects(&app_handle)?;
-    user.upsert(&effect.to_definition(), bundled.get(&effect.id));
-    save_user_effects(&user)?;
+    edit_effects(&app_handle, |user, bundled| {
+        upsert(user, &effect.to_definition(), bundled)
+    })?;
 
     let _ = service.reload_effect_definitions().await;
     Ok(())
@@ -274,28 +83,35 @@ pub async fn update_effect_definition(
 
 /// One save, one reload
 #[tauri::command]
-pub async fn set_effect_toggles(
+pub async fn edit_effects_in_bulk(
     app_handle: AppHandle,
     service: State<'_, ServiceHandle>,
     effect_ids: Vec<String>,
-    enabled: Option<bool>,
-    audio: Option<bool>,
+    edit: EffectBulkEdit,
 ) -> Result<(), String> {
-    let (bundled, mut user) = load_effects(&app_handle)?;
-    let merged = user.apply(&bundled);
-    for id in &effect_ids {
-        let Some(mut def) = merged.get(id).cloned() else {
-            continue;
-        };
-        if let Some(v) = enabled {
-            def.enabled = v;
+    edit_effects(&app_handle, |user, bundled| {
+        let merged = user.apply(bundled);
+        for id in &effect_ids {
+            let Some(mut def) = merged.get(id).cloned() else {
+                continue;
+            };
+            if let Some(v) = edit.enabled {
+                def.enabled = v;
+            }
+            if let Some(v) = edit.audio {
+                if def.audio.enabled && !v {
+                    // Keeps the sound it had without naming one, for when it is switched on again
+                    def.alerts = def.audio.live_alerts(&def.alerts, def.is_alert);
+                }
+                def.audio.enabled = v && def.alerts.iter().any(EffectAlert::is_audible);
+            }
+            if let Some(targets) = &edit.display_targets {
+                def.display_targets = targets.clone();
+            }
+            upsert(user, &def, bundled)?;
         }
-        if let Some(v) = audio {
-            def.audio.enabled = v;
-        }
-        user.upsert(&def, bundled.get(id));
-    }
-    save_user_effects(&user)?;
+        Ok(())
+    })?;
 
     let _ = service.reload_effect_definitions().await;
     Ok(())
@@ -307,21 +123,20 @@ pub async fn create_effect_definition(
     service: State<'_, ServiceHandle>,
     mut effect: EffectListItem,
 ) -> Result<EffectListItem, String> {
-    if !effect.has_valid_trigger() {
-        return Err(NO_TRIGGER_ERR.to_string());
+    if let Some(problem) = effect.save_problem() {
+        return Err(problem.to_string());
     }
 
     if effect.id.is_empty() {
-        effect.id = baras_core::dsl::slugify(&effect.name);
+        effect.id = baras_engine::dsl::slugify(&effect.name);
     }
 
-    let (bundled, mut user) = load_effects(&app_handle)?;
-    if bundled.get(&effect.id).is_some() || user.contains(&effect.id) {
-        return Err(format!("Effect with ID '{}' already exists", effect.id));
-    }
-
-    user.upsert(&effect.to_definition(), None);
-    save_user_effects(&user)?;
+    edit_effects(&app_handle, |user, bundled| {
+        if bundled.get(&effect.id).is_some() || user.contains(&effect.id) {
+            return Err(format!("Effect with ID '{}' already exists", effect.id));
+        }
+        upsert(user, &effect.to_definition(), bundled)
+    })?;
     effect.is_user_override = true;
 
     let _ = service.reload_effect_definitions().await;
@@ -335,35 +150,15 @@ pub async fn delete_effect_definition(
     service: State<'_, ServiceHandle>,
     effect_id: String,
 ) -> Result<(), String> {
-    let (bundled, mut user) = load_effects(&app_handle)?;
-    if !user.remove(&effect_id) && bundled.get(&effect_id).is_none() {
-        return Err(format!("Effect '{}' not found", effect_id));
-    }
-    save_user_effects(&user)?;
+    edit_effects(&app_handle, |user, bundled| {
+        if !user.remove(&effect_id) && bundled.get(&effect_id).is_none() {
+            return Err(format!("Effect '{}' not found", effect_id));
+        }
+        Ok(())
+    })?;
 
     let _ = service.reload_effect_definitions().await;
     Ok(())
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Export/Import Types
-// ─────────────────────────────────────────────────────────────────────────────
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct EffectImportDiff {
-    pub id: String,
-    pub name: String,
-    pub display_targets: Vec<DisplayTarget>,
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct EffectImportPreview {
-    pub effects_to_replace: Vec<EffectImportDiff>,
-    pub effects_to_add: Vec<EffectImportDiff>,
-    pub effects_unchanged: usize,
-    pub errors: Vec<String>,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -402,18 +197,9 @@ pub async fn export_effects_toml(app_handle: AppHandle, effect_ids: Option<Vec<S
     toml::to_string_pretty(&config).map_err(|e| format!("Failed to serialize effects: {}", e))
 }
 
-/// Exports hold full definitions in every version so far, so any known version imports
-fn version_error(version: u32) -> Option<String> {
-    (!(1..=EFFECTS_DSL_VERSION).contains(&version)).then(|| {
-        format!(
-            "Version mismatch: file has version {}, expected 1–{}",
-            version, EFFECTS_DSL_VERSION
-        )
-    })
-}
-
-fn parse_import(toml_content: &str) -> Result<DefinitionConfig, String> {
-    toml::from_str(toml_content).map_err(|e| format!("Failed to parse TOML: {}", e))
+fn parse_import(toml_content: &str, bundled: &DefinitionSet) -> Result<Vec<EffectDefinition>, String> {
+    let config = parse_effect_definitions(toml_content).map_err(|e| format!("Failed to read the file: {e}"))?;
+    Ok(upgraded_import(config, bundled))
 }
 
 #[tauri::command]
@@ -421,19 +207,19 @@ pub async fn preview_import_effects(
     app_handle: AppHandle,
     toml_content: String,
 ) -> Result<EffectImportPreview, String> {
-    let config = parse_import(&toml_content)?;
-    let mut errors: Vec<String> = version_error(config.version).into_iter().collect();
+    let (bundled, user) = load_effects(&app_handle)?;
+    let imported = parse_import(&toml_content, &bundled)?;
+    let mut errors = Vec::new();
 
-    if config.effects.is_empty() {
+    if imported.is_empty() {
         errors.push("No effects found in file".to_string());
     }
 
-    let (bundled, user) = load_effects(&app_handle)?;
     let current = user.apply(&bundled);
-    let imported_ids: std::collections::HashSet<&str> = config.effects.iter().map(|e| e.id.as_str()).collect();
+    let imported_ids: std::collections::HashSet<&str> = imported.iter().map(|e| e.id.as_str()).collect();
 
     let (mut effects_to_replace, mut effects_to_add) = (Vec::new(), Vec::new());
-    for effect in &config.effects {
+    for effect in &imported {
         let diff = EffectImportDiff {
             id: effect.id.clone(),
             name: effect.name.clone(),
@@ -462,16 +248,11 @@ pub async fn import_effects_toml(
     service: State<'_, ServiceHandle>,
     toml_content: String,
 ) -> Result<(), String> {
-    let config = parse_import(&toml_content)?;
-    if let Some(e) = version_error(config.version) {
-        return Err(e);
-    }
-
-    let (bundled, mut user) = load_effects(&app_handle)?;
-    for imported in &config.effects {
-        user.upsert(imported, bundled.get(&imported.id));
-    }
-    save_user_effects(&user)?;
+    edit_effects(&app_handle, |user, bundled| {
+        parse_import(&toml_content, bundled)?
+            .iter()
+            .try_for_each(|imported| upsert(user, imported, bundled))
+    })?;
 
     let _ = service.reload_effect_definitions().await;
     Ok(())
@@ -490,23 +271,25 @@ static ICON_NAME_CACHE: std::sync::OnceLock<Mutex<HashMap<u64, String>>> = std::
 /// Lowercase filename → PNG bytes
 static ICON_PNG_CACHE: std::sync::OnceLock<HashMap<String, Vec<u8>>> = std::sync::OnceLock::new();
 
+fn icons_dir(app_handle: &AppHandle) -> PathBuf {
+    app_handle
+        .path()
+        .resolve("icons", tauri::path::BaseDirectory::Resource)
+        .ok()
+        .filter(|p| p.exists())
+        .unwrap_or_else(|| {
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .ancestors()
+                .nth(2)
+                .map(|p| p.to_path_buf())
+                .unwrap_or_else(|| PathBuf::from("."))
+                .join("assets/icons")
+        })
+}
+
 fn get_icon_name_mapping(app_handle: &AppHandle) -> Option<&Mutex<HashMap<u64, String>>> {
     Some(ICON_NAME_CACHE.get_or_init(|| {
-        let icons_dir = app_handle
-            .path()
-            .resolve("icons", tauri::path::BaseDirectory::Resource)
-            .ok()
-            .filter(|p| p.exists())
-            .unwrap_or_else(|| {
-                PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                    .ancestors()
-                    .nth(2)
-                    .map(|p| p.to_path_buf())
-                    .unwrap_or_else(|| PathBuf::from("."))
-                    .join("assets/icons")
-            });
-
-        let csv_path = icons_dir.join("icons.csv");
+        let csv_path = icons_dir(app_handle).join("icons.csv");
         let mut map = HashMap::new();
 
         if let Ok(content) = std::fs::read_to_string(&csv_path) {
@@ -531,34 +314,11 @@ fn get_icon_name_mapping(app_handle: &AppHandle) -> Option<&Mutex<HashMap<u64, S
     }))
 }
 
-#[tauri::command]
-pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<String, String> {
-    let icon_name = {
-        let cache = get_icon_name_mapping(&app_handle).ok_or("Failed to load icon mapping")?;
-        let map = cache.lock().map_err(|_| "Lock poisoned")?;
-        map.get(&ability_id).cloned()
-    };
-
-    let icon_name = icon_name.ok_or_else(|| format!("No icon mapping for ability {}", ability_id))?;
-
-    let icons_dir = app_handle
-        .path()
-        .resolve("icons", tauri::path::BaseDirectory::Resource)
-        .ok()
-        .filter(|p| p.exists())
-        .unwrap_or_else(|| {
-            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .ancestors()
-                .nth(2)
-                .map(|p| p.to_path_buf())
-                .unwrap_or_else(|| PathBuf::from("."))
-                .join("assets/icons")
-        });
-
-    let zip_path = icons_dir.join("icons.zip");
+/// As a data URL. `icon` is the file name in icons.zip without `.png`, in any case
+fn icon_data_url(app_handle: &AppHandle, icon: &str) -> Result<String, String> {
     let cache = ICON_PNG_CACHE.get_or_init(|| {
         let mut map = HashMap::new();
-        let Ok(file) = std::fs::File::open(&zip_path) else {
+        let Ok(file) = std::fs::File::open(icons_dir(app_handle).join("icons.zip")) else {
             return map;
         };
         let Ok(mut archive) = ZipArchive::new(std::io::BufReader::new(file)) else {
@@ -566,7 +326,7 @@ pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<
         };
         for i in 0..archive.len() {
             if let Ok(mut entry) = archive.by_index(i)
-                && let Ok(name) = entry.name().map(|n| n.to_string())
+                && let Ok(name) = entry.name().map(|n| n.to_lowercase())
                 && name.ends_with(".png")
             {
                 let mut data = Vec::new();
@@ -578,12 +338,48 @@ pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<
         map
     });
 
-    let lookup_key = format!("{icon_name}.png");
-    if let Some(png_data) = cache.get(&lookup_key) {
-        use base64::Engine;
-        let base64_data = base64::engine::general_purpose::STANDARD.encode(png_data);
-        return Ok(format!("data:image/png;base64,{}", base64_data));
-    }
+    let Some(png_data) = cache.get(&format!("{}.png", icon.to_lowercase())) else {
+        return Err(format!("Icon '{icon}' not found in icons.zip"));
+    };
+    use base64::Engine;
+    let base64_data = base64::engine::general_purpose::STANDARD.encode(png_data);
+    Ok(format!("data:image/png;base64,{base64_data}"))
+}
 
-    Err(format!("Icon '{}' not found in icons.zip", icon_name))
+#[tauri::command]
+pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<String, String> {
+    let icon_name = {
+        let cache = get_icon_name_mapping(&app_handle).ok_or("Failed to load icon mapping")?;
+        let map = cache.lock().map_err(|_| "Lock poisoned")?;
+        map.get(&ability_id).cloned()
+    };
+    let icon_name = icon_name.ok_or_else(|| format!("No icon mapping for ability {}", ability_id))?;
+    icon_data_url(&app_handle, &icon_name)
+}
+
+/// Reads the file each time: only an open editor asks
+#[tauri::command]
+pub async fn get_ability_names(app_handle: AppHandle, ids: Vec<u64>) -> Vec<(u64, String)> {
+    let content = std::fs::read_to_string(icons_dir(&app_handle).join("icons.csv")).unwrap_or_default();
+    let mut names: HashMap<u64, String> = (content.lines())
+        .filter_map(|line| {
+            let (id, rest) = line.split_once(',')?;
+            let id = id.parse().ok().filter(|id| ids.contains(id))?;
+            Some((id, rest.rsplit_once(',')?.0.to_string()))
+        })
+        .collect();
+    // Boss abilities without an icon are not in the file
+    for id in ids {
+        if let Entry::Vacant(entry) = names.entry(id)
+            && let Some(name) = model_ability_name(id as i64).or_else(|| internal_name(id as i64))
+        {
+            entry.insert(name.to_string());
+        }
+    }
+    names.into_iter().collect()
+}
+
+#[tauri::command]
+pub async fn get_icon_by_name(app_handle: AppHandle, icon: String) -> Result<String, String> {
+    icon_data_url(&app_handle, &icon)
 }

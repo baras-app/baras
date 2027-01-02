@@ -241,7 +241,8 @@ async fn fetch(path: &str, max_bytes: usize) -> Result<Vec<u8>, String> {
 /// Write through a sibling file, so an interrupted download never leaves a half-written one
 /// behind. Each write gets its own sibling: two pulls of one boss may download an image at once.
 fn store(path: &Path, bytes: &[u8]) -> Result<(), String> {
-    baras_core::atomic_write::write_atomic(path, bytes).map_err(|e| format!("Failed to write {}: {e}", path.display()))
+    baras_engine::atomic_write::write_atomic(path, bytes)
+        .map_err(|e| format!("Failed to write {}: {e}", path.display()))
 }
 
 /// A failed refresh is only an error when no index is left to work from.

@@ -47,6 +47,7 @@ static HISTORY_CSS: Asset = asset!("/assets/history.css");
 static COMPARE_CSS: Asset = asset!("/assets/compare.css");
 static REPLAY_CSS: Asset = asset!("/assets/replay.css");
 static CHARACTERS_CSS: Asset = asset!("/assets/characters.css");
+static EFFECTS_CSS: Asset = asset!("/assets/effects.css");
 static THEMES_DIR: Asset = asset!("/assets/themes", AssetOptions::folder());
 /// Font Awesome 6.5.1 Free, shipped as a folder so its CSS finds `../webfonts/`
 static FONT_AWESOME: Asset = asset!("/assets/fontawesome", AssetOptions::folder());
@@ -77,6 +78,7 @@ pub fn App() -> Element {
     let mut move_mode = use_signal(|| false);
     let mut rearrange_mode = use_signal(|| false);
     let auto_hidden = use_signal(|| false);
+    let raid_auto_hidden = use_signal(|| false);
     let mut offscreen = use_signal(Vec::<String>::new);
     let overlay_status = OverlayStatusSignals {
         enabled: overlays_enabled,
@@ -84,6 +86,7 @@ pub fn App() -> Element {
         move_mode,
         rearrange_mode,
         auto_hidden,
+        raid_auto_hidden,
         offscreen,
     };
     let profile_guard = use_profile_switch_guard();
@@ -300,6 +303,13 @@ pub fn App() -> Element {
         }
     });
 
+    let mut files_toast = toast;
+    use_future(move || async move {
+        for message in api::get_unreadable_files().await {
+            files_toast.show(message, ToastSeverity::Critical);
+        }
+    });
+
     use_future(move || async move {
         let Some(response) = api::get_changelog(false).await else {
             return;
@@ -394,6 +404,7 @@ pub fn App() -> Element {
         link { rel: "stylesheet", href: COMPARE_CSS }
         link { rel: "stylesheet", href: REPLAY_CSS }
         link { rel: "stylesheet", href: CHARACTERS_CSS }
+        link { rel: "stylesheet", href: EFFECTS_CSS }
         // Themes after the components: a theme's component overrides win ties
         for t in crate::theme::THEMES {
             link { key: "{t.id}", rel: "stylesheet", href: "{THEMES_DIR}/{t.id}.css" }
@@ -587,7 +598,7 @@ pub fn App() -> Element {
                                 if is_visible && !offscreen.read().is_empty() {
                                     button {
                                         class: "offscreen-alert",
-                                        title: "Some overlays are off screen. Click to return them to their default positions",
+                                        title: "Some overlays are off screen. Click to move them back to their default positions.",
                                         onclick: move |_| {
                                             spawn(async move {
                                                 if toast.ok(api::reset_offscreen_overlays().await, "Couldn't move overlays").is_some() {
@@ -602,7 +613,7 @@ pub fn App() -> Element {
                                 if overlays_auto_hidden {
                                     span {
                                         class: "auto-hide-indicator",
-                                        title: "Overlays auto-hidden (not live)",
+                                        title: "Overlays auto-hidden",
                                         i { class: "fa-solid fa-eye-slash" }
                                         " Auto"
                                     }
@@ -624,7 +635,7 @@ pub fn App() -> Element {
                                     button {
                                         class: if is_rearrange { "btn btn-header-overlay active" } else { "btn btn-header-overlay" },
                                         title: "Rearrange raid frames",
-                                        disabled: !is_visible || is_move_mode || overlays_auto_hidden,
+                                        disabled: !is_visible || is_move_mode || raid_auto_hidden(),
                                         onclick: move |_| {
                                             spawn(async move {
                                                 if let Some(new_mode) = toast.ok(api::toggle_raid_rearrange().await, "Couldn't rearrange raid frames") {
@@ -638,7 +649,7 @@ pub fn App() -> Element {
                                         button {
                                             class: "btn btn-header-overlay",
                                             title: "Read player names off the game's raid frames (OCR)",
-                                            disabled: !is_visible || overlays_auto_hidden,
+                                            disabled: !is_visible || raid_auto_hidden(),
                                             onclick: move |_| {
                                                 let mut toast = toast;
                                                 spawn(async move {
@@ -760,7 +771,7 @@ pub fn App() -> Element {
                                 if info.character_mismatch {
                                     div { class: "session-mismatch-warning",
                                         i { class: "fa-solid fa-triangle-exclamation" }
-                                        " This log file contains multiple characters. Data may be inaccurate. Please relog to start a new session."
+                                        " This log file contains multiple characters. Data may be inaccurate: relog to start a new session."
                                     }
                                 }
 
@@ -916,7 +927,7 @@ pub fn App() -> Element {
                             button {
                                 class: if is_rearrange { "btn btn-control btn-rearrange btn-active" } else { "btn btn-control btn-rearrange" },
                                 title: "Drag raid frames into a new order",
-                                disabled: !is_visible || !raid_on || is_move_mode || overlays_auto_hidden,
+                                disabled: !is_visible || !raid_on || is_move_mode || raid_auto_hidden(),
                                 onclick: move |_| { spawn(async move {
                                     if let Some(new_mode) = toast.ok(api::toggle_raid_rearrange().await, "Couldn't rearrange raid frames") {
                                         rearrange_mode.set(new_mode);
@@ -929,7 +940,7 @@ pub fn App() -> Element {
                                 button {
                                     class: "btn btn-control",
                                     title: "Read player names off the game's raid frames (OCR)",
-                                    disabled: !is_visible || !raid_on || overlays_auto_hidden,
+                                    disabled: !is_visible || !raid_on || raid_auto_hidden(),
                                     onclick: move |_| {
                                     let mut toast = toast;
                                     spawn(async move {
@@ -1259,27 +1270,14 @@ pub fn App() -> Element {
                                                 }
                                                 // Only instances and PvP maps, not open world
                                                 {
-                                                    // Prefers the ID-derived tier (language-independent), falls back to English names
                                                     fn difficulty_class(area: &AreaVisitInfo) -> &'static str {
                                                         match area.difficulty_tier.as_deref() {
-                                                            Some("arena" | "warzone") => return "area-tag diff-pvp",
-                                                            Some("fp") => return "area-tag diff-fp",
-                                                            Some("nim") => return "area-tag diff-nim",
-                                                            Some("hm") => return "area-tag diff-hm",
-                                                            Some("sm") => return "area-tag diff-sm",
-                                                            _ => {}
-                                                        }
-                                                        let lower = area.difficulty.to_lowercase();
-                                                        if lower.contains("4 player") {
-                                                            "area-tag diff-fp"
-                                                        } else if lower.contains("master") {
-                                                            "area-tag diff-nim"
-                                                        } else if lower.contains("veteran") {
-                                                            "area-tag diff-hm"
-                                                        } else if lower.contains("story") {
-                                                            "area-tag diff-sm"
-                                                        } else {
-                                                            "area-tag"
+                                                            Some("arena" | "warzone") => "area-tag diff-pvp",
+                                                            Some("fp") => "area-tag diff-fp",
+                                                            Some("nim") => "area-tag diff-nim",
+                                                            Some("hm") => "area-tag diff-hm",
+                                                            Some("sm") => "area-tag diff-sm",
+                                                            _ => "area-tag",
                                                         }
                                                     }
 
@@ -1370,7 +1368,7 @@ pub fn App() -> Element {
                     close_button: true,
                     on_close: move |_| close_changelog(),
                     footer: rsx! {
-                        button { class: "btn btn-primary", onclick: move |_| close_changelog(), "Got it!" }
+                        button { class: "btn btn-primary", onclick: move |_| close_changelog(), "Close" }
                     },
                     div { dangerous_inner_html: "{changelog_html}" }
                 }
@@ -1419,13 +1417,13 @@ pub fn App() -> Element {
                     },
                         p { "BARAS needs access to your screen to detect raid-frame names." }
                         p {
-                            "Your desktop doesn't support BARAS's direct capture method. You will be asked to choose the monitor where SWTOR is running."
+                            "Your desktop can't use BARAS's direct screen capture. You will pick the monitor SWTOR runs on instead."
                         }
                         div { class: "screen-capture-note",
                             i { class: "fa-solid fa-shield-halved" }
                             div {
                                 strong { "What BARAS captures" }
-                                span { "Only the configured raid-frame area is processed for OCR. Debug captures are saved only when OCR debug dumps are enabled." }
+                                span { "BARAS only captures the area directly underneath the raid frame overlay. Images are only retained if debug capture is turned on." }
                             }
                         }
                         if let Some(error) = screen_capture_error() {

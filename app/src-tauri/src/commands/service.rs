@@ -1,14 +1,12 @@
 use std::path::PathBuf;
 use tauri::{AppHandle, State};
 
-use baras_core::EncounterSummary;
-use baras_core::context::{AppConfig, AppConfigExt};
-use baras_types::SoundCategory;
+use baras_core::config::AppConfigExt;
+use baras_types::{AppConfig, ChangelogResponse, SoundCategory};
 
 use crate::audio::{AudioEvent, AudioSender, resolve_bundled_sounds_dir, resolve_sound_path};
 use crate::overlay::{OverlayManager, OverlayType, SharedOverlayState};
-use crate::service::{LogFileInfo, ServiceHandle, SessionInfo};
-use baras_types::ChangelogResponse;
+use crate::service::{FightRecord, LogFileInfo, ServiceHandle, SessionInfo};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Log File Commands
@@ -356,6 +354,27 @@ pub async fn set_log_parsely_link(
 }
 
 #[tauri::command]
+pub async fn set_area_parsely_link(
+    path: std::path::PathBuf,
+    start_line: u64,
+    end_line: u64,
+    link: String,
+    visibility: u8,
+    handle: State<'_, ServiceHandle>,
+) -> Result<bool, String> {
+    Ok(handle
+        .set_area_parsely_link(path, start_line, end_line, link, visibility)
+        .await)
+}
+
+#[tauri::command]
+pub async fn get_area_uploads(
+    handle: State<'_, ServiceHandle>,
+) -> Result<Vec<baras_types::history::AreaUpload>, String> {
+    Ok(handle.area_uploads().await)
+}
+
+#[tauri::command]
 pub async fn get_operation_runs(
     filter: baras_types::history::PullFilter,
     handle: State<'_, ServiceHandle>,
@@ -411,19 +430,26 @@ pub async fn get_boss_pulls(
     Ok(handle.boss_pulls(operation, boss, filter).await)
 }
 
+/// A click on a fight in the Data Explorer, or `None` on Live
 #[tauri::command]
-pub async fn get_encounter_history(handle: State<'_, ServiceHandle>) -> Result<Vec<EncounterSummary>, String> {
+pub async fn show_fight_on_overlays(fight_id: Option<u64>, handle: State<'_, ServiceHandle>) -> Result<(), String> {
+    handle.show_fight_on_overlays(fight_id).await;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn get_encounter_history(handle: State<'_, ServiceHandle>) -> Result<Vec<FightRecord>, String> {
     Ok(handle.encounter_history().await)
 }
 
 #[tauri::command]
 pub async fn set_encounter_parsely_link(
-    encounter_id: u64,
+    fight_id: u64,
     link: String,
     visibility: u8,
     handle: State<'_, ServiceHandle>,
 ) -> Result<bool, String> {
-    Ok(handle.set_encounter_parsely_link(encounter_id, link, visibility).await)
+    Ok(handle.set_encounter_parsely_link(fight_id, link, visibility).await)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
