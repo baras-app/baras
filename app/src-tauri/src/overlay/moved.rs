@@ -3,8 +3,10 @@
 
 use super::{OverlayManager, OverlayType, PositionEvent, SharedOverlayState};
 
-fn geometry(pos: &PositionEvent) -> (i32, i32, u32, u32) {
-    (pos.x, pos.y, pos.width, pos.height)
+/// A display change can move the window and keep its home, or the other way round
+fn is_dragged(pos: &PositionEvent, placed: &PositionEvent) -> bool {
+    (pos.width, pos.height) != (placed.width, placed.height)
+        || ((pos.x, pos.y) != (placed.x, placed.y) && pos.home != placed.home)
 }
 
 impl OverlayManager {
@@ -24,7 +26,7 @@ impl OverlayManager {
         for (kind, tx) in overlays {
             if let Some(pos) = Self::query_position(&tx).await {
                 let mut s = state.lock().unwrap_or_else(|p| p.into_inner());
-                s.placed.insert(kind, geometry(&pos));
+                s.placed.insert(kind, pos);
             }
         }
     }
@@ -35,13 +37,13 @@ impl OverlayManager {
             let s = state.lock().unwrap_or_else(|p| p.into_inner());
             s.all_overlays()
                 .into_iter()
-                .filter_map(|(kind, tx)| s.placed.get(&kind).map(|placed| (*placed, tx.clone())))
+                .filter_map(|(kind, tx)| s.placed.get(&kind).map(|placed| (placed.clone(), tx.clone())))
                 .collect()
         };
         let mut dragged = Vec::new();
         for (placed, tx) in overlays {
             if let Some(pos) = Self::query_position(&tx).await
-                && geometry(&pos) != placed
+                && is_dragged(&pos, &placed)
             {
                 dragged.push(pos);
             }

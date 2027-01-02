@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::mem::{Discriminant, discriminant};
 use std::thread::JoinHandle;
 
+use baras_overlay::platform::Home;
 use baras_overlay::{OverlayConfigUpdate, OverlayData};
 
 use baras_types::{MetricType, OverlayType};
@@ -59,10 +60,7 @@ pub struct PositionEvent {
     pub y: i32,
     pub width: u32,
     pub height: u32,
-    pub monitor_id: Option<String>,
-    /// For relative position calculation
-    pub monitor_x: i32,
-    pub monitor_y: i32,
+    pub home: Home,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -90,7 +88,7 @@ pub struct OverlayState {
     /// Found off screen when last shown
     pub offscreen: Vec<OverlayType>,
     /// Where each overlay was placed when move mode started: one elsewhere on save was dragged
-    pub placed: HashMap<OverlayType, (i32, i32, u32, u32)>,
+    pub placed: HashMap<OverlayType, PositionEvent>,
 }
 
 impl std::fmt::Debug for OverlayState {

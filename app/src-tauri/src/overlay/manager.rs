@@ -108,12 +108,13 @@ impl OverlayManager {
     }
 
     pub fn position_to_config(pos: &PositionEvent) -> OverlayPositionConfig {
+        let (monitor_id, x, y) = pos.home.clone();
         OverlayPositionConfig {
-            x: pos.x - pos.monitor_x,
-            y: pos.y - pos.monitor_y,
+            x,
+            y,
             width: pos.width,
             height: pos.height,
-            monitor_id: pos.monitor_id.clone(),
+            monitor_id,
         }
     }
 

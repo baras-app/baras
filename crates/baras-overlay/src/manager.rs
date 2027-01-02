@@ -1,7 +1,7 @@
 #![allow(clippy::too_many_arguments)]
 
 use crate::outlined_text::Outline;
-use crate::platform::{MonitorInfo, NativeOverlay, OverlayConfig, OverlayPlatform, PlatformError, snap};
+use crate::platform::{Home, MonitorInfo, NativeOverlay, OverlayConfig, OverlayPlatform, PlatformError, snap};
 use crate::renderer::{CornerRadii, Renderer};
 use tiny_skia::Color;
 
@@ -416,6 +416,10 @@ impl OverlayWindow {
 
     pub fn current_monitor(&self) -> Option<MonitorInfo> {
         self.platform.current_monitor()
+    }
+
+    pub fn home(&self) -> Home {
+        self.platform.home()
     }
 }
 
