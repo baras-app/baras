@@ -299,7 +299,10 @@ impl ServiceHandle {
         let rows = self
             .query_raid_overview(Some(fight_id), None, Some(duration_secs as f32))
             .await
-            .unwrap_or_default();
+            .unwrap_or_else(|e| {
+                tracing::warn!(error = %e, "Class icons left out of a challenge card");
+                Vec::new()
+            });
         for player in &mut card.players {
             player.icon = rows
                 .iter()

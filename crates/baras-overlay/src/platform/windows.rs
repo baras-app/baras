@@ -1,11 +1,5 @@
 #![allow(clippy::too_many_arguments)]
 
-macro_rules! overlay_log {
-    ($($arg:tt)*) => {
-        tracing::debug!(target: "win_overlay", "{}", format!($($arg)*));
-    };
-}
-
 use std::mem;
 use std::ptr;
 
@@ -95,10 +89,7 @@ fn get_monitor_device_path(gdi_device_name: &str) -> Option<String> {
         let mut num_modes: u32 = 0;
         let err = GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &mut num_paths, &mut num_modes);
         if err.0 != 0 {
-            overlay_log!(
-                "get_monitor_device_path: GetDisplayConfigBufferSizes failed (err={})",
-                err.0
-            );
+            tracing::debug!(error = err.0, "Display paths not counted");
             return None;
         }
 
@@ -113,7 +104,7 @@ fn get_monitor_device_path(gdi_device_name: &str) -> Option<String> {
             None,
         );
         if err.0 != 0 {
-            overlay_log!("get_monitor_device_path: QueryDisplayConfig failed (err={})", err.0);
+            tracing::debug!(error = err.0, "Display paths not read");
             return None;
         }
         paths.truncate(num_paths as usize);
@@ -157,10 +148,7 @@ fn get_monitor_device_path(gdi_device_name: &str) -> Option<String> {
             };
             let ret = DisplayConfigGetDeviceInfo(&mut tgt_name.header as *mut DISPLAYCONFIG_DEVICE_INFO_HEADER);
             if ret != 0 {
-                overlay_log!(
-                    "get_monitor_device_path: DisplayConfigGetDeviceInfo(target) failed (ret={})",
-                    ret
-                );
+                tracing::debug!(error = ret, "Monitor path not read");
                 return None;
             }
 
@@ -176,10 +164,7 @@ fn get_monitor_device_path(gdi_device_name: &str) -> Option<String> {
             return Some(device_path);
         }
 
-        overlay_log!(
-            "get_monitor_device_path: no path matched GDI device '{}'",
-            gdi_device_name
-        );
+        tracing::debug!(device = gdi_device_name, "No display path for this device");
         None
     }
 }
@@ -191,10 +176,7 @@ fn raw_monitors_to_info(raw_monitors: Vec<RawMonitor>) -> Vec<MonitorInfo> {
         .into_iter()
         .map(|raw| {
             let id = get_monitor_device_path(&raw.device_name).unwrap_or_else(|| {
-                overlay_log!(
-                    "raw_monitors_to_info: CCD path unavailable for '{}', using geometry fingerprint",
-                    raw.device_name
-                );
+                tracing::debug!(device = raw.device_name, "Monitor known by its size and place only");
                 format!("{}x{}@{},{}", raw.width, raw.height, raw.x, raw.y)
             });
             MonitorInfo {
@@ -211,28 +193,28 @@ fn raw_monitors_to_info(raw_monitors: Vec<RawMonitor>) -> Vec<MonitorInfo> {
 }
 
 pub fn get_all_monitors() -> Vec<MonitorInfo> {
-    overlay_log!("get_all_monitors: enumerating displays...");
     let mut raw_monitors: Vec<RawMonitor> = Vec::new();
 
     unsafe {
         let raw_ptr = &mut raw_monitors as *mut Vec<RawMonitor>;
         let result = EnumDisplayMonitors(None, None, Some(enum_monitors_callback), LPARAM(raw_ptr as isize));
-        overlay_log!("get_all_monitors: EnumDisplayMonitors returned {:?}", result);
+        if !result.as_bool() {
+            tracing::warn!("Windows did not list the monitors");
+        }
     }
 
     let monitors = raw_monitors_to_info(raw_monitors);
     for m in &monitors {
-        overlay_log!(
-            "  Monitor: id='{}' pos=({},{}) size={}x{} primary={}",
-            m.id,
-            m.x,
-            m.y,
-            m.width,
-            m.height,
-            m.is_primary
+        tracing::debug!(
+            monitor = m.id,
+            x = m.x,
+            y = m.y,
+            width = m.width,
+            height = m.height,
+            primary = m.is_primary,
+            "Monitor found"
         );
     }
-    overlay_log!("get_all_monitors: found {} monitors", monitors.len());
     monitors
 }
 
@@ -248,6 +230,7 @@ pub struct WindowsOverlay {
     pixel_data: Vec<u8>,
     bgra_buffer: Vec<u8>,
     content_dirty: bool,
+    draw_failed: bool,
     click_through: bool,
     snap: super::snap::Snap,
     position_dirty: bool,
@@ -411,7 +394,7 @@ impl WindowsOverlay {
                 AlphaFormat: 1, // AC_SRC_ALPHA
             };
 
-            let _ = UpdateLayeredWindow(
+            let shown = UpdateLayeredWindow(
                 self.hwnd,
                 Some(hdc_screen),
                 Some(&pt_dst),
@@ -422,6 +405,13 @@ impl WindowsOverlay {
                 Some(&blend),
                 ULW_ALPHA,
             );
+            // Once: it is drawn many times a second
+            if let Err(error) = &shown
+                && !self.draw_failed
+            {
+                tracing::error!(%error, hwnd = ?self.hwnd, "Overlay not drawn");
+            }
+            self.draw_failed = shown.is_err();
 
             ReleaseDC(None, hdc_screen);
         }
@@ -459,20 +449,14 @@ impl WindowsOverlay {
     }
 
     fn update_extended_style(&self) {
-        overlay_log!(
-            "HWND={:?}: update_extended_style called, click_through={}",
-            self.hwnd,
-            self.click_through
-        );
         unsafe {
             // Make sure overlay interaction does not steal focus from SWTOR.
             let mut ex_style = WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
             if self.click_through && !self.region_hot {
                 ex_style |= WS_EX_TRANSPARENT;
             }
-            overlay_log!("  Setting extended style to {:#x}", ex_style.0);
+            tracing::debug!(hwnd = ?self.hwnd, style = ex_style.0, click_through = self.click_through, "Window style set");
             SetWindowLongPtrW(self.hwnd, GWL_EXSTYLE, ex_style.0 as isize);
-            overlay_log!("  SetWindowLongPtrW completed");
         }
     }
 
@@ -507,51 +491,36 @@ impl WindowsOverlay {
 
 impl OverlayPlatform for WindowsOverlay {
     fn new(config: OverlayConfig) -> Result<Self, PlatformError> {
-        overlay_log!("=== Creating new overlay: '{}' ===", config.namespace);
-        overlay_log!(
-            "  Config: pos=({},{}) size={}x{} click_through={} target_monitor={:?}",
-            config.x,
-            config.y,
-            config.width,
-            config.height,
-            config.click_through,
-            config.target_monitor_id
-        );
-
         Self::register_class()?;
-        overlay_log!("  Window class registered");
 
         let monitors = get_all_monitors();
         let (raw_x, raw_y) =
             super::resolve_absolute_position(config.x, config.y, config.target_monitor_id.as_deref(), &monitors);
         let (abs_x, abs_y) = super::ensure_visible_on_monitor(raw_x, raw_y, config.width, config.height, &monitors);
-        overlay_log!(
-            "  Absolute position: ({},{}) target_monitor={:?}{}",
-            abs_x,
-            abs_y,
-            config.target_monitor_id,
-            if (abs_x, abs_y) != (raw_x, raw_y) {
-                format!(" (clamped from ({},{}))", raw_x, raw_y)
-            } else {
-                String::new()
-            }
+        tracing::debug!(
+            overlay = config.namespace,
+            x = abs_x,
+            y = abs_y,
+            wanted_x = raw_x,
+            wanted_y = raw_y,
+            width = config.width,
+            height = config.height,
+            monitor = config.target_monitor_id,
+            "Overlay window placed"
         );
 
         let hwnd = unsafe {
             let class_name = wide_string("BarasOverlayClass");
             let window_name = wide_string(&config.namespace);
-            let hinstance = GetModuleHandleW(None).map_err(|e| {
-                overlay_log!("  ERROR: GetModuleHandleW failed: {}", e);
-                PlatformError::Other(format!("GetModuleHandleW failed: {}", e))
-            })?;
+            let hinstance =
+                GetModuleHandleW(None).map_err(|e| PlatformError::Other(format!("GetModuleHandleW failed: {}", e)))?;
 
             let mut ex_style = WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
             if config.click_through {
                 ex_style |= WS_EX_TRANSPARENT;
             }
-            overlay_log!("  Extended style: {:#x}", ex_style.0);
 
-            let hwnd = CreateWindowExW(
+            CreateWindowExW(
                 ex_style,
                 PCWSTR(class_name.as_ptr()),
                 PCWSTR(window_name.as_ptr()),
@@ -565,13 +534,7 @@ impl OverlayPlatform for WindowsOverlay {
                 Some(hinstance.into()),
                 None,
             )
-            .map_err(|e| {
-                overlay_log!("  ERROR: CreateWindowExW failed: {}", e);
-                PlatformError::Other(format!("CreateWindowExW failed: {}", e))
-            })?;
-
-            overlay_log!("  Window created: HWND={:?}", hwnd);
-            hwnd
+            .map_err(|e| PlatformError::Other(format!("CreateWindowExW failed: {}", e)))?
         };
 
         let mut overlay = Self {
@@ -585,6 +548,7 @@ impl OverlayPlatform for WindowsOverlay {
             pixel_data: vec![0u8; (config.width * config.height * 4) as usize],
             bgra_buffer: vec![0u8; (config.width * config.height * 4) as usize],
             content_dirty: true,
+            draw_failed: false,
             click_through: config.click_through,
             snap: super::snap::Snap::new(&config.namespace, config.snap_to_grid),
             position_dirty: false,
@@ -612,13 +576,11 @@ impl OverlayPlatform for WindowsOverlay {
         };
 
         overlay.create_dib_section()?;
-        overlay_log!("  DIB section created");
 
         unsafe {
             let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
         }
-        overlay_log!("  Window shown");
-        overlay_log!("=== Overlay '{}' created successfully ===", config.namespace);
+        tracing::debug!(overlay = config.namespace, hwnd = ?hwnd, "Overlay window created");
 
         Ok(overlay)
     }
@@ -677,7 +639,9 @@ impl OverlayPlatform for WindowsOverlay {
         self.pending_width = width;
         self.pending_height = height;
 
-        let _ = self.create_dib_section();
+        if let Err(error) = self.create_dib_section() {
+            tracing::error!(%error, width, height, "Resize could not create a buffer");
+        }
 
         unsafe {
             let _ = SetWindowPos(
@@ -693,12 +657,6 @@ impl OverlayPlatform for WindowsOverlay {
     }
 
     fn set_click_through(&mut self, enabled: bool) {
-        overlay_log!(
-            "HWND={:?}: set_click_through({}) - was {}",
-            self.hwnd,
-            enabled,
-            self.click_through
-        );
         self.click_through = enabled;
         self.region_hot = false;
         self.update_extended_style();
@@ -708,11 +666,6 @@ impl OverlayPlatform for WindowsOverlay {
             self.is_resizing = false;
             self.hover(ResizeEdges::default());
         }
-        overlay_log!(
-            "HWND={:?}: click_through mode now {}",
-            self.hwnd,
-            if enabled { "LOCKED" } else { "INTERACTIVE" }
-        );
     }
 
     fn set_interactive_region(&mut self, region: Option<(i32, i32, u32, u32)>) {
@@ -727,7 +680,7 @@ impl OverlayPlatform for WindowsOverlay {
     }
 
     fn set_drag_enabled(&mut self, enabled: bool) {
-        overlay_log!("HWND={:?}: set_drag_enabled({})", self.hwnd, enabled);
+        tracing::debug!(hwnd = ?self.hwnd, enabled, "Dragging switched");
         self.drag_enabled = enabled;
         if !enabled {
             self.is_dragging = false;
@@ -783,7 +736,7 @@ impl OverlayPlatform for WindowsOverlay {
             let mut msg = MSG::default();
             while PeekMessageW(&mut msg, Some(self.hwnd), 0, 0, PM_REMOVE) != false {
                 if msg.message == WM_QUIT {
-                    overlay_log!("HWND={:?}: Received WM_QUIT - exiting", self.hwnd);
+                    tracing::debug!(hwnd = ?self.hwnd, "Overlay window told to quit");
                     self.running = false;
                     return false;
                 }
@@ -792,12 +745,7 @@ impl OverlayPlatform for WindowsOverlay {
                     WM_LBUTTONDOWN if self.click_through && self.region_hot => {
                         let x = (msg.lParam.0 & 0xFFFF) as i16 as i32;
                         let y = ((msg.lParam.0 >> 16) & 0xFFFF) as i16 as i32;
-                        overlay_log!(
-                            "HWND={:?}: WM_LBUTTONDOWN at ({},{}) in interactive region",
-                            self.hwnd,
-                            x,
-                            y
-                        );
+                        tracing::debug!(hwnd = ?self.hwnd, x, y, "Press on a locked overlay's button");
                         self.pending_click = Some((x as f32, y as f32));
                         // Capture so the release reaches us even off the window, ending a hold
                         self.region_press_held = true;
@@ -806,22 +754,14 @@ impl OverlayPlatform for WindowsOverlay {
                     WM_LBUTTONDOWN if !self.click_through => {
                         let x = (msg.lParam.0 & 0xFFFF) as i16 as i32;
                         let y = ((msg.lParam.0 >> 16) & 0xFFFF) as i16 as i32;
-                        overlay_log!(
-                            "HWND={:?}: WM_LBUTTONDOWN at ({},{}) drag_enabled={}",
-                            self.hwnd,
-                            x,
-                            y,
-                            self.drag_enabled
-                        );
+                        tracing::debug!(hwnd = ?self.hwnd, x, y, drag_enabled = self.drag_enabled, "Press on an overlay");
 
                         if self.drag_enabled {
                             if self.is_in_interactive_region(x, y) {
-                                overlay_log!("  Click is inside the interactive region");
                                 self.pending_click = Some((x as f32, y as f32));
                                 self.region_press_held = true;
                                 let _ = SetCapture(self.hwnd);
                             } else if self.resize_edges_at(x, y).any() {
-                                overlay_log!("  Starting resize");
                                 self.is_resizing = true;
                                 self.resize_edges = self.resize_edges_at(x, y);
                                 self.pending_width = self.width;
@@ -830,7 +770,6 @@ impl OverlayPlatform for WindowsOverlay {
                                 self.resize_start_y = y;
                                 let _ = SetCapture(self.hwnd);
                             } else {
-                                overlay_log!("  Starting drag");
                                 self.is_dragging = true;
                                 let mut pt = POINT::default();
                                 let _ = GetCursorPos(&mut pt);
@@ -841,14 +780,10 @@ impl OverlayPlatform for WindowsOverlay {
                                 let _ = SetCapture(self.hwnd);
                             }
                         } else {
-                            overlay_log!("  Storing pending click for overlay");
                             self.pending_click = Some((x as f32, y as f32));
                         }
                     }
                     WM_LBUTTONUP => {
-                        if self.is_dragging || self.is_resizing {
-                            overlay_log!("HWND={:?}: WM_LBUTTONUP - ending drag/resize", self.hwnd);
-                        }
                         self.region_press_held = false;
                         self.is_dragging = false;
                         self.is_resizing = false;
@@ -900,14 +835,11 @@ impl OverlayPlatform for WindowsOverlay {
                         }
                     }
                     WM_DESTROY => {
-                        overlay_log!("HWND={:?}: Received WM_DESTROY - exiting!", self.hwnd);
+                        tracing::debug!(hwnd = ?self.hwnd, "Overlay window destroyed from outside");
                         self.running = false;
                         return false;
                     }
                     _ => {
-                        if msg.message != 132 && msg.message != 32 && msg.message != 15 && msg.message != 512 {
-                            overlay_log!("HWND={:?}: Unhandled message: {}", self.hwnd, msg.message);
-                        }
                         let _ = TranslateMessage(&msg);
                         DispatchMessageW(&msg);
                     }
@@ -924,15 +856,13 @@ impl OverlayPlatform for WindowsOverlay {
 
 impl Drop for WindowsOverlay {
     fn drop(&mut self) {
-        overlay_log!("HWND={:?}: Drop called - cleaning up overlay", self.hwnd);
+        tracing::debug!(hwnd = ?self.hwnd, "Overlay window closed");
         self.release_dib_section();
         unsafe {
             if !self.hwnd.is_invalid() {
-                overlay_log!("  Destroying window");
                 let _ = DestroyWindow(self.hwnd);
             }
         }
-        overlay_log!("HWND={:?}: Drop complete", self.hwnd);
     }
 }
 

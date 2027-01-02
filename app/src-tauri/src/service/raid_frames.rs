@@ -24,7 +24,7 @@ pub(super) async fn promote_provisional_slots(shared: &Arc<SharedState>) {
     let waiting = provisional.len();
     let candidates = raid_detection::raid_detection_candidates(shared).await;
     if candidates.is_empty() {
-        debug!("Provisional match skipped: {waiting} names waiting, no log roster yet");
+        debug!(waiting, "Provisional match skipped, no log roster yet");
         return;
     }
 

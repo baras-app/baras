@@ -52,13 +52,13 @@ impl ServiceHandle {
     // ─────────────────────────────────────────────────────────────────────────
 
     /// Clears the definition caches now, so a read right after an edit never sees the queued reload pending
-    pub async fn reload_timer_definitions(&self) -> Result<(), String> {
+    pub fn reload_timer_definitions(&self) {
         self.shared.clear_definition_caches();
-        self.send(ServiceCommand::ReloadTimerDefinitions)
+        let _ = self.send(ServiceCommand::ReloadTimerDefinitions);
     }
 
-    pub async fn reload_effect_definitions(&self) -> Result<(), String> {
-        self.send(ServiceCommand::ReloadEffectDefinitions)
+    pub fn reload_effect_definitions(&self) {
+        let _ = self.send(ServiceCommand::ReloadEffectDefinitions);
     }
 
     // ─────────────────────────────────────────────────────────────────────────

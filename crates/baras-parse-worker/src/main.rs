@@ -3,6 +3,7 @@
 //!        baras-parse-worker --backfill <log_dir> [definitions_dir] [--stale-only] [--skip-cloud]
 
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
+#![cfg_attr(not(test), warn(clippy::print_stdout, clippy::print_stderr))]
 
 mod backfill;
 
@@ -23,7 +24,7 @@ use std::path::{Path, PathBuf};
 fn main() {
     #[cfg(debug_assertions)]
     if std::env::args().nth(1).as_deref() == Some("--build-id") {
-        println!("{}", env!("BARAS_DEV_BUILD_ID"));
+        let _ = writeln!(std::io::stdout(), env!("BARAS_DEV_BUILD_ID"));
         return;
     }
     baras_core::app_log::init_worker();

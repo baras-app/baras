@@ -71,7 +71,7 @@ fn resolve_archive_dir(custom: Option<&Path>, default: PathBuf) -> io::Result<Pa
         Some(dir) if dir.is_dir() => Ok(dir.to_path_buf()),
         Some(dir) => Err(io::Error::new(
             io::ErrorKind::NotFound,
-            format!("archive folder {} is not available", dir.display()),
+            format!("archive folder {} is not available", shown(dir)),
         )),
         None => {
             fs::create_dir_all(&default)?;
@@ -232,7 +232,9 @@ fn restore_in(lib: &mut LibraryMut<'_>, archive: &Path, log_dir: &Path, filename
         return Err(io::Error::new(io::ErrorKind::AlreadyExists, "log already in directory"));
     }
     decompress(&src, &dest)?;
-    let _ = fs::remove_file(&src);
+    if let Err(e) = fs::remove_file(&src) {
+        tracing::warn!(path = %shown(&src), error = %e, "Archive of a restored log not removed");
+    }
     let contents = lib.logs.archived.remove(filename);
     if let Some(mut log) = LogEntry::at(&dest) {
         log.contents = contents;

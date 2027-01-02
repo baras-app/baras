@@ -1,3 +1,5 @@
+#![cfg_attr(not(test), warn(clippy::print_stdout, clippy::print_stderr))]
+
 mod audio;
 mod commands;
 #[cfg(target_os = "linux")]
@@ -198,7 +200,7 @@ fn remove_stale_app_exe() {
         && stale.is_file()
     {
         match std::fs::remove_file(&stale) {
-            Ok(()) => tracing::info!(path = %stale.display(), "Removed stale app.exe"),
+            Ok(()) => tracing::info!(path = %baras_engine::shown(&stale), "Removed stale app.exe"),
             Err(e) => tracing::warn!(error = %e, "Failed to remove stale app.exe"),
         }
     }
@@ -257,13 +259,16 @@ pub fn run() {
 
     #[cfg(target_os = "macos")]
     let problems = baras_core::mac_folders::bring_over();
-    baras_core::log_folder::environment::init(std::env::args().skip(1));
+    let environment = baras_core::log_folder::environment::init(std::env::args().skip(1));
 
     let context = tauri::generate_context!();
     logging::start(context.config().version.as_deref());
     #[cfg(target_os = "macos")]
     for problem in problems {
-        tracing::warn!("{problem}");
+        tracing::warn!(reason = problem, "Old BARAS folder not brought over completely");
+    }
+    if let Err(e) = environment {
+        tracing::error!(error = e, "Folder of the game environment not created");
     }
 
     init_async_runtime();

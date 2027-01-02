@@ -1,4 +1,5 @@
 //! What the BARAS app keeps on disk: its configuration, the history of logs, the log library and the characters
+#![cfg_attr(not(test), warn(clippy::print_stdout, clippy::print_stderr))]
 
 pub mod app_log;
 pub mod characters;

@@ -7,7 +7,7 @@ use super::{LiveSession, MetricsTrigger, ServiceCommand, SessionEvent};
 use crate::audio::AudioSender;
 use baras_analysis::storage::FightRows;
 use baras_engine::log::{Follower, LogLine, Progress};
-use baras_engine::{CombatEvent, Engine, Step};
+use baras_engine::{CombatEvent, Engine, Step, shown};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
@@ -165,7 +165,7 @@ impl LogLoop {
                 Progress::Idle => tokio::time::sleep(ROUND).await,
                 Progress::Replaced => {
                     let path = self.follower.path().to_path_buf();
-                    info!(path = %path.display(), "The log was replaced or shortened, opening it again");
+                    info!(path = %shown(&path), "The log was replaced or shortened, opening it again");
                     self.outbox
                         .send(vec![Outgoing::Command(ServiceCommand::LogReplaced(path))]);
                     return;

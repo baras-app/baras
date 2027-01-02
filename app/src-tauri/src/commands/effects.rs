@@ -80,7 +80,7 @@ pub async fn update_effect_definition(
         upsert(user, &effect.to_definition(), bundled)
     })?;
 
-    let _ = service.reload_effect_definitions().await;
+    service.reload_effect_definitions();
     Ok(())
 }
 
@@ -116,7 +116,7 @@ pub async fn edit_effects_in_bulk(
         Ok(())
     })?;
 
-    let _ = service.reload_effect_definitions().await;
+    service.reload_effect_definitions();
     Ok(())
 }
 
@@ -142,7 +142,7 @@ pub async fn create_effect_definition(
     })?;
     effect.is_user_override = true;
 
-    let _ = service.reload_effect_definitions().await;
+    service.reload_effect_definitions();
     Ok(effect)
 }
 
@@ -160,7 +160,7 @@ pub async fn delete_effect_definition(
         Ok(())
     })?;
 
-    let _ = service.reload_effect_definitions().await;
+    service.reload_effect_definitions();
     Ok(())
 }
 
@@ -257,7 +257,7 @@ pub async fn import_effects_toml(
             .try_for_each(|imported| upsert(user, imported, bundled))
     })?;
 
-    let _ = service.reload_effect_definitions().await;
+    service.reload_effect_definitions();
     Ok(())
 }
 

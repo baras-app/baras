@@ -3,6 +3,7 @@
 //! runtime exports in `$APPIMAGE`. The updater replaces the AppImage in place, so the path survives
 //! updates; a moved or renamed AppImage is repaired on the next launch.
 
+use baras_engine::shown;
 use std::path::{Path, PathBuf};
 
 const DESKTOP_FILE: &str = "baras.desktop";
@@ -75,11 +76,11 @@ fn write_files(data: &Path, appimage: &Path) -> Result<(), String> {
     let desktop = desktop_path(data);
     for path in [&icon, &desktop] {
         if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+            std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", shown(dir)))?;
         }
     }
-    std::fs::write(&icon, ICON).map_err(|e| format!("{}: {e}", icon.display()))?;
-    std::fs::write(&desktop, entry_contents(appimage)).map_err(|e| format!("{}: {e}", desktop.display()))
+    std::fs::write(&icon, ICON).map_err(|e| format!("{}: {e}", shown(&icon)))?;
+    std::fs::write(&desktop, entry_contents(appimage)).map_err(|e| format!("{}: {e}", shown(&desktop)))
 }
 
 pub fn repair_if_stale() {

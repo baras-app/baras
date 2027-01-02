@@ -12,6 +12,7 @@ use baras_analysis::query::{QueryContext, QueryContextGuard, QueryError, RecapFi
 use baras_analysis::storage::{FightFile, FightRows, fight_filename};
 use baras_core::history::{DUMMY_GROUP, start_ms};
 use baras_engine::fight::summary::{ChallengePlayerSummary, FinishedFight};
+use baras_engine::shown;
 use baras_types::history::{PullFilter, challenge_is_neutral, discipline_mirror};
 use baras_types::{
     ChallengeShows, ChallengeValue, CompareCandidates, CompareChallenge, CompareCut, CompareData, CompareLines,
@@ -75,7 +76,7 @@ fn next_subdir(root: &Path) -> std::io::Result<PathBuf> {
             std::fs::remove_file(&path)
         };
         if let Err(e) = removed {
-            warn!(path = %path.display(), error = %e, "Failed to remove old compare data");
+            warn!(path = %shown(&path), error = %e, "Failed to remove old compare data");
         }
     }
     let dir = root.join(next.to_string());

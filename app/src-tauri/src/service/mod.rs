@@ -401,17 +401,17 @@ impl CombatService {
             })
             .await
             .unwrap_or_else(|e| {
-                warn!("Failed to save the profile context: {e}");
+                warn!(error = %e, "Profile context not saved");
                 None
             });
         if let Some(profile_name) = target {
             let overlay_state = self.app_handle.state::<crate::overlay::SharedOverlayState>();
             match crate::commands::apply_profile(&profile_name, &service_handle, &overlay_state).await {
                 Ok(()) => {
-                    info!(?context, "Auto-switched to profile '{profile_name}'");
+                    info!(?context, profile = profile_name, "Switched the profile");
                     let _ = self.app_handle.emit("profile-auto-switched", &profile_name);
                 }
-                Err(e) => warn!("Failed to auto-switch profile '{profile_name}': {e}"),
+                Err(e) => warn!(profile = profile_name, error = %e, "Failed to switch the profile"),
             }
         }
     }

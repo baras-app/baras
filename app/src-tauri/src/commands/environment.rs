@@ -2,6 +2,7 @@
 
 use baras_core::log_folder::environment;
 use baras_core::paths;
+use baras_engine::shown;
 use baras_types::GameEnvironments;
 use tauri::{AppHandle, State};
 
@@ -26,7 +27,7 @@ pub async fn add_game_environment(name: String) -> Result<(), String> {
         return Err("That environment already exists".into());
     }
     let dir = paths::environments_dir().ok_or("No config folder")?.join(name);
-    std::fs::create_dir_all(&dir).map_err(|e| format!("Failed to create {}: {e}", dir.display()))
+    std::fs::create_dir_all(&dir).map_err(|e| format!("Failed to create {}: {e}", shown(&dir)))
 }
 
 /// A saved choice of it falls back to Live

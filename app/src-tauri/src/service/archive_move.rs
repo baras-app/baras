@@ -1,11 +1,12 @@
 //! Changing the archive folder: validate, switch, then move every archive
 //! across. Cleanup and restores wait while it runs.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use baras_core::library::{archive_path, default_archive_path, move_archives, set_archive_dir, validate_archive_dir};
+use baras_engine::shown;
 use baras_types::history::ArchiveMoveReport;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -78,7 +79,7 @@ pub async fn change_folder(
             .await;
         return Err(e);
     }
-    tracing::info!(from = %from.display(), to = %to.display(), "Moving archive folder");
+    tracing::info!(from = %shown(&from), to = %shown(&to), "Moving archive folder");
     run_move(app, from, to).await
 }
 
@@ -88,7 +89,7 @@ pub async fn retry(shared: &Arc<SharedState>, app: &AppHandle, from: String) -> 
     // mounted, and recreating it would put archives on the wrong disk
     let to = archive_path();
     if !to.is_dir() {
-        return Err(format!("The archive folder {} is not available", to.display()));
+        return Err(format!("The archive folder {} is not available", shown(&to)));
     }
     run_move(app, PathBuf::from(from), to).await
 }
@@ -101,7 +102,7 @@ pub async fn resume(shared: &Arc<SharedState>, app: &AppHandle) {
     let Some(from) = shared.config.read().await.archive_move_from.clone() else {
         return;
     };
-    tracing::info!(from = %from, "Resuming unfinished archive move");
+    tracing::info!(from = %shown(Path::new(&from)), "Resuming unfinished archive move");
     if let Err(e) = retry(shared, app, from).await {
         tracing::warn!(error = %e, "Could not resume archive move");
     }

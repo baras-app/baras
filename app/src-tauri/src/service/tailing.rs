@@ -10,7 +10,7 @@ use crate::state::{MutexExt, SharedState};
 use baras_core::history::{area_resume_for, entry_at_start};
 use baras_core::worker::ParseWorkerOutput;
 use baras_engine::log::{Follower, LogError, LogPosition};
-use baras_engine::{CombatEvent, Effects, Engine, Settings};
+use baras_engine::{CombatEvent, Effects, Engine, Settings, shown};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -21,7 +21,7 @@ use tracing::{error, info, warn};
 
 impl CombatService {
     pub(super) async fn start_tailing(&mut self, path: PathBuf) {
-        info!(path = %path.display(), "Opening log file");
+        info!(path = %shown(&path), "Opening log file");
         self.stop_tailing().await;
         // Its folder is about to be emptied, and the new log can have the same file names
         self.shared.query_context.clear().await;
@@ -38,7 +38,7 @@ impl CombatService {
             .to_string();
         let encounters_dir = baras_core::session_folders::encounters_dir(&session_id).unwrap_or_else(|e| {
             let dir = std::env::temp_dir().join("baras-encounters").join(&session_id);
-            warn!(error = %e, dir = %dir.display(), "Failed to make this log's data folder, using a temporary one");
+            warn!(error = %e, dir = %shown(&dir), "Failed to make this log's data folder, using a temporary one");
             dir
         });
 
@@ -64,7 +64,7 @@ impl CombatService {
             Ok(parsed) => self.import_worker_result(&session, parsed).await,
             // Any failure, a dev worker failing its build check included: read here from the first line
             Err(e) => {
-                error!(error = %e, "Parse worker failed, falling back to in-process parse");
+                error!(error = %e, "Parse worker failed, reading the log in the app");
                 None
             }
         };
@@ -97,7 +97,7 @@ impl CombatService {
                 Some(log)
             }
             Err(e) => {
-                error!(error = %e, path = %path.display(), "Failed to open the log");
+                error!(error = %e, path = %shown(&path), "Failed to open the log");
                 None
             }
         };
@@ -136,7 +136,7 @@ impl CombatService {
 
     fn reset_for_new_file(&self) {
         if let Err(e) = baras_core::session_folders::clear_data_dir() {
-            warn!(error = %e, "Failed to clear data directory");
+            warn!(error = %e, "Old fight data not removed");
         }
 
         self.overlay_tx.send(OverlayUpdate::ClearAllData);
@@ -219,7 +219,7 @@ impl CombatService {
             area_id = parsed.area.area_id,
             area_name = %parsed.area.area_name,
             difficulty_id = parsed.area.difficulty_id,
-            "Subprocess parse completed"
+            "Parse worker finished"
         );
         let checkpoint = parsed.checkpoint?;
         let position = checkpoint.position;

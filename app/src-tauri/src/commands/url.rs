@@ -12,23 +12,14 @@ pub async fn open_url(url: String) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     {
         match open_url_via_portal(&url).await {
-            Ok(_) => {
-                tracing::debug!("Opened URL via XDG portal: {}", url);
-                return Ok(());
-            }
-            Err(e) => {
-                tracing::warn!(
-                    "Failed to open URL via portal ({}), falling back to opener plugin: {}",
-                    e,
-                    url
-                );
-            }
+            Ok(()) => return Ok(()),
+            Err(e) => tracing::warn!(url, error = %e, "Link not opened through the desktop portal, trying without it"),
         }
     }
 
     tauri::async_runtime::spawn(async move {
-        if let Err(e) = tauri_plugin_opener::open_url(url.clone(), None::<&str>) {
-            tracing::error!("Failed to open URL with opener plugin: {} - {}", url, e);
+        if let Err(e) = tauri_plugin_opener::open_url(&url, None::<&str>) {
+            tracing::error!(url, error = %e, "Failed to open a link");
         }
     });
 

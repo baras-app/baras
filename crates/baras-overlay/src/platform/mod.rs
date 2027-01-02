@@ -437,7 +437,7 @@ mod linux {
                 ?backend,
                 wayland_display = ?std::env::var_os("WAYLAND_DISPLAY"),
                 display = ?std::env::var_os("DISPLAY"),
-                "overlay window backend selected"
+                "Overlay window backend chosen"
             );
             backend
         })

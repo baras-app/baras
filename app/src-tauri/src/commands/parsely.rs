@@ -1,3 +1,4 @@
+use baras_engine::shown;
 use std::io::{BufReader, Write};
 use std::path::{Path, PathBuf};
 
@@ -26,7 +27,7 @@ fn ensure_combat_log(path: &Path) -> Result<(), String> {
         .and_then(|n| n.to_str())
         .and_then(baras_core::log_folder::parse_log_filename)
         .map(|_| ())
-        .ok_or_else(|| format!("Not a combat log: {}", path.display()))
+        .ok_or_else(|| format!("Not a combat log: {}", shown(path)))
 }
 
 #[tauri::command]

@@ -8,7 +8,7 @@ pub(crate) const CONFIG_DIR_ENV: &str = "BARAS_CONFIG_DIR";
 /// A file or folder of ours that is there and cannot be read. One that is not there yet is nothing to say
 pub(crate) fn warn_unless_missing(path: &Path, error: &std::io::Error) {
     if error.kind() != std::io::ErrorKind::NotFound {
-        tracing::warn!(path = %baras_engine::shown(path), %error, "Could not read it, going on without");
+        tracing::warn!(path = %baras_engine::shown(path), %error, "File or folder not readable, left out");
     }
 }
 
