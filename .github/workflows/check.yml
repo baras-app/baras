@@ -175,11 +175,45 @@ jobs:
         if: ${{ !cancelled() }}
         run: cargo test --locked --workspace --exclude app-ui
 
-  # macOS runners are expensive and often not available at all, so this only
-  # runs when the workflow is started by hand before a release: `just ci-platform`.
+  # Whether master changed something the macOS job looks at. Compared with the
+  # last commit that passed rather than the last push: a push cancels the run
+  # before it, whose changes would never be looked at.
+  changes:
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      macos: ${{ steps.compare.outputs.macos }}
+    steps:
+      - name: Compare with the last commit that passed
+        id: compare
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          macos=true
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow check.yml --branch master \
+              --event push --status success --limit 1 --json headSha --jq '.[0].headSha // empty' || true)
+            # GitHub names at most 300 files. Without a list, or with a full one, the job runs
+            if files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$passed...$GITHUB_SHA" --jq '.files[].filename') \
+              && [[ $(wc -l <<< "$files") -lt 300 ]] \
+              && ! grep -qE '^(crates/baras-(overlay|core|engine)/|app/src-tauri/|\.github/workflows/check\.yml$)' <<< "$files"; then
+              macos=false
+            fi
+          fi
+          echo "macos=$macos" >> "$GITHUB_OUTPUT"
+
+  # The overlay windows, tray, hotkeys and folders have macOS code that only a
+  # Mac compiles. The runners are free for a public repository, but only five macOS
+  # jobs run at once, and releases and macos-gui.yml need them too: hence not on
+  # every push. By hand: `just ci-platform`.
   macos:
-    if: ${{ github.event_name == 'workflow_dispatch' }}
-    runs-on: macos-15
+    needs: changes
+    if: ${{ needs.changes.outputs.macos == 'true' }}
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -199,4 +233,4 @@ jobs:
         run: mkdir -p app/dist/public
 
       - name: Clippy
-        run: cargo clippy --locked -p baras-overlay -p app --all-targets -- -D warnings
+        run: cargo clippy --locked -p baras-engine -p baras-core -p baras-overlay -p app --all-targets -- -D warnings

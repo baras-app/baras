@@ -57,6 +57,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # macos-15 goes away on 2027-11-29 (cli.yml and macos-gui.yml name it too)
       - name: Plan build
         id: plan
         env:
@@ -285,6 +286,15 @@ jobs:
             gh release upload "v$VERSION" "$archive" --clobber
           fi
 
+      # Only a release can see the certificate, in the `release` environment.
+      # While it does not exist, as in test builds, the app is signed ad hoc.
+      - name: Import macOS signing certificate
+        if: matrix.platform == 'macos'
+        env:
+          CERTIFICATE: ${{ secrets.MACOS_SIGNING_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_SIGNING_CERTIFICATE_PASSWORD }}
+        run: .github/scripts/macos/import-signing-cert.sh
+
       # The release's updater manifest is written by the publish job, after the
       # Linux AppImage below has been repacked and re-signed.
       - name: Build Tauri app
@@ -308,6 +318,24 @@ jobs:
           # macOS runners intermittently fail dmg creation with "hdiutil:
           # create failed - Resource busy"; the retry reuses the compiled app.
           retryAttempts: 1
+
+      # With a certificate Tauri signs the disk image as well. Nobody's Mac
+      # trusts that certificate, so the image goes out unsigned like before. The
+      # updater's archive and its .sig stay as they were uploaded.
+      - name: Replace the disk image with an unsigned one
+        if: matrix.platform == 'macos' && env.APPLE_SIGNING_IDENTITY != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE: ${{ inputs.release }}
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          set -euo pipefail
+          bundle=target/aarch64-apple-darwin/release/bundle
+          dmg=$(ls "$bundle"/dmg/*.dmg)
+          .github/scripts/macos/unsign-dmg.sh "$APPLE_SIGNING_IDENTITY" "$dmg" "$bundle/macos/BARAS.app.tar.gz"
+          if [[ "$RELEASE" == true ]]; then
+            gh release upload "v$VERSION" "$dmg" --clobber
+          fi
 
       # Ubuntu's libpipewire hardcodes Debian's SPA plugin directory
       # (/usr/lib/x86_64-linux-gnu/spa-0.2); bundled into the AppImage it
