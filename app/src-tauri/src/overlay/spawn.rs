@@ -1,46 +1,13 @@
-//! Windows: HWND handles and their message queue are tied to the creating thread. macOS: AppKit
-//! needs window operations on the main thread (run via GCD). So overlays are created INSIDE the
-//! spawned thread via a factory function, not passed as pre-created objects.
+//! Windows ties HWND handles and their message queue to the creating thread, so overlays are created INSIDE
+//! the spawned thread via a factory function, not passed as pre-created objects.
+//!
+//! macOS: creating one waits for the main thread. Nothing on the main thread may lock the overlay state,
+//! which `start_overlays` holds meanwhile.
 
 use crate::mailbox::{Receiver, mailbox};
 use std::ops::ControlFlow;
 use std::thread;
 use std::time::Duration;
-
-#[cfg(target_os = "macos")]
-use std::ptr;
-
-/// SAFETY: macOS overlay dispatch only; all access is serialized on the main thread via exec_sync.
-#[cfg(target_os = "macos")]
-struct SendPtr<T>(*mut T);
-
-#[cfg(target_os = "macos")]
-impl<T> SendPtr<T> {
-    fn get(self) -> *mut T {
-        self.0
-    }
-
-    fn is_null(self) -> bool {
-        self.0.is_null()
-    }
-}
-
-// Manual Copy/Clone impl to avoid T: Copy bound from derive
-#[cfg(target_os = "macos")]
-impl<T> Clone for SendPtr<T> {
-    fn clone(&self) -> Self {
-        *self
-    }
-}
-
-#[cfg(target_os = "macos")]
-impl<T> Copy for SendPtr<T> {}
-
-#[cfg(target_os = "macos")]
-unsafe impl<T> Send for SendPtr<T> {}
-
-#[cfg(target_os = "macos")]
-unsafe impl<T> Sync for SendPtr<T> {}
 
 use baras_overlay::{
     AbilityCastOverlay, AlertsOverlay, BossHealthOverlay, BossPriorityOverlay, ChallengeOverlay, CombatTimeOverlay,
@@ -232,6 +199,11 @@ impl OverlayLoop {
             self.needs_render = true;
         }
 
+        if overlay.frame_mut().window_mut().take_redraw() {
+            overlay.invalidate();
+            self.needs_render = true;
+        }
+
         // Position is saved on lock, not continuously
         let _ = overlay.take_position_dirty();
 
@@ -276,7 +248,6 @@ where
 
     let (confirm_tx, confirm_rx) = std::sync::mpsc::channel::<Result<(), String>>();
 
-    #[cfg(not(target_os = "macos"))]
     let handle = thread::spawn(move || {
         let mut overlay = match create_overlay() {
             Ok(o) => {
@@ -293,39 +264,6 @@ where
         while let Some(sleep) = state.tick(&mut overlay) {
             thread::sleep(sleep);
         }
-    });
-
-    #[cfg(target_os = "macos")]
-    let handle = thread::spawn(move || {
-        // SendPtr since the overlay can't move between threads
-        let overlay_ptr: SendPtr<O> = dispatch::Queue::main().exec_sync(move || match create_overlay() {
-            Ok(o) => {
-                let _ = confirm_tx.send(Ok(()));
-                SendPtr(Box::into_raw(Box::new(o)))
-            }
-            Err(e) => {
-                let _ = confirm_tx.send(Err(e));
-                SendPtr(ptr::null_mut())
-            }
-        });
-
-        if overlay_ptr.is_null() {
-            return;
-        }
-
-        let mut state = OverlayLoop::start(kind, rx, registry_action_tx);
-        // One hop to the main thread per tick
-        while let Some(sleep) = dispatch::Queue::main().exec_sync(|| {
-            // SAFETY: overlay_ptr is valid until the drop below and only used on the main thread
-            state.tick(unsafe { &mut *overlay_ptr.get() })
-        }) {
-            thread::sleep(sleep);
-        }
-
-        dispatch::Queue::main().exec_sync(move || {
-            // SAFETY: from Box::into_raw above, dropped once
-            drop(unsafe { Box::from_raw(overlay_ptr.get()) });
-        });
     });
 
     PendingOverlay {

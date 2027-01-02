@@ -82,6 +82,7 @@ impl Canvas {
             &mut self.buf,
             self.w,
             self.h,
+            1.0,
             text,
             x * SCALE,
             y * SCALE,

@@ -5,7 +5,6 @@ use tiny_skia::Color;
 
 use crate::frame::OverlayFrame;
 use crate::icons::IconData;
-use crate::utils::scaled_icon;
 use crate::widgets::{ProgressBar, colors, draw_icon_placeholder};
 
 #[derive(Debug, Clone, Copy)]
@@ -50,9 +49,7 @@ impl IconBarRow {
     ) {
         let size = self.height;
         if let Some((id, icon)) = icon {
-            let px = size.round() as u32;
-            let picture = scaled_icon(id, icon, px, gray);
-            frame.draw_image(&picture, px, px, self.x, y, size, size);
+            frame.draw_ability_icon(id, icon, gray, self.x, y, size);
         } else {
             draw_icon_placeholder(frame, self.x, y, size, size, self.radius, bar.fill_color);
         }

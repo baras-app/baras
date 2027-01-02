@@ -1,5 +1,5 @@
 //! Snaps to other overlays' edges first, then the grid. The registry is process-wide: each
-//! overlay lives on its own thread (on macOS, all share the main thread).
+//! overlay lives on its own thread.
 
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};

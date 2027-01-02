@@ -1,12 +1,13 @@
 #![allow(clippy::too_many_arguments)]
 use crate::class_icons::ClassIcon;
+use crate::icons::IconData;
 use crate::manager::OverlayWindow;
 use crate::name_cover::NameCover;
 use crate::outlined_text::Outline;
 use crate::platform::{OverlayConfig, PlatformError, RESIZE_EDGE_SIZE};
 use crate::renderer::CornerRadii;
 use crate::stepper::{StepRequest, Stepper, StepperId, StepperLayout};
-use crate::utils::{clamp_font_scale, color_from_rgba};
+use crate::utils::{clamp_font_scale, color_from_rgba, scaled_icon};
 use crate::widgets::colors;
 use crate::widgets::{Align, TextLine, TextLook, darken_color, lighten_color};
 use baras_types::frame_style::{FrameStyle, MAX_BORDER_GLOW, MAX_BORDER_WIDTH, MAX_CORNER_RADIUS};
@@ -619,32 +620,29 @@ impl OverlayFrame {
         self.truncate_to_width(head, max_width - tail_width, font_size, bold) + tail
     }
 
-    pub(crate) fn draw_image(
+    /// Scaled once to the pixels it covers, and cached
+    pub(crate) fn draw_ability_icon(
         &mut self,
-        image_data: &[u8],
-        image_width: u32,
-        image_height: u32,
-        dest_x: f32,
-        dest_y: f32,
-        dest_width: f32,
-        dest_height: f32,
+        ability_id: u64,
+        icon: &IconData,
+        gray: bool,
+        x: f32,
+        y: f32,
+        size: f32,
     ) {
-        self.window.draw_image(
-            image_data,
-            image_width,
-            image_height,
-            dest_x,
-            dest_y,
-            dest_width,
-            dest_height,
-            self.style.content_opacity,
-        );
+        let px = (size * self.window.scale()).round() as u32;
+        let picture = scaled_icon(ability_id, icon, px, gray);
+        let opacity = self.style.content_opacity;
+        self.window.draw_image(&picture, px, px, x, y, size, size, opacity);
     }
 
     pub fn draw_class_icon(&mut self, icon: ClassIcon, x: f32, y: f32, size: f32) {
-        if let Some(sprite) = icon.sprite(size as u32) {
+        let scale = self.window.scale();
+        let shadow = scale.round().max(1.0) as u32;
+        if let Some(sprite) = icon.sprite((size * scale) as u32, shadow) {
             let opacity = self.style.content_opacity;
-            self.window.draw_sprite(&sprite, x as i32 - 1, y as i32 - 1, opacity);
+            let corner = |pos: f32| (pos * scale) as i32 - shadow as i32;
+            self.window.draw_sprite(&sprite, corner(x), corner(y), opacity);
         }
     }
 
