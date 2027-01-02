@@ -84,8 +84,8 @@ impl Surface {
 
 #[derive(Default)]
 struct Frames {
-    /// The newest frame, until the main thread takes it
-    queued: Option<Surface>,
+    /// The newest frame and its scale, until the main thread takes it
+    queued: Option<(Surface, f32)>,
     shown: Option<Surface>,
 }
 
@@ -98,7 +98,7 @@ pub(super) struct Presenter {
 
 impl Presenter {
     /// False when every surface is still in use: try again later
-    pub fn present(&mut self, rgba: &[u8], size: (u32, u32), ui: &MainUi) -> bool {
+    pub fn present(&mut self, rgba: &[u8], size: (u32, u32), scale: f32, ui: &MainUi) -> bool {
         if self.size != size {
             self.pool.clear();
             self.size = size;
@@ -115,24 +115,26 @@ impl Presenter {
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .queued
-            .replace(surface);
+            .replace((surface, scale));
         // Otherwise the main thread has yet to take the last frame, and takes this one instead
         if replaced.is_none() {
             let frames = self.frames.clone();
             ui.run(move |ui| {
-                let surface = {
+                let (surface, scale) = {
                     let mut frames = frames.lock().unwrap_or_else(|p| p.into_inner());
-                    let Some(surface) = frames.queued.take() else {
+                    let Some((surface, scale)) = frames.queued.take() else {
                         return;
                     };
                     frames.shown = Some(surface.clone());
-                    surface
+                    (surface, scale)
                 };
                 let contents: &CFType = &surface.0;
                 let contents: &AnyObject = contents.as_ref();
                 // Core Animation would cross-fade to the new contents
                 CATransaction::begin();
                 CATransaction::setDisableActions(true);
+                // With the frame it belongs to: the layer shows its contents at their own size
+                ui.layer.setContentsScale(f64::from(scale));
                 // SAFETY: a layer takes an IOSurface as its contents
                 unsafe { ui.layer.setContents(Some(contents)) };
                 CATransaction::commit();
@@ -144,7 +146,7 @@ impl Presenter {
     fn free_surface(&mut self) -> Option<Surface> {
         let taken = {
             let frames = self.frames.lock().unwrap_or_else(|p| p.into_inner());
-            [frames.queued.clone(), frames.shown.clone()]
+            [frames.queued.as_ref().map(|(s, _)| s.clone()), frames.shown.clone()]
         };
         // `is_in_use` turns true only once the compositor has the surface, and stays true until it lets go
         let is_free = |s: &&Surface| !taken.iter().flatten().any(|t| t.is(s)) && !s.0.is_in_use();

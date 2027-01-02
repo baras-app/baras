@@ -16,9 +16,11 @@ use objc2_app_kit::{
     NSScreenSaverWindowLevel, NSWindowAnimationBehavior, NSWindowCollectionBehavior, NSWindowStyleMask,
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize};
-use objc2_quartz_core::{CALayer, CATransaction};
+use objc2_quartz_core::{CALayer, CATransaction, kCAGravityTopLeft};
 
-use super::{MAX_OVERLAY_HEIGHT, MAX_OVERLAY_WIDTH, MIN_OVERLAY_SIZE, ResizeCursor, ResizeEdges, region_contains};
+use super::{
+    Home, MAX_OVERLAY_HEIGHT, MAX_OVERLAY_WIDTH, MIN_OVERLAY_SIZE, ResizeCursor, ResizeEdges, region_contains,
+};
 use super::{MonitorInfo, OverlayConfig, OverlayPlatform, PlatformError};
 use present::Presenter;
 pub use screens::get_all_monitors;
@@ -87,6 +89,9 @@ impl Ui {
 
         let view = OverlayView::new(NSRect::new(NSPoint::new(0.0, 0.0), frame.size), shared.clone(), mtm);
         let layer = CALayer::new();
+        // The default stretches the old frame to the new size while the window is being resized
+        // SAFETY: a constant of the framework
+        layer.setContentsGravity(unsafe { kCAGravityTopLeft });
         // Before setWantsLayer: this order makes the layer ours, and AppKit never draws into it
         view.setLayer(Some(&layer));
         view.setWantsLayer(true);
@@ -138,9 +143,8 @@ pub struct MacOSOverlay {
     x: i32,
     y: i32,
     scale: f32,
-    /// Where the user put it: a monitor and the position on it. Kept while that monitor is gone or has another
-    /// resolution, so the overlay returns to its place
-    home: (Option<String>, i32, i32),
+    /// Kept while its monitor is gone or has another resolution, so the overlay returns to its place
+    home: Home,
     screens: u64,
 
     pixel_data: Vec<u8>,
@@ -153,7 +157,8 @@ pub struct MacOSOverlay {
     drag_enabled: bool,
     grab: Option<Grab>,
     hovered: ResizeEdges,
-    cursor: ResizeCursor,
+    /// The one set last, None once the pointer has left: the next window sets its own
+    cursor: Option<ResizeCursor>,
     position_dirty: bool,
     pending_click: Option<(f32, f32)>,
     interactive_region: Option<(i32, i32, u32, u32)>,
@@ -190,9 +195,17 @@ impl MacOSOverlay {
         if monitors.is_empty() {
             return;
         }
-        let (monitor, x, y) = &self.home;
-        let (x, y) = super::resolve_absolute_position(*x, *y, monitor.as_deref(), &monitors);
+        let (x, y) = self.resolve_home(&monitors);
         self.place(x, y, &monitors);
+    }
+
+    fn resolve_home(&self, monitors: &[MonitorInfo]) -> (i32, i32) {
+        let (monitor, x, y) = &self.home;
+        super::resolve_absolute_position(*x, *y, monitor.as_deref(), monitors)
+    }
+
+    fn home_at(&self, x: i32, y: i32, monitors: &[MonitorInfo]) -> Home {
+        super::home_at((x, y), super::find_monitor_at(x, y, self.width, self.height, monitors))
     }
 
     fn resize_buffer(&mut self) {
@@ -205,7 +218,7 @@ impl MacOSOverlay {
 
     fn present(&mut self) {
         let size = self.pixel_size();
-        self.unsent = !self.presenter.present(&self.pixel_data, size, &self.ui);
+        self.unsent = !self.presenter.present(&self.pixel_data, size, self.scale, &self.ui);
     }
 
     /// The interactive region wins over the resize bands
@@ -219,11 +232,16 @@ impl MacOSOverlay {
     fn hover(&mut self, edges: ResizeEdges) {
         self.hovered = edges;
         let cursor = edges.cursor(self.drag_enabled && !self.click_through);
-        if cursor == self.cursor {
-            return;
+        if self.cursor.replace(cursor) != Some(cursor) {
+            self.ui.run(move |_| ns_cursor(cursor).set());
         }
-        self.cursor = cursor;
-        self.ui.run(move |_| ns_cursor(cursor).set());
+    }
+
+    fn leave(&mut self) {
+        self.hovered = ResizeEdges::default();
+        if self.cursor.take().is_some_and(|cursor| cursor != ResizeCursor::Default) {
+            self.ui.run(|_| ns_cursor(ResizeCursor::Default).set());
+        }
     }
 
     fn handle(&mut self, input: Input) {
@@ -232,11 +250,17 @@ impl MacOSOverlay {
             Input::Drag(pointer) => self.drag(pointer),
             Input::Up(pointer) => {
                 self.grab = None;
-                self.hover(self.resize_edges_at(pointer.in_window));
+                let (x, y) = pointer.in_window;
+                // Snapping can leave the edge short of the pointer
+                if region_contains(Some((0, 0, self.width, self.height)), x, y) {
+                    self.hover(self.resize_edges_at(pointer.in_window));
+                } else {
+                    self.leave();
+                }
             }
             Input::Move(pointer) => self.hover(self.resize_edges_at(pointer.in_window)),
             // While a button is held the grabbed edges stay, wherever the pointer is
-            Input::Leave if self.grab.is_none() => self.hover(ResizeEdges::default()),
+            Input::Leave if self.grab.is_none() => self.leave(),
             Input::Leave => {}
         }
     }
@@ -271,7 +295,11 @@ impl MacOSOverlay {
                 let x = window.0 + (on_screen.0 - pointer.0) as i32;
                 let y = window.1 + (on_screen.1 - pointer.1) as i32;
                 let (x, y) = self.snap.position(x, y, self.width, self.height, (0, 0));
-                self.set_position(x, y);
+                if (x, y) != (self.x, self.y) {
+                    let monitors = get_all_monitors();
+                    self.place(x, y, &monitors);
+                    self.home = self.home_at(self.x, self.y, &monitors);
+                }
             }
             Some(Grab::Resize { pointer, size, edges }) => {
                 let (dx, dy) = edges.mask(on_screen.0 - pointer.0, on_screen.1 - pointer.1);
@@ -326,11 +354,14 @@ impl OverlayPlatform for MacOSOverlay {
             drag_enabled: true,
             grab: None,
             hovered: ResizeEdges::default(),
-            cursor: ResizeCursor::Default,
+            cursor: None,
             position_dirty: false,
             pending_click: None,
             interactive_region: None,
         };
+        if overlay.home.0.is_none() {
+            overlay.home = overlay.home_at(x, y, &monitors);
+        }
         overlay.resize_buffer();
         Ok(overlay)
     }
@@ -356,14 +387,18 @@ impl OverlayPlatform for MacOSOverlay {
     }
 
     fn set_position(&mut self, x: i32, y: i32) {
-        if (x, y) == (self.x, self.y) {
-            return;
-        }
         let monitors = get_all_monitors();
-        self.place(x, y, &monitors);
-        if let Some(monitor) = super::find_monitor_at(self.x, self.y, self.width, self.height, &monitors) {
-            self.home = (Some(monitor.id.clone()), self.x - monitor.x, self.y - monitor.y);
+        // The app sends the saved position again with every saved setting, also while it can't be had
+        if (x, y) != self.resolve_home(&monitors) {
+            self.home = self.home_at(x, y, &monitors);
         }
+        if (x, y) != (self.x, self.y) {
+            self.place(x, y, &monitors);
+        }
+    }
+
+    fn home(&self) -> Home {
+        self.home.clone()
     }
 
     fn set_size(&mut self, width: u32, height: u32) {
@@ -381,7 +416,7 @@ impl OverlayPlatform for MacOSOverlay {
 
         if enabled {
             self.grab = None;
-            self.hover(ResizeEdges::default());
+            self.leave();
         }
     }
 
@@ -393,7 +428,7 @@ impl OverlayPlatform for MacOSOverlay {
         self.drag_enabled = enabled;
         if !enabled {
             self.grab = None;
-            self.hover(ResizeEdges::default());
+            self.leave();
         }
     }
 

@@ -103,21 +103,13 @@ fn apply_command<O: Overlay>(overlay: &mut O, kind: OverlayType, cmd: OverlayCom
         }
         OverlayCommand::GetPosition(response_tx) => {
             let pos = overlay.position();
-            let (monitor_id, monitor_x, monitor_y) = overlay
-                .frame()
-                .window()
-                .current_monitor()
-                .map(|m| (Some(m.id), m.x, m.y))
-                .unwrap_or((None, 0, 0));
             let _ = response_tx.send(PositionEvent {
                 kind,
                 x: pos.x,
                 y: pos.y,
                 width: pos.width,
                 height: pos.height,
-                monitor_id,
-                monitor_x,
-                monitor_y,
+                home: overlay.frame().window().home(),
             });
             false
         }

@@ -357,6 +357,11 @@ pub trait OverlayPlatform: Sized {
         find_monitor_at(self.x(), self.y(), self.width(), self.height(), &monitors).cloned()
     }
 
+    /// Where the user put the window. Not where it is when the system keeps it elsewhere, as after a display change
+    fn home(&self) -> Home {
+        home_at((self.x(), self.y()), self.current_monitor().as_ref())
+    }
+
     fn current_monitor_id(&self) -> Option<String> {
         self.current_monitor().map(|m| m.id)
     }
@@ -630,6 +635,16 @@ pub fn find_monitor_by_id<'a>(monitors: &'a [MonitorInfo], id: Option<&str>) -> 
         }
     }
     monitors.iter().find(|m| m.is_primary).or(monitors.first())
+}
+
+/// A monitor and the position on it, as positions are saved
+pub type Home = (Option<String>, i32, i32);
+
+pub(crate) fn home_at((x, y): (i32, i32), monitor: Option<&MonitorInfo>) -> Home {
+    match monitor {
+        Some(m) => (Some(m.id.clone()), x - m.x, y - m.y),
+        None => (None, x, y),
+    }
 }
 
 pub fn resolve_absolute_position(
