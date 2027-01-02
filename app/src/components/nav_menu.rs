@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use crate::shortcuts::key_text;
 use crate::types::{MainTab, Ui};
 
 /// One destination: tab, icon class, label, tooltip
@@ -98,7 +99,7 @@ pub fn NavMenu(
                         for (i, l, t, on_pick) in actions.iter().cloned() {
                             button {
                                 class: "nav-menu-item",
-                                title: "{t}",
+                                title: key_text(t),
                                 onclick: move |_| {
                                     on_pick.call(());
                                     open.set(false);

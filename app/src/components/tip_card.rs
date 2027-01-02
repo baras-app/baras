@@ -4,6 +4,7 @@ use dioxus::prelude::*;
 use wasm_bindgen::JsCast;
 
 use crate::components::SettingsSection;
+use crate::shortcuts::key_text;
 use crate::state::{Config, DataExplorerStateStoreExt, UiSessionStateStoreExt};
 use crate::tips::{TIPS, Tip, TipCtl, neighbour};
 use crate::types::Ui;
@@ -18,6 +19,7 @@ pub fn TipCard(
     let Some(t) = tip() else {
         return rsx! {};
     };
+    let text = key_text(t.text);
 
     rsx! {
         div { class: "panel tip-card text-left text-sm", role: "status",
@@ -48,7 +50,7 @@ pub fn TipCard(
             }
             // `**…**` in a tip's text marks a shortcut or a control's name
             p { class: "text-secondary mt-sm mb-sm",
-                for (i, part) in t.text.split("**").enumerate() {
+                for (i, part) in text.split("**").enumerate() {
                     if i % 2 == 1 {
                         strong { "{part}" }
                     } else {

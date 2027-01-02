@@ -17,7 +17,7 @@ pub fn get_game_environments() -> GameEnvironments {
 }
 
 #[tauri::command]
-pub fn add_game_environment(name: String) -> Result<(), String> {
+pub async fn add_game_environment(name: String) -> Result<(), String> {
     let name = name.trim();
     if !paths::is_valid_environment_name(name) {
         return Err("Use up to 32 letters, digits, - or _ (and not \"Live\")".into());

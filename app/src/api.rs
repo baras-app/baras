@@ -234,6 +234,11 @@ pub async fn is_wayland_session() -> bool {
     from_js(result).unwrap_or(false)
 }
 
+/// Action and key of each global hotkey the system refused
+pub async fn get_failed_hotkeys() -> Vec<(String, String)> {
+    from_js(invoke("get_failed_hotkeys", JsValue::NULL).await).unwrap_or_default()
+}
+
 pub async fn enable_screen_capture() -> Result<(), String> {
     try_invoke("enable_screen_capture", JsValue::NULL).await?;
     Ok(())

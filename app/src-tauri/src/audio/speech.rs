@@ -1,14 +1,21 @@
+#[cfg(target_os = "macos")]
+mod macos;
+
+#[cfg(target_os = "macos")]
+pub use macos::{Speaker, list_voices};
+
+#[cfg(not(target_os = "macos"))]
 use baras_types::{AudioSettings, VoiceOption};
 
-/// Windows and macOS speak through the system engine
-#[cfg(not(target_os = "linux"))]
+/// Windows speaks through the system engine
+#[cfg(windows)]
 pub struct Speaker {
     /// None if initialization failed
     engine: Option<tts::Tts>,
     voice: String,
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(windows)]
 impl Speaker {
     pub fn new() -> Self {
         Self {
@@ -40,7 +47,7 @@ impl Speaker {
         self.voice = id.to_string();
         let Ok(mut engine) = tts::Tts::default() else { return };
         if !id.is_empty()
-            && let Some(voice) = voices(&engine).iter().find(|v| v.id() == id)
+            && let Some(voice) = engine.voices().unwrap_or_default().iter().find(|v| v.id() == id)
         {
             let _ = engine.set_voice(voice);
         }
@@ -48,21 +55,14 @@ impl Speaker {
     }
 }
 
-/// The engine of old macOS versions panics when asked for its voices
-#[cfg(not(target_os = "linux"))]
-fn voices(engine: &tts::Tts) -> Vec<tts::Voice> {
-    if !engine.supported_features().voice {
-        return Vec::new();
-    }
-    engine.voices().unwrap_or_default()
-}
-
-#[cfg(not(target_os = "linux"))]
+#[cfg(windows)]
 pub fn list_voices() -> Vec<VoiceOption> {
     let Ok(engine) = tts::Tts::default() else {
         return Vec::new();
     };
-    let mut options: Vec<VoiceOption> = voices(&engine)
+    let mut options: Vec<VoiceOption> = engine
+        .voices()
+        .unwrap_or_default()
         .iter()
         .map(|v| VoiceOption {
             id: v.id(),

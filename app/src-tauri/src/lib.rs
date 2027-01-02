@@ -5,6 +5,7 @@ mod desktop_entry;
 mod hotkeys;
 mod logging;
 mod mailbox;
+mod main_window;
 pub mod overlay;
 mod paths;
 mod preview;
@@ -24,7 +25,7 @@ use overlay::{OverlayManager, OverlayState, SharedOverlayState};
 use router::spawn_overlay_router;
 use service::{CombatService, OverlayUpdate, ServiceHandle};
 use tauri::Manager;
-use tauri_plugin_window_state::{AppHandleExt, StateFlags};
+use tauri_plugin_window_state::StateFlags;
 
 /// Debug builds started with this set ignore the saved window size (`just dev-small`)
 #[cfg(debug_assertions)]
@@ -115,7 +116,10 @@ fn setup(
     web_overlay_server: stream_overlay::WebOverlayServer,
 ) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "macos")]
-    prevent_app_nap();
+    {
+        prevent_app_nap();
+        main_window::hide_after_fullscreen(app.handle());
+    }
 
     let (overlay_tx, overlay_rx) = mailbox::mailbox::<OverlayUpdate>("overlay updates", 256);
 
@@ -195,14 +199,6 @@ fn remove_stale_app_exe() {
     }
 }
 
-fn show_main_window(app: &tauri::AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.show();
-        let _ = window.unminimize();
-        let _ = window.set_focus();
-    }
-}
-
 /// App Nap would slow log reading and delay audio alerts while no window is visible. Sleep stays allowed.
 #[cfg(target_os = "macos")]
 fn prevent_app_nap() {
@@ -224,9 +220,7 @@ fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
     if let tauri::WindowEvent::CloseRequested { api, .. } = event
         && tray::close_to_tray()
     {
-        // The plugin only auto-saves on exit
-        let _ = window.app_handle().save_window_state(window_state_flags());
-        let _ = window.hide();
+        main_window::hide(window.app_handle());
         api.prevent_close();
     }
 }
@@ -274,7 +268,7 @@ pub fn run() {
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     if !baras_core::paths::is_overridden() {
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            show_main_window(app);
+            main_window::show(app);
         }));
     }
 
@@ -307,7 +301,7 @@ pub fn run() {
             // Dock icon clicked. `has_visible_windows` counts overlays, so it can't tell
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Reopen { .. } = _event {
-                show_main_window(_app);
+                main_window::show(_app);
             }
         });
 }
@@ -361,6 +355,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::get_session_info,
         commands::get_encounter_history,
         commands::show_fight_on_overlays,
+        commands::get_failed_hotkeys,
         commands::get_pull_history_overview,
         commands::get_boss_pulls,
         commands::get_pvp_matches,

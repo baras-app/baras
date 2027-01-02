@@ -6,13 +6,13 @@ use std::collections::HashSet;
 use crate::types::AppConfig;
 
 /// WASM cannot cfg on the host OS, so ask the webview instead.
-pub(super) fn is_macos() -> bool {
+pub(crate) fn is_macos() -> bool {
     web_sys::window()
         .map(|w| w.navigator().user_agent().unwrap_or_default().contains("Macintosh"))
         .unwrap_or(false)
 }
 
-pub(super) fn is_linux() -> bool {
+pub(crate) fn is_linux() -> bool {
     web_sys::window()
         .map(|w| w.navigator().user_agent().unwrap_or_default().contains("Linux"))
         .unwrap_or(false)

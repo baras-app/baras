@@ -3,10 +3,11 @@ use std::sync::{Arc, Mutex};
 
 use tauri::{
     AppHandle, Emitter, Manager, Runtime,
-    menu::{Menu, MenuItem},
+    menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
 
+use crate::main_window;
 use crate::overlay::{OverlayManager, OverlayState};
 use crate::service::ServiceHandle;
 
@@ -25,7 +26,7 @@ pub fn close_to_tray() -> bool {
 pub fn setup_tray<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn std::error::Error>> {
     let show_hide = MenuItem::with_id(app, "show_hide", "Show/Hide Window", true, None::<&str>)?;
     let toggle_overlays = MenuItem::with_id(app, "toggle_overlays", "Toggle Overlays", true, None::<&str>)?;
-    let separator = MenuItem::with_id(app, "sep", "─────────────", false, None::<&str>)?;
+    let separator = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
 
     // The application menu entry is only offered when running as an AppImage
@@ -59,10 +60,8 @@ pub fn setup_tray<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn std::err
                 button_state: MouseButtonState::Up,
                 ..
             } = event
-                && let Some(window) = tray.app_handle().get_webview_window("main")
             {
-                let _ = window.show();
-                let _ = window.set_focus();
+                main_window::show(tray.app_handle());
             }
         })
         .build(app)?;
@@ -72,16 +71,7 @@ pub fn setup_tray<R: Runtime>(app: &AppHandle<R>) -> Result<(), Box<dyn std::err
 
 fn handle_menu_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
     match id {
-        "show_hide" => {
-            if let Some(window) = app.get_webview_window("main") {
-                if window.is_visible().unwrap_or(false) {
-                    let _ = window.hide();
-                } else {
-                    let _ = window.show();
-                    let _ = window.set_focus();
-                }
-            }
-        }
+        "show_hide" => main_window::toggle(app),
         "toggle_overlays" => {
             let overlay_state = app.state::<Arc<Mutex<OverlayState>>>();
             let service_handle = app.state::<ServiceHandle>();

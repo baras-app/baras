@@ -1,8 +1,10 @@
 use dioxus::prelude::*;
 
 use crate::api;
+use crate::app::helpers::is_macos;
 use crate::components::editor_drawer::EditorDrawer;
 use crate::components::toast::{ToastSeverity, use_toast};
+use crate::shortcuts::key_text;
 use crate::types::BossWithPath;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -60,7 +62,7 @@ pub fn NotesTab(boss_with_path: BossWithPath, on_change: EventHandler<Option<Str
                 code { "---" }
                 " dividers, "
                 code { "| a | b |" }
-                " tables. Ctrl+S saves."
+                {key_text(" tables. Ctrl+S saves.")}
             }
         }
         EditorDrawer {
@@ -83,7 +85,8 @@ pub fn NotesTab(boss_with_path: BossWithPath, on_change: EventHandler<Option<Str
                     is_dirty.set(true);
                 },
                 onkeydown: move |e: Event<KeyboardData>| {
-                    if e.modifiers().ctrl() && e.key() == Key::Character("s".to_string()) {
+                    let held = e.modifiers();
+                    if (held.ctrl() || (is_macos() && held.meta())) && e.key() == Key::Character("s".to_string()) {
                         e.prevent_default();
                         save.call(());
                     }
