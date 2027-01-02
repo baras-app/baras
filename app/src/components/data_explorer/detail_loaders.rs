@@ -161,13 +161,14 @@ pub(super) fn use_live_loader(ctx: ExplorerCtx, live_poll_tick: Signal<u32>) {
                 let mut breakdown = *breakdown_mode.peek();
                 breakdown.by_entity &= src.is_none();
                 let duration = timeline.read().as_ref().map(|t| t.duration_secs);
+                let entity_types = everyone_filter(src.is_some(), *show_players_only.peek());
                 if let Some(data) = api::query_breakdown(
                     tab,
                     None,
                     src.as_deref(),
                     src_id,
                     None,
-                    everyone_filter(src.is_some(), *show_players_only.peek()),
+                    entity_types,
                     Some(&breakdown),
                     duration,
                 )
@@ -269,7 +270,7 @@ pub(super) async fn fetch_detail(
     // The DamageTaken summary sits above the table, so it has to land with
     // it: arriving later would push the table down.
     let wants_summary = mode == ViewMode::Detailed(DataTab::DamageTaken) && (auto_selected.is_some() || everyone);
-    let summary_types = everyone_filter(auto_selected.is_some(), *show_players_only.peek());
+    let entity_types = everyone_filter(auto_selected.is_some(), *show_players_only.peek());
     let wants_abilities = matches!(mode, ViewMode::Detailed(_));
     let (abilities, summary) = futures_util::future::join(
         async {
@@ -282,7 +283,7 @@ pub(super) async fn fetch_detail(
                 auto_selected.as_deref(),
                 auto_id,
                 tr_opt.as_ref(),
-                everyone_filter(auto_selected.is_some(), *show_players_only.peek()),
+                entity_types,
                 Some(&breakdown),
                 duration,
             )
@@ -296,7 +297,7 @@ pub(super) async fn fetch_detail(
                 idx,
                 auto_selected.as_deref(),
                 auto_id,
-                summary_types,
+                entity_types,
                 tr_opt.as_ref(),
                 None,
             )
