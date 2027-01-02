@@ -523,7 +523,8 @@ class Check:
 
     def no_crashes(self, details: dict) -> str:
         details["reports"] = [path.name for path in self.new_crash_reports()]
-        panics = [line for line in self.read_log().splitlines() if "PANIC" in line or "panicked at" in line]
+        crashes = ("panicked", "web page process died")
+        panics = [line for line in self.read_log().splitlines() if any(c in line.lower() for c in crashes)]
         details["panics"] = panics[:20]
         if details["reports"] or panics:
             raise Failed(f"{len(details['reports'])} crash reports, {len(panics)} panics in the log")
