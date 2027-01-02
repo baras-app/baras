@@ -286,6 +286,7 @@ pub fn run() {
     };
 
     builder
+        .plugin(logging::page_log_plugin())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(window_state_plugin())
@@ -315,6 +316,7 @@ pub fn run() {
 
 fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
+        logging::log_from_page,
         commands::show_overlay,
         commands::hide_overlay,
         commands::hide_all_overlays,

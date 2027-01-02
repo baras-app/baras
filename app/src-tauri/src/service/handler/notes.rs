@@ -14,22 +14,16 @@ impl ServiceHandle {
         crate::service::definitions::first_boss_notes(session.bosses())
     }
 
-    pub async fn get_area_bosses_for_notes(&self) -> Result<Vec<crate::commands::BossNotesInfo>, String> {
-        let session_guard = self.shared.session.read().await;
-        let session = session_guard.as_ref().ok_or("No active session")?;
-        let session = session.read().await;
-        let definitions = session.bosses();
-
-        let bosses: Vec<crate::commands::BossNotesInfo> = definitions
-            .iter()
-            .map(|boss| crate::commands::BossNotesInfo {
+    pub async fn get_area_bosses_for_notes(&self) -> Vec<crate::commands::BossNotesInfo> {
+        let bosses = self.shared.read_session(|session| {
+            let info = |boss: &baras_engine::dsl::LoadedBoss| crate::commands::BossNotesInfo {
                 id: boss.id.clone(),
                 name: boss.name.clone(),
                 has_notes: boss.notes.as_ref().is_some_and(|n| !n.is_empty()),
-            })
-            .collect();
-
-        Ok(bosses)
+            };
+            session.bosses().iter().map(info).collect()
+        });
+        bosses.await.unwrap_or_default()
     }
 
     pub async fn select_boss_notes(&self, boss_id: &str) -> Result<(), String> {

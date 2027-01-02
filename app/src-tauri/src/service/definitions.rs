@@ -6,11 +6,10 @@ use baras_engine::timers::TimerPreferences;
 use baras_engine::{Effects, Encounters, Talents, TimerScope};
 use baras_overlay::{NotesData, OverlayData};
 use baras_types::TalentTree;
-use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, OnceLock};
 use tauri::{AppHandle, Manager};
-use tracing::{debug, error, info, warn};
+use tracing::{error, info, warn};
 
 pub(crate) fn load_bundled_effects(app_handle: &AppHandle) -> DefinitionSet {
     let mut set = DefinitionSet::new();
@@ -121,49 +120,10 @@ impl CombatService {
     }
 
     pub(super) fn init_icon_cache(app_handle: &AppHandle) -> Option<Arc<baras_overlay::icons::IconCache>> {
-        use baras_overlay::icons::IconCache;
-
-        debug!("Initializing icon cache");
-
-        let icons_dir = app_handle
-            .path()
-            .resolve("icons", tauri::path::BaseDirectory::Resource)
+        baras_overlay::icons::IconCache::new(&crate::paths::icons_dir(app_handle), 200)
+            .inspect_err(|e| error!(error = %e, "Failed to load the ability icons"))
             .ok()
-            .filter(|p| p.exists())
-            .unwrap_or_else(|| {
-                PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                    .ancestors()
-                    .nth(2)
-                    .map(|p| p.to_path_buf())
-                    .unwrap_or_else(|| PathBuf::from("."))
-                    .join("assets/icons")
-            });
-
-        debug!(path = ?icons_dir, "Looking for icons");
-
-        let csv_path = icons_dir.join("icons.csv");
-        let zip_path = icons_dir.join("icons.zip");
-
-        if !csv_path.exists() || !zip_path.exists() {
-            debug!(
-                path = ?icons_dir,
-                csv_exists = csv_path.exists(),
-                zip_exists = zip_path.exists(),
-                "Icon files not found"
-            );
-            return None;
-        }
-
-        match IconCache::new(&csv_path, &zip_path, 200) {
-            Ok(cache) => {
-                info!(path = ?icons_dir, "Loaded icon cache");
-                Some(Arc::new(cache))
-            }
-            Err(e) => {
-                error!(error = %e, "Failed to load icon cache");
-                None
-            }
-        }
+            .map(Arc::new)
     }
 
     pub(super) fn load_talents(app_handle: &AppHandle) -> Talents {

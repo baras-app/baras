@@ -4,38 +4,60 @@ use std::io::{BufReader, Read};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use zip::ZipArchive;
+use zip::result::ZipError;
 
 /// Decoded icon shared with the overlays: (width, height, RGBA)
 pub type IconData = Arc<(u32, u32, Vec<u8>)>;
 
+/// `icons.csv` and `icons.zip` of one folder. Every name in both is lowercase
 pub struct IconCache {
-    /// ability_id → lowercase icon name
     ability_to_icon: HashMap<u64, String>,
-    /// lowercase icon_name → IconData
+    /// Decoded, by icon name
     cache: Mutex<HashMap<String, IconData>>,
-    zip_path: String,
+    /// Open for good: finding a file in it takes its whole table of contents
+    archive: Mutex<ZipArchive<BufReader<File>>>,
     max_cache_size: usize,
 }
 
 impl IconCache {
-    pub fn new(csv_path: &Path, zip_path: &Path, max_cache_size: usize) -> Result<Self, String> {
-        let ability_to_icon = load_icon_csv(csv_path)?;
-        tracing::debug!(count = ability_to_icon.len(), "Loaded ability→icon mappings from CSV");
-
+    pub fn new(dir: &Path, max_cache_size: usize) -> Result<Self, String> {
+        let ability_to_icon = load_icon_csv(&dir.join("icons.csv"))?;
+        let archive = File::open(dir.join("icons.zip"))
+            .map_err(ZipError::from)
+            .and_then(|file| ZipArchive::new(BufReader::new(file)))
+            .map_err(|e| format!("Failed to open icons.zip: {e}"))?;
         Ok(Self {
             ability_to_icon,
             cache: Mutex::new(HashMap::new()),
-            zip_path: zip_path.to_string_lossy().to_string(),
+            archive: Mutex::new(archive),
             max_cache_size,
         })
     }
 
-    pub fn get_icon(&self, ability_id: u64) -> Option<IconData> {
-        let icon_name = self.ability_to_icon.get(&ability_id)?;
-        self.get_icon_by_name(icon_name)
+    pub fn icon_name(&self, ability_id: u64) -> Option<&str> {
+        self.ability_to_icon.get(&ability_id).map(String::as_str)
     }
 
-    /// `icon_name` is lowercase, like every name in icons.csv and icons.zip
+    /// The file as it is. None when there is no such icon
+    pub fn png(&self, icon_name: &str) -> Option<Vec<u8>> {
+        let mut archive = self.archive.lock().unwrap_or_else(|p| p.into_inner());
+        let mut png = Vec::new();
+        let read = (archive.by_name(&format!("{icon_name}.png")))
+            .and_then(|mut file| file.read_to_end(&mut png).map_err(ZipError::from));
+        match read {
+            Ok(_) => Some(png),
+            Err(ZipError::FileNotFound) => None,
+            Err(e) => {
+                tracing::warn!(icon = icon_name, error = %e, "Icon not read");
+                None
+            }
+        }
+    }
+
+    pub fn get_icon(&self, ability_id: u64) -> Option<IconData> {
+        self.get_icon_by_name(self.icon_name(ability_id)?)
+    }
+
     fn get_icon_by_name(&self, icon_name: &str) -> Option<IconData> {
         {
             let cache = self.cache.lock().ok()?;
@@ -44,8 +66,7 @@ impl IconCache {
             }
         }
 
-        let icon_name_lower = icon_name.to_string();
-        let data = self.load_from_zip(&icon_name_lower)?;
+        let data = decode_png(&self.png(icon_name)?)?;
 
         {
             let mut cache = self.cache.lock().ok()?;
@@ -54,26 +75,11 @@ impl IconCache {
             {
                 cache.remove(&key);
             }
-            cache.insert(icon_name_lower, data.clone());
+            cache.insert(icon_name.to_string(), data.clone());
         }
 
         Some(data)
     }
-
-    fn load_from_zip(&self, icon_name_lower: &str) -> Option<IconData> {
-        let filename = format!("{}.png", icon_name_lower);
-
-        let file = File::open(&self.zip_path).ok()?;
-        let mut archive = ZipArchive::new(BufReader::new(file)).ok()?;
-        let mut zip_file = archive.by_name(&filename).ok()?;
-        read_and_decode(&mut zip_file)
-    }
-}
-
-fn read_and_decode<R: Read>(zip_file: &mut zip::read::ZipFile<'_, R>) -> Option<IconData> {
-    let mut png_data = Vec::new();
-    zip_file.read_to_end(&mut png_data).ok()?;
-    decode_png(&png_data)
 }
 
 fn load_icon_csv(path: &Path) -> Result<HashMap<u64, String>, String> {

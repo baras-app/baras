@@ -3,14 +3,17 @@
 
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
-use std::path::PathBuf;
-use tauri::{AppHandle, Manager, State};
+use std::sync::Arc;
+
+use base64::Engine;
+use tauri::{AppHandle, State};
 
 use baras_engine::effects::{
     DefinitionConfig, DefinitionSet, EFFECTS_DSL_VERSION, UserEffects, eq_ignoring_toggles, parse_effect_definitions,
     upgraded_import,
 };
 use baras_engine::game_data::{internal_name, model_ability_name};
+use baras_overlay::icons::IconCache;
 use baras_types::{
     EffectAlert, EffectBulkEdit, EffectDefinition, EffectImportDiff, EffectImportPreview, EffectListItem,
 };
@@ -262,105 +265,29 @@ pub async fn import_effects_toml(
 // Icon Preview
 // ─────────────────────────────────────────────────────────────────────────────
 
-use std::io::Read;
-use std::sync::Mutex;
-use zip::ZipArchive;
+type Icons<'a> = State<'a, Option<Arc<IconCache>>>;
 
-static ICON_NAME_CACHE: std::sync::OnceLock<Mutex<HashMap<u64, String>>> = std::sync::OnceLock::new();
-
-/// Lowercase filename → PNG bytes
-static ICON_PNG_CACHE: std::sync::OnceLock<HashMap<String, Vec<u8>>> = std::sync::OnceLock::new();
-
-fn icons_dir(app_handle: &AppHandle) -> PathBuf {
-    app_handle
-        .path()
-        .resolve("icons", tauri::path::BaseDirectory::Resource)
-        .ok()
-        .filter(|p| p.exists())
-        .unwrap_or_else(|| {
-            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .ancestors()
-                .nth(2)
-                .map(|p| p.to_path_buf())
-                .unwrap_or_else(|| PathBuf::from("."))
-                .join("assets/icons")
-        })
-}
-
-fn get_icon_name_mapping(app_handle: &AppHandle) -> Option<&Mutex<HashMap<u64, String>>> {
-    Some(ICON_NAME_CACHE.get_or_init(|| {
-        let csv_path = icons_dir(app_handle).join("icons.csv");
-        let mut map = HashMap::new();
-
-        if let Ok(content) = std::fs::read_to_string(&csv_path) {
-            for line in content.lines().skip(1) {
-                let line = line.trim_start_matches('\u{feff}');
-                if line.is_empty() || line.starts_with("ability_id") {
-                    continue;
-                }
-                let parts: Vec<&str> = line.splitn(3, ',').collect();
-                if parts.len() >= 3
-                    && let Ok(ability_id) = parts[0].parse::<u64>()
-                {
-                    let icon_name = parts[2].trim().to_string();
-                    if !icon_name.is_empty() {
-                        map.insert(ability_id, icon_name);
-                    }
-                }
-            }
-        }
-
-        Mutex::new(map)
-    }))
-}
-
-/// As a data URL. `icon` is the file name in icons.zip without `.png`, in any case
-fn icon_data_url(app_handle: &AppHandle, icon: &str) -> Result<String, String> {
-    let cache = ICON_PNG_CACHE.get_or_init(|| {
-        let mut map = HashMap::new();
-        let Ok(file) = std::fs::File::open(icons_dir(app_handle).join("icons.zip")) else {
-            return map;
-        };
-        let Ok(mut archive) = ZipArchive::new(std::io::BufReader::new(file)) else {
-            return map;
-        };
-        for i in 0..archive.len() {
-            if let Ok(mut entry) = archive.by_index(i)
-                && let Ok(name) = entry.name().map(|n| n.to_lowercase())
-                && name.ends_with(".png")
-            {
-                let mut data = Vec::new();
-                if entry.read_to_end(&mut data).is_ok() {
-                    map.insert(name, data);
-                }
-            }
-        }
-        map
-    });
-
-    let Some(png_data) = cache.get(&format!("{}.png", icon.to_lowercase())) else {
-        return Err(format!("Icon '{icon}' not found in icons.zip"));
-    };
-    use base64::Engine;
-    let base64_data = base64::engine::general_purpose::STANDARD.encode(png_data);
-    Ok(format!("data:image/png;base64,{base64_data}"))
+/// As a data URL. None when there is no such icon
+fn icon_url(icons: &Icons<'_>, name: &str) -> Option<String> {
+    let png = icons.as_ref()?.png(name)?;
+    let base64 = base64::engine::general_purpose::STANDARD.encode(png);
+    Some(format!("data:image/png;base64,{base64}"))
 }
 
 #[tauri::command]
-pub async fn get_icon_preview(app_handle: AppHandle, ability_id: u64) -> Result<String, String> {
-    let icon_name = {
-        let cache = get_icon_name_mapping(&app_handle).ok_or("Failed to load icon mapping")?;
-        let map = cache.lock().map_err(|_| "Lock poisoned")?;
-        map.get(&ability_id).cloned()
-    };
-    let icon_name = icon_name.ok_or_else(|| format!("No icon mapping for ability {}", ability_id))?;
-    icon_data_url(&app_handle, &icon_name)
+pub async fn get_icon_preview(icons: Icons<'_>, ability_id: u64) -> Result<Option<String>, String> {
+    let name = icons.as_ref().and_then(|icons| icons.icon_name(ability_id));
+    Ok(name.and_then(|name| icon_url(&icons, name)))
 }
 
 /// Reads the file each time: only an open editor asks
 #[tauri::command]
 pub async fn get_ability_names(app_handle: AppHandle, ids: Vec<u64>) -> Vec<(u64, String)> {
-    let content = std::fs::read_to_string(icons_dir(&app_handle).join("icons.csv")).unwrap_or_default();
+    let path = crate::paths::icons_dir(&app_handle).join("icons.csv");
+    let content = std::fs::read_to_string(path).unwrap_or_else(|e| {
+        tracing::warn!(error = %e, "Ability names not read");
+        String::new()
+    });
     let mut names: HashMap<u64, String> = (content.lines())
         .filter_map(|line| {
             let (id, rest) = line.split_once(',')?;
@@ -379,7 +306,8 @@ pub async fn get_ability_names(app_handle: AppHandle, ids: Vec<u64>) -> Vec<(u64
     names.into_iter().collect()
 }
 
+/// `icon` is the file name in icons.zip without `.png`, in any case
 #[tauri::command]
-pub async fn get_icon_by_name(app_handle: AppHandle, icon: String) -> Result<String, String> {
-    icon_data_url(&app_handle, &icon)
+pub async fn get_icon_by_name(icons: Icons<'_>, icon: String) -> Result<Option<String>, String> {
+    Ok(icon_url(&icons, &icon.to_lowercase()))
 }

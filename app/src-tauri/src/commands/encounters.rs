@@ -760,7 +760,7 @@ pub use baras_types::BossNotesInfo;
 
 #[tauri::command]
 pub async fn get_area_bosses_for_notes(service: State<'_, ServiceHandle>) -> Result<Vec<BossNotesInfo>, String> {
-    service.get_area_bosses_for_notes().await
+    Ok(service.get_area_bosses_for_notes().await)
 }
 
 #[tauri::command]

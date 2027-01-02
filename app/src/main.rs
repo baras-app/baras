@@ -2,6 +2,7 @@ mod api;
 mod app;
 mod components;
 mod display;
+mod logging;
 mod overlay_catalog;
 mod shortcuts;
 mod state;
@@ -12,7 +13,6 @@ mod utils;
 
 use app::App;
 use dioxus::prelude::*;
-use dioxus_logger::tracing::Level;
 
 /// A panic leaves the wasm instance unusable: without this the page looks alive but ignores every click
 const PANIC_BANNER_JS: &str = "if (document.getElementById('panic-banner')) return;
@@ -32,15 +32,14 @@ const PANIC_BANNER_JS: &str = "if (document.getElementById('panic-banner')) retu
     document.body.appendChild(bar);";
 
 fn main() {
-    // Logging is optional; the app is not
-    let _ = dioxus_logger::init(Level::INFO);
+    logging::init();
 
     // Dev builds replace this with the dx error overlay when the app launches
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         previous(info);
         let message = info.to_string();
-        dioxus_logger::tracing::error!("{message}");
+        tracing::error!(reason = message, "Page panicked");
         let _ = js_sys::Function::new_with_args("message", PANIC_BANNER_JS)
             .call1(&wasm_bindgen::JsValue::NULL, &wasm_bindgen::JsValue::from_str(&message));
     }));
