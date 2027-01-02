@@ -1,10 +1,10 @@
 use super::error::ConfigError;
-use super::{parsely_credentials, profile_store};
+use super::{parsely_credentials, profile_store, upgrade};
 use crate::log_folder::environment;
 use crate::user_files;
 use baras_engine::log::default_folder;
 use baras_engine::shown;
-use baras_types::ProfileMatch;
+use baras_types::{CONFIG_VERSION, ProfileMatch};
 use std::path::Path;
 
 pub use baras_types::{
@@ -41,6 +41,64 @@ pub fn write_config(path: &Path, cfg: &AppConfig) -> Result<(), ConfigError> {
     baras_engine::atomic_write::write_atomic(path, text.as_bytes()).map_err(ConfigError::Write)
 }
 
+/// Converts what an older BARAS wrote, once: see `upgrade`
+pub(crate) fn load_from(path: &Path, dir: &Path) -> AppConfig {
+    let mut raw: toml::Table = std::fs::read_to_string(path)
+        .ok()
+        .and_then(|text| text.parse().ok())
+        .unwrap_or_default();
+    let newer = raw
+        .get("config_version")
+        .and_then(toml::Value::as_integer)
+        .and_then(|v| u32::try_from(v).ok())
+        .filter(|v| *v > CONFIG_VERSION);
+    let (mut config, was_read) = match confy::load_path::<AppConfig>(path) {
+        Ok(config) => (config, true),
+        Err(e) => {
+            let source = std::error::Error::source(&e).map(|s| format!(": {s}"));
+            user_files::mark_unreadable(path, format!("{e}{}", source.unwrap_or_default()));
+            raw.clear();
+            (AppConfig::load_with_defaults(), false)
+        }
+    };
+    if let Some(version) = newer {
+        user_files::mark_newer(path, version);
+    }
+    // Before anything below writes one of the files
+    let backup = upgrade::is_outdated(&config, dir).then(|| upgrade::back_up(path, dir));
+    let from = config.config_version;
+    if was_read {
+        upgrade::upgrade_config(&mut config, &raw);
+        if config.log_directory.is_empty() {
+            config.log_directory = default_log_directory();
+        }
+        parsely_credentials::load(&mut config.parsely, &raw, path);
+    }
+    environment::load(&mut config);
+    let profiles = super::config_migrate::load_profiles(&mut config, &raw, dir, path);
+    if let Err(e) = &profiles {
+        tracing::error!(dir = %shown(dir), error = %e, "Overlay profiles not set up");
+    }
+    if from < 1 {
+        super::config_migrate::legacy_overlay_effects(&mut config, &raw);
+    }
+    if parsely_credentials::in_config(&raw)
+        && let Err(e) = write_config(path, &config)
+    {
+        tracing::error!(error = %e, "Parsely credentials not moved out of config.toml");
+    }
+    match backup {
+        Some(Ok(_)) if profiles.is_ok() => {
+            if let Err(e) = upgrade::stamp(&mut config, path, dir) {
+                tracing::error!(error = %e, "Converted settings not saved");
+            }
+        }
+        Some(Err(e)) => tracing::error!(error = %e, "Settings not backed up, so they are converted again next time"),
+        _ => {}
+    }
+    config
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // AppConfig Extensions
 // ─────────────────────────────────────────────────────────────────────────────
@@ -65,9 +123,13 @@ pub trait AppConfigExt {
     fn is_profile_name_available(&self, name: &str) -> bool;
 }
 
+const NEWER_PROFILE: &str = "This profile was saved by a newer version of BARAS. Update BARAS to change it";
+
 fn write_error(e: &std::io::Error) -> &'static str {
     if e.kind() == std::io::ErrorKind::AlreadyExists {
         "The profiles folder already has a file by that name (unreadable or another profile's)"
+    } else if e.kind() == std::io::ErrorKind::Unsupported {
+        NEWER_PROFILE
     } else {
         "Failed to write the profile file"
     }
@@ -79,64 +141,15 @@ fn same_file(a: &str, b: &str) -> bool {
 
 impl AppConfigExt for AppConfig {
     fn load() -> Self {
-        let path = crate::paths::config_file();
-        let mut raw: toml::Table = path
-            .as_ref()
-            .ok()
-            .and_then(|p| std::fs::read_to_string(p).ok())
-            .and_then(|text| text.parse().ok())
-            .unwrap_or_default();
-        let mut config = match path.as_ref().map_err(|e| e.to_string()).and_then(|p| {
-            confy::load_path::<Self>(p).map_err(|e| {
-                let source = std::error::Error::source(&e).map(|s| format!(": {s}"));
-                format!("{e}{}", source.unwrap_or_default())
-            })
-        }) {
-            Ok(mut config) => {
-                if let Some(behavior) = super::config_migrate::legacy_behavior(&raw) {
-                    config.overlay_behavior = behavior;
-                }
-                if config.log_directory.is_empty() {
-                    config.log_directory = default_log_directory();
-                }
-                if config.light_theme && config.display.theme.is_empty() {
-                    config.display.theme = "light".into();
-                }
-                if config.hide_percentiles {
-                    config.parsely_percentiles = false;
-                }
-                config.parsely.migrate_legacy();
-                if let Ok(p) = &path {
-                    parsely_credentials::load(&mut config.parsely, &raw, p);
-                }
-                config.overlay_settings.migrate_legacy();
-                for profile in &mut config.profiles {
-                    profile.settings.migrate_legacy();
-                }
+        match (crate::paths::config_file(), crate::paths::profiles_dir()) {
+            (Ok(path), Ok(dir)) => load_from(&path, &dir),
+            (Err(e), _) | (_, Err(e)) => {
+                tracing::error!(error = %e, "No folder for the settings");
+                let mut config = Self::load_with_defaults();
+                environment::load(&mut config);
                 config
             }
-            Err(e) => {
-                if let Ok(p) = &path {
-                    user_files::mark_unreadable(p, e);
-                }
-                raw.clear();
-                Self::load_with_defaults()
-            }
-        };
-        environment::load(&mut config);
-        if let (Ok(config_path), Ok(dir)) = (&path, crate::paths::profiles_dir())
-            && let Err(e) = super::config_migrate::load_profiles(&mut config, &raw, &dir, config_path)
-        {
-            tracing::error!(dir = %shown(&dir), error = %e, "Overlay profiles not set up");
         }
-        super::config_migrate::legacy_overlay_effects(&mut config, &raw);
-        if let Ok(config_path) = &path
-            && parsely_credentials::in_config(&raw)
-            && let Err(e) = write_config(config_path, &config)
-        {
-            tracing::error!(error = %e, "Parsely credentials not moved out of config.toml");
-        }
-        config
     }
 
     fn load_with_defaults() -> Self {
@@ -255,6 +268,9 @@ impl AppConfigExt for AppConfig {
             .iter()
             .position(|p| p.name == old_name)
             .ok_or("Profile not found")?;
+        if self.profiles[index].config_version > CONFIG_VERSION {
+            return Err(NEWER_PROFILE);
+        }
         if self
             .profiles
             .iter()
@@ -327,8 +343,9 @@ impl AppConfigExt for AppConfig {
     }
 
     fn set_default_profile(&mut self, name: &str) -> Result<(), &'static str> {
-        if !self.profiles.iter().any(|p| p.name == name) {
-            return Err("Profile not found");
+        let profile = self.profiles.iter().find(|p| p.name == name);
+        if profile.ok_or("Profile not found")?.config_version > CONFIG_VERSION {
+            return Err(NEWER_PROFILE);
         }
         for profile in &mut self.profiles {
             profile.is_default = profile.name == name;

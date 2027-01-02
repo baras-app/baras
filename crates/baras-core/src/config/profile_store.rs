@@ -1,6 +1,7 @@
+use super::upgrade::upgrade_settings;
 use crate::user_files;
 use baras_engine::shown;
-use baras_types::OverlayProfile;
+use baras_types::{CONFIG_VERSION, OverlayProfile};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -33,6 +34,42 @@ pub fn file_name(name: &str) -> String {
     }
 }
 
+/// The profile files of a folder, in no order; none without the folder
+pub(crate) fn files(dir: &Path) -> io::Result<Vec<PathBuf>> {
+    let entries = match std::fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(e),
+    };
+    let mut files = Vec::new();
+    for entry in entries {
+        let path = entry?.path();
+        if path.extension().is_some_and(|ext| ext == "toml") {
+            files.push(path);
+        }
+    }
+    Ok(files)
+}
+
+pub(crate) fn any_outdated(dir: &Path) -> bool {
+    let files = files(dir).unwrap_or_default();
+    files
+        .iter()
+        .any(|path| read_profile(path).is_ok_and(|p| p.config_version < CONFIG_VERSION))
+}
+
+/// For comparing with a loaded profile, which got its missing settings and may have lost or gained the default mark
+fn as_loaded(profile: &OverlayProfile, is_default: bool) -> Option<toml::Table> {
+    let mut profile = profile.clone();
+    upgrade_settings(&mut profile.settings, profile.config_version);
+    profile.is_default = is_default;
+    toml::Table::try_from(profile).ok()
+}
+
+fn is_newer(profile: &OverlayProfile) -> bool {
+    profile.config_version > CONFIG_VERSION
+}
+
 fn read_profile(path: &Path) -> Result<OverlayProfile, String> {
     let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
     toml::from_str(&text).map_err(|e| e.to_string())
@@ -41,17 +78,12 @@ fn read_profile(path: &Path) -> Result<OverlayProfile, String> {
 /// Unparsable files are skipped and left alone. Each profile ends up in the file its name maps to: a copied
 /// file gets a free name (" (2)"), a file renamed by hand moves back.
 pub(crate) fn load_all(dir: &Path) -> Vec<OverlayProfile> {
-    let entries = match std::fs::read_dir(dir) {
-        Ok(entries) => entries,
-        Err(e) => {
-            crate::paths::warn_unless_missing(dir, &e);
-            return Vec::new();
-        }
-    };
-    let mut parsed: Vec<(PathBuf, OverlayProfile)> = entries
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|ext| ext == "toml"))
+    let files = files(dir).unwrap_or_else(|e| {
+        crate::paths::warn_unless_missing(dir, &e);
+        Vec::new()
+    });
+    let mut parsed: Vec<(PathBuf, OverlayProfile)> = files
+        .into_iter()
         .filter_map(|path| match read_profile(&path) {
             Ok(profile) => Some((path, profile)),
             Err(e) => {
@@ -86,7 +118,10 @@ pub(crate) fn load_all(dir: &Path) -> Vec<OverlayProfile> {
         let canonical = file_name(&profile.name);
         if canonical.to_lowercase() != own {
             let target = dir.join(&canonical);
-            let moved = std::fs::rename(&path, &target).and_then(|()| write_over(dir, &profile, None));
+            let moved = std::fs::rename(&path, &target).and_then(|()| match is_newer(&profile) {
+                true => Ok(()),
+                false => write_over(dir, &profile, None),
+            });
             match moved {
                 Ok(()) => {
                     tracing::info!(profile = %profile.name, from = %shown(&path), to = %canonical, "Profile file moved to the name of its profile")
@@ -96,15 +131,18 @@ pub(crate) fn load_all(dir: &Path) -> Vec<OverlayProfile> {
                 }
             }
         }
+        if is_newer(&profile) {
+            user_files::mark_newer(&dir.join(&canonical), profile.config_version);
+        }
         taken.push(canonical.to_lowercase());
-        profile.settings.migrate_legacy();
+        upgrade_settings(&mut profile.settings, profile.config_version);
         profiles.push(profile);
     }
     profiles
 }
 
 /// Skipped when the file already holds these bytes. Refuses to replace a file holding another profile or
-/// that doesn't parse (`AlreadyExists`).
+/// that doesn't parse (`AlreadyExists`), and one of a newer BARAS (`Unsupported`).
 pub(crate) fn write(dir: &Path, profile: &OverlayProfile) -> io::Result<()> {
     write_over(dir, profile, Some(&profile.name))
 }
@@ -119,6 +157,16 @@ pub(crate) fn write_over(dir: &Path, profile: &OverlayProfile, previous: Option<
         let holder = std::str::from_utf8(&old)
             .ok()
             .and_then(|t| toml::from_str::<OverlayProfile>(t).ok());
+        if let Some(newer) = holder.as_ref().filter(|h| is_newer(h)) {
+            // Any settings save writes the open profile too: only a change to it is refused
+            if as_loaded(newer, profile.is_default) == as_loaded(profile, profile.is_default) {
+                return Ok(());
+            }
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                format!("{} was saved by a newer version of BARAS", shown(&path)),
+            ));
+        }
         let ours = holder.is_some_and(|h| previous.is_none_or(|prev| h.name == prev || h.name == profile.name));
         if !ours {
             return Err(io::Error::new(

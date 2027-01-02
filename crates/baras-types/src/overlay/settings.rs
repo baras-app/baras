@@ -21,6 +21,9 @@ pub const MAX_PROFILES: usize = 12;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OverlayProfile {
+    /// Like `AppConfig::config_version`, as a profile file can be copied in from elsewhere
+    #[serde(default)]
+    pub config_version: u32,
     pub name: String,
     #[serde(default, rename = "match")]
     pub match_rule: ProfileMatch,
@@ -35,6 +38,7 @@ pub struct OverlayProfile {
 impl OverlayProfile {
     pub fn new(name: String, settings: OverlaySettings) -> Self {
         Self {
+            config_version: crate::CONFIG_VERSION,
             name,
             match_rule: ProfileMatch::default(),
             is_default: false,
@@ -467,6 +471,15 @@ impl OverlaySettings {
         a.overrides = overrides;
     }
 
+    /// Something that loading fills in is missing: taken out by hand, or the scale of an overlay newer than the file
+    pub fn is_incomplete(&self) -> bool {
+        let lacks_scale = |key: &str| !self.scales.contains_key(key) && self.list_scale(key).is_some();
+        self.metric_bar_gap < 0.0
+            || self.frame_style.bar_gradient < 0.0
+            || self.frame_style.bar_outline_color.is_none()
+            || OverlayType::all().any(|kind| lacks_scale(kind.config_key()))
+    }
+
     /// Idempotent: the legacy fields are consumed and never written back
     pub fn migrate_legacy(&mut self) {
         self.migrate_boss_health_scale();
@@ -740,6 +753,21 @@ mod scale_tests {
 
     /// New setups start at 100%, but a file from before scales were stored must
     /// keep the size each overlay was drawn at
+    /// They are saved as the current version, so nothing converts them later
+    #[test]
+    fn default_settings_are_complete() {
+        let mut s = OverlaySettings::default();
+        assert!(!s.is_incomplete());
+        let before = toml::Table::try_from(&s).unwrap();
+        s.migrate_legacy();
+        assert_eq!(toml::Table::try_from(&s).unwrap(), before);
+
+        s.scales.remove("boss_priority");
+        assert!(s.is_incomplete());
+        s.migrate_legacy();
+        assert!(!s.is_incomplete());
+    }
+
     #[test]
     fn only_new_setups_start_at_full_scale() {
         let fresh = OverlaySettings::default();

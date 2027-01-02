@@ -100,8 +100,15 @@ impl AlacrityPreset {
 pub const WEB_OVERLAY_PORT: u16 = 47684;
 pub const WEB_OVERLAY_URL: &str = "http://127.0.0.1:47684/overlay";
 
+/// Of `config.toml` and the profile files. Raised when files written before need converting: the step goes in
+/// `baras_core::config`'s `upgrade`
+pub const CONFIG_VERSION: u32 = 1;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
+    /// 0 = from before files had one. Backend-owned
+    #[serde(default)]
+    pub config_version: u32,
     #[serde(default)]
     pub log_directory: String,
     #[serde(default)]
@@ -260,6 +267,7 @@ impl Default for AppConfig {
 impl AppConfig {
     /// A settings save may come from a page loaded before the backend changed fields it owns
     pub fn keep_backend_owned(&mut self, current: &AppConfig) {
+        self.config_version = current.config_version;
         self.archive_directory = current.archive_directory.clone();
         self.archive_move_from = current.archive_move_from.clone();
         self.game_environment = current.game_environment.clone();
@@ -275,6 +283,7 @@ impl AppConfig {
 
     pub fn with_log_directory(log_directory: String) -> Self {
         Self {
+            config_version: CONFIG_VERSION,
             log_directory,
             log_cleanup: history::LogCleanup::default(),
             auto_scan_history: true,
