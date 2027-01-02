@@ -2,7 +2,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use tauri::{
-    AppHandle, Emitter, Manager, Runtime,
+    AppHandle, Manager, Runtime,
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
@@ -87,9 +87,12 @@ fn handle_menu_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
         "desktop_entry" => {
             let (message, ok) = match crate::desktop_entry::install() {
                 Ok(()) => ("BARAS was added to your application menu".to_string(), true),
-                Err(e) => (format!("Couldn't add BARAS to the application menu: {e}"), false),
+                Err(e) => {
+                    tracing::error!(error = e, "BARAS not added to the application menu");
+                    (format!("Couldn't add BARAS to the application menu: {e}"), false)
+                }
             };
-            let _ = app.emit("tray-toast", (message, ok));
+            let _ = tauri::Emitter::emit(app, "tray-toast", (message, ok));
         }
         "quit" => {
             app.exit(0);
@@ -98,18 +101,8 @@ fn handle_menu_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
     }
 }
 
-/// With auto-hide active, show_all() records intent but holds overlays back; a toast tells the user.
 async fn toggle_all_overlays(overlay_state: Arc<Mutex<OverlayState>>, service_handle: ServiceHandle) {
     let config = service_handle.config().await;
     let currently_visible = config.overlay_behavior.overlays_visible;
-
-    // hide_all and show_all already update the config visibility
-    if currently_visible {
-        let _ = OverlayManager::hide_all(&overlay_state, &service_handle).await;
-    } else {
-        let _ = OverlayManager::show_all(&overlay_state, &service_handle).await;
-        if service_handle.shared.auto_hide.is_auto_hidden() {
-            let _ = service_handle.app_handle.emit("overlays-auto-hidden-toast", ());
-        }
-    }
+    OverlayManager::show_or_hide_all(!currently_visible, &overlay_state, &service_handle).await;
 }
