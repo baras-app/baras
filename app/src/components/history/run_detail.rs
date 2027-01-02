@@ -141,7 +141,7 @@ pub fn RunDetailView(
                     rsx! {
                         button {
                             class: "btn btn-sm",
-                            title: "Copy this run's card as an image, ready to paste into Discord",
+                            title: "Copy shareable card of this run",
                             onclick: move |_| {
                                 let filename = filename.clone();
                                 spawn(async move {

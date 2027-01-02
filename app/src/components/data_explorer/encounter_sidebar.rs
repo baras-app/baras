@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 use super::ctx::{ExplorerCtx, repaint_with};
-use super::fight_rows::{FightRow, boss_groups, is_trash, result_icon};
+use super::fight_rows::{FightRow, boss_groups, is_trash};
 use crate::api;
 use crate::components::encounter_types::area_lines;
 use crate::components::toggle_switch::ToggleSwitch;
@@ -51,7 +51,9 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
     };
 
     rsx! {
-        aside { class: if *sidebar_collapsed.read() { "explorer-sidebar collapsed" } else { "explorer-sidebar" },
+        aside {
+            class: if *sidebar_collapsed.read() { "explorer-sidebar collapsed" } else { "explorer-sidebar" },
+            "data-hints": "",
             div { class: "sidebar-header",
                 div { class: "sidebar-header-row",
                     if !*sidebar_collapsed.read() {
@@ -174,16 +176,16 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                         i { class: "fa-solid {chevron_class} collapse-icon" }
                                         // Name on its own line so the meta and buttons never squeeze it
                                         div { class: if one_line { "section-lines one-line" } else { "section-lines" },
-                                            span { class: "section-area", title: "{area_name}", "{area_name}" }
+                                            span { class: "section-area", "data-hint": "{area_name}", "{area_name}" }
                                             if one_line {
                                                 span { class: "section-count", " ({area_encounters.len()})" }
                                             } else {
                                             div { class: "section-meta",
                                                 if let Some(diff) = difficulty {
-                                                    span { class: "section-difficulty", title: "{diff}", "{baras_types::short_difficulty(&diff)} • " }
+                                                    span { class: "section-difficulty", "data-hint": "{diff}", "{baras_types::short_difficulty(&diff)} • " }
                                                 }
                                                 if let Some(secs) = instance_secs {
-                                                    span { class: "section-difficulty", title: "Time in this instance",
+                                                    span { class: "section-difficulty", "data-hint": "Time in this instance",
                                                         i { class: "fa-regular fa-clock" }
                                                         " {formatting::format_duration(secs)}"
                                                     }
@@ -193,7 +195,8 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                             div { class: "section-actions",
                                             button {
                                                 class: "section-run-link",
-                                                title: "Copy this run's card as an image, ready to paste into Discord",
+                                                "data-hint": "Copy shareable card of this run",
+                                                "aria-label": "Copy shareable card of this run",
                                                 onclick: {
                                                     let (filename, start_ms) = (link.filename.clone(), link.start_ms);
                                                     move |e: MouseEvent| {
@@ -216,7 +219,8 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                             button {
                                                 class: "section-run-link",
                                                 "data-tip": "run-link",
-                                                title: "Open this run's raid summary",
+                                                "data-hint": "Open this run's raid summary",
+                                                "aria-label": "Open this run's raid summary",
                                                 onclick: {
                                                     let link = link.clone();
                                                     move |e: MouseEvent| {
@@ -236,7 +240,8 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                 if let Some(url) = area_uploads.read().iter().flatten().find(|a| (a.start_line, a.end_line) == (start_line, end_line)).map(|a| a.upload.link.clone()) {
                                                     button {
                                                         class: "section-run-link success",
-                                                        title: "View this area on Parsely",
+                                                        "data-hint": "View area on Parsely",
+                                                        "aria-label": "View area on Parsely",
                                                         onclick: move |e| {
                                                             e.stop_propagation();
                                                             let url = url.clone();
@@ -247,7 +252,8 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                 } else {
                                                     button {
                                                         class: "section-run-link",
-                                                        title: "Upload this whole area to Parsely",
+                                                        "data-hint": "Upload area to Parsely",
+                                                        "aria-label": "Upload area to Parsely",
                                                         onclick: {
                                                             let name = area_name.clone();
                                                             move |e: MouseEvent| {
@@ -277,12 +283,11 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                                 if group.len() > 1 {
                                                     div {
                                                         class: "fight-boss",
-                                                        title: "Show the latest pull",
+                                                        "data-hint": "Show the latest pull",
                                                         onclick: {
                                                             let latest = group[0].fight_id as u32;
                                                             move |_| select(latest)
                                                         },
-                                                        {result_icon(group.iter().find(|f| f.success).unwrap_or(&group[0]))}
                                                         span { class: "encounter-name", {group[0].boss_name.as_deref().unwrap_or_default()} }
                                                         span { class: "fight-pulls", "{group.len()} pulls" }
                                                     }

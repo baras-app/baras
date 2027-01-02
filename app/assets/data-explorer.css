@@ -4273,7 +4273,7 @@ button.aggro-key:hover {
 
 .fight-area .sidebar-section-header {
   margin: 0;
-  /* Arrow and name line up with the result icons and names of the rows below */
+  /* The arrow starts where the names of the rows below do */
   padding-left: calc(2px + 0.75em);
   gap: 0.5rem;
   border-radius: 0;
@@ -4371,12 +4371,12 @@ button.aggro-key:hover {
   box-shadow: none;
 }
 
-/* Between pulls of one boss: starts at their icons, so it reads as a step below the full lines */
+/* Between pulls of one boss: inset, so it reads as a step below the full lines */
 .fight-area .fight-row + .fight-row::before {
   content: "";
   position: absolute;
   top: 0;
-  left: calc(0.6em + 1.5rem);
+  left: 0.6em;
   right: 0.6em;
   border-top: 1px solid var(--border-light);
 }
@@ -4393,10 +4393,6 @@ button.aggro-key:hover {
   color: var(--color-success);
 }
 
-.fight-group-trash .result-indicator.success {
-  color: var(--text-muted);
-}
-
 .fight-area .result-indicator.wipe {
   color: var(--color-error);
 }
@@ -4409,8 +4405,6 @@ button.aggro-key:hover {
   display: flex;
   align-items: center;
   gap: 0.6em;
-  /* Under the name: past the result icon and its gap */
-  padding-left: 1.5rem;
   font-size: 0.75em;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
@@ -4422,15 +4416,20 @@ button.aggro-key:hover {
   color: var(--text-muted);
 }
 
+/* One column down the right edge, the result icon just before it */
 .fight-row .fight-length {
-  min-width: 2.6em;
+  min-width: 2.8em;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .fight-row .fight-title .fight-length {
   font-size: 0.75em;
-  text-align: right;
+}
+
+.fight-row .result-indicator {
+  margin-right: -0.35rem;
 }
 
 .fight-group-trash .fight-length {
@@ -4441,12 +4440,43 @@ button.aggro-key:hover {
   padding-block: calc(0.25em * var(--row-k));
 }
 
-.fight-row .parsely-upload-btn {
+.fight-actions {
+  display: flex;
+  flex-shrink: 0;
   margin-left: auto;
 }
 
+/* Taller than its icon without making the row taller */
+.fight-action {
+  margin-block: -0.35em;
+  padding: 0.35em 0.15em;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: var(--transition-normal);
+  transition-property: var(--transition-props);
+}
+
+.fight-action:hover {
+  background: var(--blue-alpha-10);
+  color: var(--swtor-blue);
+}
+
+.fight-action.success {
+  color: var(--color-success);
+}
+
+.fight-action.success:hover {
+  background: var(--color-success-bg);
+}
+
 /* Out of the way until its row is pointed at or picked */
-.fight-row:not(:hover, .selected) .parsely-upload-btn:not(.success, :focus-visible) {
+.fight-row:not(:hover, .selected) .fight-action:not(.success, .busy, :focus-visible) {
   opacity: 0;
 }
 

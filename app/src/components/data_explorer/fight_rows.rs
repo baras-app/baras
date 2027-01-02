@@ -1,6 +1,8 @@
 use dioxus::prelude::*;
 
+use super::copy_summary::CopyFightIcon;
 use crate::api;
+use crate::components::compare::CompareCtl;
 use crate::components::encounter_types::FinishedFight;
 use crate::components::overview_table::pct_tier;
 use crate::components::use_parsely_upload;
@@ -19,7 +21,7 @@ pub(super) fn is_trash(fight: &FinishedFight) -> bool {
 }
 
 /// Arena rounds carry a tri-state outcome; everything else uses success
-pub(super) fn result_icon(fight: &FinishedFight) -> Element {
+fn result_icon(fight: &FinishedFight) -> Element {
     let (class, icon, title) = match fight.pvp_outcome.as_deref() {
         Some("win") => ("success", "fa-check", "Win"),
         Some("loss") => ("wipe", "fa-skull", "Loss"),
@@ -28,7 +30,7 @@ pub(super) fn result_icon(fight: &FinishedFight) -> Element {
         None => ("wipe", "fa-skull", "Wipe"),
     };
     rsx! {
-        span { class: "result-indicator {class}", title, i { class: "fa-solid {icon}" } }
+        span { class: "result-indicator {class}", "data-hint": title, i { class: "fa-solid {icon}" } }
     }
 }
 
@@ -42,6 +44,7 @@ pub(super) fn FightRow(
     on_select: EventHandler<u32>,
 ) -> Element {
     let mut parsely_upload = use_parsely_upload();
+    let compare = use_context::<CompareCtl>();
     let eu = crate::state::use_european();
     let fight_id = fight.fight_id;
     let is_pvp = fight.kind == "pvp";
@@ -83,7 +86,7 @@ pub(super) fn FightRow(
         .filter(|n| !n.trim().is_empty())
         .collect::<Vec<_>>()
         .join(", ");
-    let row_title = [
+    let row_hint = [
         started.as_ref().map_or("", |(_, title)| title),
         if is_pvp { "" } else { &npcs },
     ]
@@ -92,44 +95,69 @@ pub(super) fn FightRow(
     .collect::<Vec<_>>()
     .join("\n");
 
+    // A dummy parse is shared as its top player's, like the page opens it
+    let dummy_player = (fight.kind == "dummy")
+        .then(|| fight.players.iter().max_by_key(|p| p.dps))
+        .flatten()
+        .map(|p| p.name.clone());
+
     let boss_hp = fight
         .progress
         .as_ref()
         .filter(|_| !fight.success)
         .and_then(|p| p.single_boss_pct());
 
-    let upload = rsx! {
-        if let Some(url) = fight.parsely_link.clone() {
-            button {
-                class: "parsely-upload-btn success",
-                title: "View on Parsely",
-                onclick: move |e| {
-                    e.stop_propagation();
-                    let url = url.clone();
-                    spawn(async move { api::open_url(&url).await; });
-                },
-                i { class: "fa-solid fa-external-link" }
-            }
-        } else {
-            button {
-                class: "parsely-upload-btn",
-                title: "Upload to Parsely",
-                onclick: {
-                    let name = fight.name.clone();
-                    let start_line = fight.event_start_line.unwrap_or(0);
-                    let end_line = fight.event_end_line.unwrap_or(0);
-                    let area_line = fight.area_entered_line;
-                    move |e: MouseEvent| {
+    let actions = rsx! {
+        div { class: "fight-actions",
+            if fight.can_compare() {
+                button {
+                    class: "fight-action",
+                    "data-hint": "Compare pull",
+                    "aria-label": "Compare pull",
+                    onclick: move |e| {
                         e.stop_propagation();
-                        let name = name.clone();
-                        spawn(async move {
-                            if let Some(path) = api::get_active_file().await {
-                                parsely_upload.open_encounter(path, name, Some(fight_id), start_line, end_line, area_line);
-                            }
-                        });
-                    }
-                },
-                i { class: "fa-solid fa-cloud-arrow-up" }
+                        compare.open(fight_id as u32);
+                    },
+                    i { class: "fa-solid fa-code-compare" }
+                }
+            }
+            if fight.can_share() {
+                CopyFightIcon { fight_id: fight_id as u32, dummy_player }
+            }
+            if let Some(url) = fight.parsely_link.clone() {
+                button {
+                    class: "fight-action success",
+                    "data-hint": "View on Parsely",
+                    "aria-label": "View on Parsely",
+                    onclick: move |e| {
+                        e.stop_propagation();
+                        let url = url.clone();
+                        spawn(async move { api::open_url(&url).await; });
+                    },
+                    i { class: "fa-solid fa-external-link" }
+                }
+            } else {
+                button {
+                    class: "fight-action",
+                    "data-hint": "Upload to Parsely",
+                    "aria-label": "Upload to Parsely",
+                    onclick: {
+                        let name = fight.name.clone();
+                        let start_line = fight.event_start_line.unwrap_or(0);
+                        let end_line = fight.event_end_line.unwrap_or(0);
+                        let area_line = fight.area_entered_line;
+                        move |e: MouseEvent| {
+                            e.stop_propagation();
+                            let name = name.clone();
+                            spawn(async move {
+                                if let Some(path) = api::get_active_file().await {
+                                    parsely_upload.open_encounter(path, name, Some(fight_id), start_line, end_line, area_line);
+                                }
+                            });
+                        }
+                    },
+                    i { class: "fa-solid fa-cloud-arrow-up" }
+                }
             }
         }
     };
@@ -138,40 +166,45 @@ pub(super) fn FightRow(
         div {
             class: "sidebar-encounter-item fight-row",
             class: if selected { "selected" },
-            title: "{row_title}",
+            "data-hint": "{row_hint}",
             onclick: move |_| on_select.call(fight_id as u32),
             if !in_group {
                 div { class: "fight-title",
-                    {result_icon(&fight)}
                     span { class: "encounter-name", "{name}" }
                     if is_trash {
-                        {upload.clone()}
+                        {actions.clone()}
+                    }
+                    // Nearly all trash is a kill: only a wipe is worth an icon
+                    if !is_trash || !fight.success {
+                        {result_icon(&fight)}
                     }
                     span { class: "fight-length", "{length}" }
                 }
             }
             if !is_trash {
-            div { class: "fight-line",
-                if in_group {
-                    {result_icon(&fight)}
-                    span { class: "fight-number", "{pull_number}" }
-                    span { class: "fight-length", "{length}" }
-                }
-                if let Some((shown, _)) = &started {
-                    span { class: "fight-start", "{shown}" }
-                }
-                {upload}
-                if let Some(pct) = boss_hp {
-                    span { class: "fight-boss-hp", title: "Lowest boss health", "{formatting::format_decimal(pct, 1, eu)}%" }
-                }
-                if let Some(r) = rating {
-                    span {
-                        class: "pct-badge {pct_tier(r.pct)}",
-                        title: "{baras_types::percentile_label(r.pct)}\n~{r.source.total} total kills\n{r.source.updated_note()}",
-                        "{r.pct}"
+                div { class: "fight-line",
+                    if in_group {
+                        span { class: "fight-number", "{pull_number}" }
+                    }
+                    if let Some((shown, _)) = &started {
+                        span { class: "fight-start", "{shown}" }
+                    }
+                    {actions}
+                    if let Some(pct) = boss_hp {
+                        span { class: "fight-boss-hp", "data-hint": "Lowest boss health", "{formatting::format_decimal(pct, 1, eu)}%" }
+                    }
+                    if let Some(r) = rating {
+                        span {
+                            class: "pct-badge {pct_tier(r.pct)}",
+                            "data-hint": "{baras_types::percentile_label(r.pct)}\n~{r.source.total} total kills\n{r.source.updated_note()}",
+                            "{r.pct}"
+                        }
+                    }
+                    if in_group {
+                        {result_icon(&fight)}
+                        span { class: "fight-length", "{length}" }
                     }
                 }
-            }
             }
         }
     }

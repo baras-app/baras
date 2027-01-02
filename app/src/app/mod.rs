@@ -1500,6 +1500,7 @@ pub fn App() -> Element {
                 TipCard { ui_state, settings_section, selected_overlay_tab }
             }
             ToastFrame {}
+            crate::components::hover_hint::HoverHintHost {}
         }
     }
 }

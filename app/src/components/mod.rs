@@ -42,6 +42,7 @@ pub mod font_select;
 pub mod form_fields;
 pub mod history;
 pub mod hotkey_input;
+pub mod hover_hint;
 pub mod id_menu;
 mod id_names;
 pub mod mirror_names;

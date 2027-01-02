@@ -81,14 +81,13 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
         ctx.encounters
             .read()
             .iter()
-            .any(|e| e.fight_id == idx as u64 && e.boss_name.is_some() && !e.partial)
+            .any(|e| e.fight_id == idx as u64 && e.can_share())
     });
-    // Boss pulls and dummy parses compare with others, as from the sidebar
     let compare_idx = selected_encounter().filter(|&idx| {
         ctx.encounters
             .read()
             .iter()
-            .any(|e| e.fight_id == idx as u64 && e.boss_name.is_some() && e.pvp_outcome.is_none())
+            .any(|e| e.fight_id == idx as u64 && e.can_compare())
     });
     let compare = use_context::<crate::components::compare::CompareCtl>();
     let dummy = dummy_target(ctx);
@@ -133,7 +132,7 @@ pub fn DataExplorerPanel(props: DataExplorerProps) -> Element {
                                     if let Some(fight_id) = compare_idx {
                                         button {
                                             class: "btn btn-sm",
-                                            title: "Compare this pull with another",
+                                            title: "Compare pull",
                                             onclick: move |_| compare.open(fight_id),
                                             i { class: "fa-solid fa-code-compare" }
                                             " Compare"

@@ -44,6 +44,17 @@ pub struct FinishedFight {
     pub progress: Option<baras_types::history::FightProgress>,
 }
 
+impl FinishedFight {
+    /// Boss pulls and dummy parses: trash and PvP fights have no others like them
+    pub fn can_compare(&self) -> bool {
+        self.boss_name.is_some() && self.pvp_outcome.is_none()
+    }
+
+    pub fn can_share(&self) -> bool {
+        self.boss_name.is_some() && !self.partial
+    }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Helper Functions
 // ─────────────────────────────────────────────────────────────────────────────

@@ -432,7 +432,7 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                                                     if row.path.is_some() {
                                                         button {
                                                             class: "btn btn-xs btn-ghost",
-                                                            title: "Compare this pull with another",
+                                                            title: "Compare pull",
                                                             onclick: {
                                                                 let (filename, start_ms) = (row.filename.clone(), row.start_ms);
                                                                 move |_| compare.open_pull(filename.clone(), start_ms)

@@ -35,6 +35,7 @@ are a bug: extend the existing one with a prop instead.
 | Multi-select dropdown | `MultiSelect` |
 | Dropdown list from a button | `NavMenu` |
 | Right-click menu | `IdContextMenu` (`id_menu.rs`) |
+| Tooltips in a list people scan with the mouse | `data-hint` on the element, `data-hints` on the list (`hover_hint.rs`); `title` everywhere else |
 | Dialog, yes/no prompt | `Modal` (`sheet` for the wide changelog look, `sticky` to ignore backdrop clicks), `ConfirmDialog` (`modal.rs`); never hand-written `modal-overlay` markup |
 | Feedback after an action | `use_toast()` (`toast.rs`), never a hand-placed fixed div |
 | Icons for abilities, classes, disciplines, roles | `AbilityIcon`, `class_icons.rs` |

@@ -81,14 +81,14 @@ pub(super) fn CopySummaryBar(fight_id: u32, state: Ui) -> Element {
         div { class: "flex gap-sm",
             button {
                 class: "btn btn-sm",
-                title: "Copy the whole group's card as an image, ready to paste into Discord",
+                title: "Copy shareable card",
                 onclick: move |_| copy_group.call(()),
                 i { class: icon(pending() == Some(group), "fa-solid fa-users") }
                 " Share Group"
             }
             button {
                 class: "btn btn-sm",
-                title: "Copy a card of your own numbers as an image, ready to paste into Discord",
+                title: "Copy shareable card of your own numbers",
                 onclick: move |_| copy_personal.call(()),
                 i { class: icon(pending() == Some(personal), "fa-solid fa-user") }
                 " Share Personal"
@@ -124,9 +124,35 @@ pub(super) fn CopyChallengeButton(fight_id: u32, index: usize, occurrence: Optio
     rsx! {
         button {
             class: "btn btn-xs",
-            title: "Share this challenge: copies it as an image, ready to paste into Discord",
+            title: "Copy shareable card of this challenge",
             onclick: move |_| copy.call(()),
             i { class: icon(pending().is_some(), "fa-solid fa-share-nodes") }
+        }
+    }
+}
+
+/// A sidebar row's card: the group's, or the parse's own for a dummy fight
+#[component]
+pub(super) fn CopyFightIcon(fight_id: u32, dummy_player: Option<String>) -> Element {
+    let pending = use_signal(|| None);
+    let card = if dummy_player.is_some() {
+        SummaryKind::Dummy
+    } else {
+        SummaryKind::Group
+    };
+    let copy = share_as(fight_id, card, dummy_player, "image", pending);
+    let busy = pending().is_some();
+    rsx! {
+        button {
+            class: "fight-action",
+            class: if busy { "busy" },
+            "data-hint": "Copy shareable card",
+            "aria-label": "Copy shareable card",
+            onclick: move |e: MouseEvent| {
+                e.stop_propagation();
+                copy.call(());
+            },
+            i { class: icon(busy, "fa-solid fa-users") }
         }
     }
 }
@@ -138,7 +164,7 @@ pub(super) fn CopyDummyButton(fight_id: u32, player: String) -> Element {
     rsx! {
         button {
             class: "btn btn-sm",
-            title: "Copy this parse's card as an image, ready to paste into Discord",
+            title: "Copy shareable card",
             onclick: move |_| copy.call(()),
             i { class: icon(pending().is_some(), "fa-solid fa-share-nodes") }
             " Share Parse"
