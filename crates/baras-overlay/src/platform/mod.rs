@@ -80,7 +80,7 @@ pub mod windows;
 #[cfg(target_os = "macos")]
 pub mod macos;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct MonitorInfo {
     pub id: String,
     pub name: String,
@@ -305,9 +305,6 @@ pub trait OverlayPlatform: Sized {
 
     fn set_size(&mut self, width: u32, height: u32);
 
-    /// Default no-op; macOS defers buffer updates to here to reduce tearing during live resize
-    fn finalize_size(&mut self) {}
-
     fn set_click_through(&mut self, enabled: bool);
 
     /// Route one overlay-local rectangle to click handling instead of click-through or dragging.
@@ -330,6 +327,21 @@ pub trait OverlayPlatform: Sized {
     fn pending_size(&self) -> Option<(u32, u32)>;
 
     fn is_interactive(&self) -> bool;
+
+    /// Pixels per point. Sizes, positions and clicks are in points, `pixel_buffer` is in pixels
+    fn scale(&self) -> f32 {
+        1.0
+    }
+
+    fn pixel_size(&self) -> (u32, u32) {
+        let pixels = |points: u32| (points as f32 * self.scale()).round() as u32;
+        (pixels(self.width()), pixels(self.height()))
+    }
+
+    /// The buffer was replaced, e.g. on a display with another scale, and needs a new frame
+    fn take_redraw(&mut self) -> bool {
+        false
+    }
 
     fn pixel_buffer(&mut self) -> Option<&mut [u8]>;
 

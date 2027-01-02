@@ -22,9 +22,6 @@ ttf-parser = "0.25"  # Inspect font glyph coverage (filter to Latin-capable font
 swash = { workspace = true }
 sys-locale = "0.3"   # System locale detection
 
-# Async runtime
-tokio = { workspace = true, features = ["sync", "rt", "macros"] }
-
 # Logging
 tracing = { workspace = true }
 
@@ -45,6 +42,7 @@ x11rb = { version = "0.14", features = ["randr", "shape", "shm"] }
 [target.'cfg(target_os = "linux")'.dependencies]
 ashpd = { workspace = true, features = ["screencast"] }
 pipewire = "0.10.1"
+tokio = { workspace = true, features = ["sync", "rt", "macros"] }
 
 # Platform: Windows
 [target.'cfg(target_os = "windows")'.dependencies]
@@ -59,31 +57,44 @@ windows = { version = "0.62", features = [
 
 # Platform: macOS
 [target.'cfg(target_os = "macos")'.dependencies]
-# Keep core-graphics for CGContext operations
-core-graphics = "0.25"
-# GCD for main thread dispatch
-dispatch = "0.2"
-
-# New objc2 ecosystem
+block2 = "0.6"
+dispatch2 = "0.3"
 objc2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = [
-  "NSArray",
-  "NSDate",
-  "NSGeometry",
-  "NSObject",
-  "NSString",
-] }
 objc2-app-kit = { version = "0.3", default-features = false, features = [
+  "block2",
   "NSApplication",
   "NSColor",
   "NSCursor",
   "NSEvent",
-  "NSGraphicsContext",
+  "NSGraphics",
   "NSPanel",
   "NSResponder",
-  "NSRunningApplication",
   "NSScreen",
+  "NSTrackingArea",
   "NSView",
   "NSWindow",
+  "objc2-core-foundation",
+  "objc2-quartz-core",
 ] }
-
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["CFDictionary", "CFNumber", "CFString"] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["CGColorSpace"] }
+objc2-foundation = { version = "0.3", default-features = false, features = [
+  "block2",
+  "NSArray",
+  "NSDictionary",
+  "NSEnumerator",
+  "NSGeometry",
+  "NSNotification",
+  "NSObject",
+  "NSOperation",
+  "NSString",
+  "objc2-core-foundation",
+] }
+objc2-io-surface = { version = "0.3", default-features = false, features = [
+  "IOSurfaceRef",
+  "IOSurfaceTypes",
+  "libc",
+  "objc2",
+  "objc2-core-foundation",
+] }
+objc2-quartz-core = { version = "0.3", default-features = false, features = ["CALayer", "CATransaction"] }

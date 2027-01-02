@@ -84,37 +84,49 @@ impl OverlayWindow {
         self.renderer.set_font_family(family);
     }
 
-    pub fn clear(&mut self, color: Color) {
-        let width = self.platform.width();
-        let height = self.platform.height();
+    /// Pixels per point: everything here is in points, only the buffer is in pixels
+    pub(crate) fn scale(&self) -> f32 {
+        self.platform.scale()
+    }
+
+    pub fn pixel_size(&self) -> (u32, u32) {
+        self.platform.pixel_size()
+    }
+
+    /// The window needs a new frame even if nothing in it changed
+    pub fn take_redraw(&mut self) -> bool {
+        self.platform.take_redraw()
+    }
+
+    /// Hands out the buffer, its size in pixels and the scale
+    fn draw(&mut self, draw: impl FnOnce(&mut Renderer, &mut [u8], u32, u32, f32)) {
+        let (width, height) = self.platform.pixel_size();
+        let scale = self.platform.scale();
         if let Some(buffer) = self.platform.pixel_buffer() {
-            self.renderer.clear(buffer, width, height, color);
+            draw(&mut self.renderer, buffer, width, height, scale);
         }
+    }
+
+    pub fn clear(&mut self, color: Color) {
+        self.draw(|r, buffer, width, height, _| r.clear(buffer, width, height, color));
     }
 
     pub(crate) fn fill_rect(&mut self, x: f32, y: f32, w: f32, h: f32, color: Color) {
-        let width = self.platform.width();
-        let height = self.platform.height();
-        if let Some(buffer) = self.platform.pixel_buffer() {
-            self.renderer.fill_rect(buffer, width, height, x, y, w, h, color);
-        }
+        self.draw(|r, buffer, width, height, s| {
+            r.fill_rect(buffer, width, height, x * s, y * s, w * s, h * s, color);
+        });
     }
 
     pub(crate) fn fill_diamond(&mut self, cx: f32, cy: f32, radius: f32, color: Color) {
-        let width = self.platform.width();
-        let height = self.platform.height();
-        if let Some(buffer) = self.platform.pixel_buffer() {
-            self.renderer.fill_diamond(buffer, width, height, cx, cy, radius, color);
-        }
+        self.draw(|r, buffer, width, height, s| {
+            r.fill_diamond(buffer, width, height, cx * s, cy * s, radius * s, color);
+        });
     }
 
     pub(crate) fn fill_rounded_rect(&mut self, x: f32, y: f32, w: f32, h: f32, radius: f32, color: Color) {
-        let width = self.platform.width();
-        let height = self.platform.height();
-        if let Some(buffer) = self.platform.pixel_buffer() {
-            self.renderer
-                .fill_rounded_rect(buffer, width, height, x, y, w, h, radius, color);
-        }
+        self.draw(|r, buffer, width, height, s| {
+            r.fill_rounded_rect(buffer, width, height, x * s, y * s, w * s, h * s, radius * s, color);
+        });
     }
 
     pub(crate) fn fill_corner_rounded_rect(
@@ -126,12 +138,10 @@ impl OverlayWindow {
         radii: CornerRadii,
         color: Color,
     ) {
-        let width = self.platform.width();
-        let height = self.platform.height();
-        if let Some(buffer) = self.platform.pixel_buffer() {
-            self.renderer
-                .fill_corner_rounded_rect(buffer, width, height, x, y, w, h, radii, color);
-        }
+        self.draw(|r, buffer, width, height, s| {
+            let radii = radii.map(|radius| radius * s);
+            r.fill_corner_rounded_rect(buffer, width, height, x * s, y * s, w * s, h * s, radii, color);
+        });
     }
 
     /// Gradient runs `grad_from` to `grad_to`, independently of the rect
@@ -147,24 +157,22 @@ impl OverlayWindow {
         start_color: Color,
         end_color: Color,
     ) {
-        let width = self.platform.width();
-        let height = self.platform.height();
-        if let Some(buffer) = self.platform.pixel_buffer() {
-            self.renderer.fill_rounded_rect_gradient(
+        self.draw(|r, buffer, width, height, s| {
+            r.fill_rounded_rect_gradient(
                 buffer,
                 width,
                 height,
-                x,
-                y,
-                w,
-                h,
-                radius,
-                grad_from,
-                grad_to,
+                x * s,
+                y * s,
+                w * s,
+                h * s,
+                radius * s,
+                (grad_from.0 * s, grad_from.1 * s),
+                (grad_to.0 * s, grad_to.1 * s),
                 start_color,
                 end_color,
             );
-        }
+        });
     }
 
     pub(crate) fn stroke_rounded_rect(
@@ -177,12 +185,7 @@ impl OverlayWindow {
         stroke_width: f32,
         color: Color,
     ) {
-        let width = self.platform.width();
-        let height = self.platform.height();
-        if let Some(buffer) = self.platform.pixel_buffer() {
-            self.renderer
-                .stroke_rounded_rect(buffer, width, height, x, y, w, h, radius, stroke_width, color);
-        }
+        self.stroke_corner_rounded_rect(x, y, w, h, [radius; 4], stroke_width, color);
     }
 
     pub(crate) fn stroke_corner_rounded_rect(
@@ -195,12 +198,21 @@ impl OverlayWindow {
         stroke_width: f32,
         color: Color,
     ) {
-        let width = self.platform.width();
-        let height = self.platform.height();
-        if let Some(buffer) = self.platform.pixel_buffer() {
-            self.renderer
-                .stroke_corner_rounded_rect(buffer, width, height, x, y, w, h, radii, stroke_width, color);
-        }
+        self.draw(|r, buffer, width, height, s| {
+            let radii = radii.map(|radius| radius * s);
+            r.stroke_corner_rounded_rect(
+                buffer,
+                width,
+                height,
+                x * s,
+                y * s,
+                w * s,
+                h * s,
+                radii,
+                stroke_width * s,
+                color,
+            );
+        });
     }
 
     pub(crate) fn stroke_rounded_rect_dashed(
@@ -215,24 +227,22 @@ impl OverlayWindow {
         dash_length: f32,
         gap_length: f32,
     ) {
-        let width = self.platform.width();
-        let height = self.platform.height();
-        if let Some(buffer) = self.platform.pixel_buffer() {
-            self.renderer.stroke_rounded_rect_dashed(
+        self.draw(|r, buffer, width, height, s| {
+            r.stroke_rounded_rect_dashed(
                 buffer,
                 width,
                 height,
-                x,
-                y,
-                w,
-                h,
-                radius,
-                stroke_width,
+                x * s,
+                y * s,
+                w * s,
+                h * s,
+                radius * s,
+                stroke_width * s,
                 color,
-                dash_length,
-                gap_length,
+                dash_length * s,
+                gap_length * s,
             );
-        }
+        });
     }
 
     pub(crate) fn draw_text_styled(
@@ -245,12 +255,21 @@ impl OverlayWindow {
         bold: bool,
         italic: bool,
     ) {
-        let width = self.platform.width();
-        let height = self.platform.height();
-        if let Some(buffer) = self.platform.pixel_buffer() {
-            self.renderer
-                .draw_text_styled(buffer, width, height, text, x, y, font_size, color, bold, italic);
-        }
+        self.draw(|r, buffer, width, height, s| {
+            r.draw_text_styled(
+                buffer,
+                width,
+                height,
+                s,
+                text,
+                x * s,
+                y * s,
+                font_size,
+                color,
+                bold,
+                italic,
+            );
+        });
     }
 
     pub(crate) fn draw_text_outlined(
@@ -264,13 +283,22 @@ impl OverlayWindow {
         italic: bool,
         outline: Outline,
     ) {
-        let width = self.platform.width();
-        let height = self.platform.height();
-        if let Some(buffer) = self.platform.pixel_buffer() {
-            self.renderer.draw_text_outlined(
-                buffer, width, height, text, x, y, font_size, color, bold, italic, outline,
+        self.draw(|r, buffer, width, height, s| {
+            r.draw_text_outlined(
+                buffer,
+                width,
+                height,
+                s,
+                text,
+                x * s,
+                y * s,
+                font_size,
+                color,
+                bold,
+                italic,
+                outline,
             );
-        }
+        });
     }
 
     pub fn measure_text(&mut self, text: &str, font_size: f32) -> (f32, f32) {
@@ -292,40 +320,36 @@ impl OverlayWindow {
         dest_height: f32,
         opacity: u8,
     ) {
-        let width = self.platform.width();
-        let height = self.platform.height();
-        if let Some(buffer) = self.platform.pixel_buffer() {
-            self.renderer.draw_image(
+        self.draw(|r, buffer, width, height, s| {
+            r.draw_image(
                 buffer,
                 width,
                 height,
                 image_data,
                 image_width,
                 image_height,
-                dest_x,
-                dest_y,
-                dest_width,
-                dest_height,
+                dest_x * s,
+                dest_y * s,
+                dest_width * s,
+                dest_height * s,
                 opacity,
             );
-        }
+        });
     }
 
-    /// Premultiplied, drawn as is
+    /// Premultiplied, drawn as is at `(x, y)` in pixels
     pub(crate) fn draw_sprite(&mut self, sprite: &[u8], x: i32, y: i32, opacity: u8) {
-        let size = (self.platform.width(), self.platform.height());
-        if let Some(buffer) = self.platform.pixel_buffer() {
-            self.renderer.draw_sprite(buffer, size, sprite, x, y, opacity);
-        }
+        self.draw(|r, buffer, width, height, _| r.draw_sprite(buffer, (width, height), sprite, x, y, opacity));
     }
 
     pub(crate) fn commit(&mut self) {
         self.platform.commit();
     }
 
-    /// Premultiplied RGBA, clipped to the window; returns the clipped rect with its pixels
+    /// Premultiplied RGBA, clipped to the window; returns the clipped rect, in pixels, with its contents
     pub(crate) fn copy_region(&mut self, x: f32, y: f32, w: f32, h: f32) -> Option<((u32, u32, u32, u32), Vec<u8>)> {
-        let (width, height) = (self.platform.width(), self.platform.height());
+        let (width, height) = self.platform.pixel_size();
+        let [x, y, w, h] = [x, y, w, h].map(|v| v * self.platform.scale());
         let left = (x.floor().max(0.0) as u32).min(width);
         let top = (y.floor().max(0.0) as u32).min(height);
         let right = ((x + w).ceil().max(0.0) as u32).min(width);
@@ -346,7 +370,7 @@ impl OverlayWindow {
 
     /// Put back pixels taken with `copy_region`
     pub(crate) fn write_region(&mut self, (left, top, w, h): (u32, u32, u32, u32), pixels: &[u8]) {
-        let stride = self.platform.width() as usize * 4;
+        let stride = self.platform.pixel_size().0 as usize * 4;
         let row_bytes = w as usize * 4;
         let Some(buffer) = self.platform.pixel_buffer() else {
             return;

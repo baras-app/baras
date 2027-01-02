@@ -2,7 +2,6 @@ use tiny_skia::Color;
 
 use crate::frame::OverlayFrame;
 use crate::icons::IconData;
-use crate::utils::scaled_icon;
 use crate::widgets::{Align, TextLine, TextLook, colors, draw_icon_wipe};
 
 /// One square ability icon. The picture is scaled once and cached; the rest is
@@ -74,17 +73,15 @@ impl<'a> IconTile<'a> {
     }
 
     pub fn render(&self, frame: &mut OverlayFrame, x: f32, y: f32, size: f32) {
-        let px = size.round() as u32;
-        let picture = self.icon.map(|(id, icon)| scaled_icon(id, icon, px, self.gray));
-        match &picture {
-            Some(picture) => frame.draw_image(picture, px, px, x, y, size, size),
+        match self.icon {
+            Some((id, icon)) => frame.draw_ability_icon(id, icon, self.gray, x, y, size),
             None => frame.fill_rounded_rect(x, y, size, size, Self::RADIUS, self.color),
         }
 
         draw_icon_wipe(frame, x, y, size, self.dimmed);
         let border = match self.border {
             IconBorder::None | IconBorder::Outline => None,
-            IconBorder::Auto if picture.is_some() => Some(colors::white()),
+            IconBorder::Auto if self.icon.is_some() => Some(colors::white()),
             IconBorder::Auto => {
                 let mut opaque = self.color;
                 opaque.set_alpha(1.0);

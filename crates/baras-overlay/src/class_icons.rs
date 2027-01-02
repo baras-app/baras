@@ -19,8 +19,8 @@ pub(crate) struct DecodedIcon {
     pub height: u32,
 }
 
-/// An icon's PNG address, tint and size in pixels
-type SpriteKey = (usize, Option<[u8; 3]>, u32);
+/// An icon's PNG address, tint, size and shadow in pixels
+type SpriteKey = (usize, Option<[u8; 3]>, u32, u32);
 
 impl ClassIcon {
     pub(crate) fn decode(&self) -> Option<DecodedIcon> {
@@ -31,23 +31,24 @@ impl ClassIcon {
         Some(icon)
     }
 
-    /// The icon at `size` pixels with a dark 1px shadow around it: premultiplied RGBA,
-    /// `size + 2` pixels wide. Made once and shared by every overlay
-    pub(crate) fn sprite(&self, size: u32) -> Option<Arc<Vec<u8>>> {
+    /// The icon at `size` pixels with a dark shadow of `shadow` pixels around it: premultiplied RGBA,
+    /// `size + 2 * shadow` pixels wide. Made once and shared by every overlay
+    pub(crate) fn sprite(&self, size: u32, shadow: u32) -> Option<Arc<Vec<u8>>> {
         static SPRITES: LazyLock<Mutex<HashMap<SpriteKey, Arc<Vec<u8>>>>> = LazyLock::new(Mutex::default);
         let mut sprites = SPRITES.lock().unwrap_or_else(|p| p.into_inner());
-        let key = (self.png.as_ptr() as usize, self.tint, size);
+        let key = (self.png.as_ptr() as usize, self.tint, size, shadow);
         if let Some(sprite) = sprites.get(&key) {
             return Some(sprite.clone());
         }
 
         let icon = self.decode()?;
-        let mut shadow = icon.rgba.clone();
-        recolor(&mut shadow, [0; 3]);
-        let width = size + 2;
+        let mut silhouette = icon.rgba.clone();
+        recolor(&mut silhouette, [0; 3]);
+        let width = size + 2 * shadow;
         let mut sprite = vec![0; (width * width * 4) as usize];
         let mut draw = |rgba: &[u8], (dx, dy): (i32, i32), opacity: u8| {
-            let place = ((1 + dx) as f32, (1 + dy) as f32, size as f32, size as f32);
+            let place = |offset: i32| (shadow as i32 * (1 + offset)) as f32;
+            let place = (place(dx), place(dy), size as f32, size as f32);
             draw_scaled(
                 &mut sprite,
                 (width, width),
@@ -58,7 +59,7 @@ impl ClassIcon {
             );
         };
         for offset in SURROUNDING {
-            draw(&shadow, offset, SHADOW_ALPHA);
+            draw(&silhouette, offset, SHADOW_ALPHA);
         }
         draw(&icon.rgba, (0, 0), 255);
         let sprite = Arc::new(sprite);

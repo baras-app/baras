@@ -8,7 +8,7 @@ use crate::renderer::{blend, for_each_row, mul_255};
 /// Offsets to the 8 pixels around one, for shadows and outlines
 pub(crate) const SURROUNDING: [(i32, i32); 8] = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)];
 
-/// Black copies of the text around it, at 1..=`rings` pixels
+/// Black copies of the text around it, at 1..=`rings` points
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Outline {
     pub rings: u8,
@@ -29,6 +29,7 @@ impl OutlinedText {
     pub fn new(
         glyphs: &[LayoutGlyph],
         x: f32,
+        scale: f32,
         outline: Outline,
         fonts: &mut FontSystem,
         cache: &mut SwashCache,
@@ -36,14 +37,15 @@ impl OutlinedText {
         let images: Vec<_> = glyphs
             .iter()
             .filter_map(|glyph| {
-                let glyph = glyph.physical((x, 0.0), 1.0);
+                let glyph = glyph.physical((x, 0.0), scale);
                 let image = cache.get_image(fonts, glyph.cache_key).clone()?;
                 let place = image.placement;
                 Some((glyph.x + place.left, glyph.y - place.top, place, image.data))
             })
             .collect();
 
-        let rings = i32::from(outline.rings);
+        let distance = |ring: u8| (f32::from(ring) * scale).round() as i32;
+        let rings = distance(outline.rings);
         let left = images.iter().map(|i| i.0).min().unwrap_or(0) - rings;
         let top = images.iter().map(|i| i.1).min().unwrap_or(0) - rings;
         let right = images.iter().map(|i| i.0 + i.2.width as i32).max().unwrap_or(0) + rings;
@@ -65,9 +67,9 @@ impl OutlinedText {
                 }
             }
         };
-        for ring in 1..=rings {
+        for ring in 1..=outline.rings {
             for (dx, dy) in SURROUNDING {
-                stamp(0, dx * ring, dy * ring, outline.alpha);
+                stamp(0, dx * distance(ring), dy * distance(ring), outline.alpha);
             }
         }
         stamp(1, 0, 0, 255);

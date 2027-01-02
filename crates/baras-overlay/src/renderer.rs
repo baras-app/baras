@@ -72,12 +72,15 @@ pub fn available_font_families() -> Vec<String> {
 
 const TEXT_CACHE_MAX_ENTRIES: usize = 512;
 
+/// Outline, quarter pixel it starts at, bits of the scale
+type OutlinedKey = (Outline, u8, u32);
+
 struct CachedText {
     glyphs: Vec<LayoutGlyph>,
     width: f32,
     height: f32,
     last_used: u64,
-    outlined: Vec<((Outline, u8), OutlinedText)>,
+    outlined: Vec<(OutlinedKey, OutlinedText)>,
 }
 
 /// Text is the inner key so a lookup hashes a `&str` instead of scanning or allocating.
@@ -333,22 +336,6 @@ impl Renderer {
         fill_shape(buffer, (width, height), (x, y, w, h), [radius; 4], &fill);
     }
 
-    pub(crate) fn stroke_rounded_rect(
-        &self,
-        buffer: &mut [u8],
-        width: u32,
-        height: u32,
-        x: f32,
-        y: f32,
-        w: f32,
-        h: f32,
-        radius: f32,
-        stroke_width: f32,
-        color: Color,
-    ) {
-        self.stroke_corner_rounded_rect(buffer, width, height, x, y, w, h, [radius; 4], stroke_width, color);
-    }
-
     pub(crate) fn stroke_corner_rounded_rect(
         &self,
         buffer: &mut [u8],
@@ -411,6 +398,7 @@ impl Renderer {
         buffer: &mut [u8],
         buf_width: u32,
         buf_height: u32,
+        scale: f32,
         text: &str,
         x: f32,
         y: f32,
@@ -433,7 +421,7 @@ impl Renderer {
         let color = color.to_color_u8();
         let rgb = [color.red(), color.green(), color.blue()];
         for glyph in &cached.glyphs {
-            let glyph = glyph.physical((x, y), 1.0);
+            let glyph = glyph.physical((x, y), scale);
             if let Some(image) = self.swash_cache.get_image(&mut self.font_system, glyph.cache_key) {
                 let place = image.placement;
                 let area = (glyph.x + place.left, glyph.y - place.top, place.width, place.height);
@@ -447,12 +435,13 @@ impl Renderer {
         }
     }
 
-    /// Cached: the outline takes 8 copies of the text per ring
+    /// Cached: the outline takes 8 copies of the text per ring. `x` and `y` are in pixels, `font_size` in points
     pub(crate) fn draw_text_outlined(
         &mut self,
         buffer: &mut [u8],
         buf_width: u32,
         buf_height: u32,
+        scale: f32,
         text: &str,
         x: f32,
         y: f32,
@@ -473,11 +462,11 @@ impl Renderer {
 
         // Glyphs are drawn at whole pixels vertically and quarter pixels horizontally
         let quarters = (x * 4.0).round() as i32;
-        let key = (outline, quarters.rem_euclid(4) as u8);
+        let key = (outline, quarters.rem_euclid(4) as u8, scale.to_bits());
         let index = cached.outlined.iter().position(|(k, _)| *k == key).unwrap_or_else(|| {
             let offset = f32::from(key.1) / 4.0;
             let (fonts, images) = (&mut self.font_system, &mut self.swash_cache);
-            let drawn = OutlinedText::new(&cached.glyphs, offset, outline, fonts, images);
+            let drawn = OutlinedText::new(&cached.glyphs, offset, scale, outline, fonts, images);
             cached.outlined.push((key, drawn));
             cached.outlined.len() - 1
         });

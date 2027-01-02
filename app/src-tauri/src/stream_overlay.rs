@@ -129,6 +129,8 @@ struct CachedFrame {
     width: u32,
     height: u32,
     revision: u64,
+    /// Width and height of `rgba`: more than the window's on a Retina display
+    pixel_size: (u32, u32),
     rgba: Vec<u8>,
     /// One encoding per `Names` mode, made on first request
     pngs: [Option<Vec<u8>>; 3],
@@ -185,11 +187,12 @@ pub fn capture_overlay<O: Overlay>(kind: OverlayType, overlay: &mut O) {
         .unwrap_or((0, 0));
 
     let covers = overlay.frame().name_covers().to_vec();
+    let pixel_size = overlay.frame().window().pixel_size();
 
     let Some(rgba) = overlay.frame_mut().window_mut().snapshot_rgba() else {
         return;
     };
-    if rgba.len() != (position.width * position.height * 4) as usize {
+    if rgba.len() != (pixel_size.0 * pixel_size.1 * 4) as usize {
         return;
     }
 
@@ -199,6 +202,7 @@ pub fn capture_overlay<O: Overlay>(kind: OverlayType, overlay: &mut O) {
         width: position.width,
         height: position.height,
         revision: FRAME_SEQUENCE.fetch_add(1, Ordering::Relaxed),
+        pixel_size,
         rgba,
         pngs: [None, None, None],
         covers,
@@ -232,14 +236,14 @@ fn scene_json() -> Vec<u8> {
 }
 
 fn frame_png(id: &str, names: Names) -> Option<Vec<u8>> {
-    let (revision, width, height, rgba) = {
+    let (revision, (width, height), rgba) = {
         let frames = lock_frames();
         let frame = frames.get(id)?;
         if let Some(png) = &frame.pngs[names as usize] {
             return Some(png.clone());
         }
         let mut rgba = frame.rgba.clone();
-        let stride = frame.width as usize * 4;
+        let stride = frame.pixel_size.0 as usize * 4;
         for cover in frame.covers.iter().filter(|cover| names.covers(cover)) {
             let (x, y, w, h) = cover.rect;
             let row_bytes = w as usize * 4;
@@ -250,7 +254,7 @@ fn frame_png(id: &str, names: Names) -> Option<Vec<u8>> {
                 }
             }
         }
-        (frame.revision, frame.width, frame.height, rgba)
+        (frame.revision, frame.pixel_size, rgba)
     };
 
     let png = encode_png(width, height, rgba).ok()?;

@@ -163,11 +163,15 @@ dependencies = [
  "baras-raid-ocr",
  "baras-types",
  "base64 0.23.1",
+ "block2",
  "chrono",
- "dispatch",
  "ebur128",
  "flate2",
  "futures-util",
+ "libc",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-avf-audio",
  "objc2-foundation",
  "png",
  "pulldown-cmark",
@@ -885,13 +889,17 @@ version = "0.1.0"
 dependencies = [
  "ashpd",
  "baras-types",
- "core-graphics",
+ "block2",
  "cosmic-text",
- "dispatch",
+ "dispatch2",
  "fontdb",
  "objc2",
  "objc2-app-kit",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
  "objc2-foundation",
+ "objc2-io-surface",
+ "objc2-quartz-core",
  "pipewire",
  "png",
  "rustix",
@@ -3256,12 +3264,6 @@ dependencies = [
  "redox_users",
  "windows-sys 0.59.0",
 ]
-
-[[package]]
-name = "dispatch"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bd0c93bb4b0c6d9b77f4435b0ae98c24d17f1c45b2ff844c6151a07256ca923b"
 
 [[package]]
 name = "dispatch2"
@@ -5906,6 +5908,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "180788110936d59bab6bd83b6060ffdfffb3b922ba1396b312ae795e1de9d81d"
 dependencies = [
  "bitflags 2.13.2",
+ "libc",
  "objc2",
  "objc2-core-foundation",
 ]
