@@ -1,3 +1,4 @@
+use baras_types::FolderProblem;
 use dioxus::prelude::*;
 
 use crate::api::{self, BossNotesInfo};
@@ -16,6 +17,7 @@ pub struct OpTimer {
 pub struct Session {
     pub info: Signal<Option<SessionInfo>>,
     pub watching: Signal<bool>,
+    pub folder_problem: Signal<Option<FolderProblem>>,
     pub live_tailing: Signal<bool>,
     pub active_file: Signal<String>,
     pub ended: Signal<bool>,
@@ -36,6 +38,7 @@ pub fn use_session_provider() -> Session {
         Session {
             info: root(None),
             watching: root(false),
+            folder_problem: root(None),
             live_tailing: root(true),
             active_file: root(String::new()),
             ended: root(false),
@@ -57,12 +60,16 @@ impl Session {
     pub async fn refresh(mut self) {
         let info = api::get_session_info().await;
         let watching = api::get_watching_status().await;
+        let problem = api::get_folder_problem().await;
         let tailing = api::is_live_tailing().await;
         if info.as_ref().is_some_and(|i| i.player_name.is_some()) {
             self.ended.set(false);
         }
         self.info.set(info);
         self.watching.set(watching);
+        if *self.folder_problem.peek() != problem {
+            self.folder_problem.set(problem);
+        }
         self.live_tailing.set(tailing);
         self.area_bosses.set(api::get_area_bosses_for_notes().await);
     }

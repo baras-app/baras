@@ -1,6 +1,6 @@
 //! Subprocess for historical parsing; a separate process keeps memory fragmentation out of the app.
 //! Usage: baras-parse-worker <file_path> <session_id> <output_dir> [definitions_dir] [--summary-only]
-//!        baras-parse-worker --backfill <log_dir> [definitions_dir] [--stale-only]
+//!        baras-parse-worker --backfill <log_dir> [definitions_dir] [--stale-only] [--skip-cloud]
 
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
@@ -63,13 +63,14 @@ fn main() {
 
     if raw_args.get(1).is_some_and(|a| a == "--backfill") {
         let stale_only = raw_args.iter().any(|a| a == "--stale-only");
+        let skip_cloud = raw_args.iter().any(|a| a == "--skip-cloud");
         let positional: Vec<&String> = raw_args.iter().skip(2).filter(|a| !a.starts_with("--")).collect();
         let Some(log_dir) = positional.first() else {
-            eprintln!("Usage: baras-parse-worker --backfill <log_dir> [definitions_dir] [--stale-only]");
+            eprintln!("Usage: baras-parse-worker --backfill <log_dir> [definitions_dir] [--stale-only] [--skip-cloud]");
             std::process::exit(1);
         };
         let defs = positional.get(1).map(PathBuf::from);
-        if let Err(e) = backfill::run(Path::new(log_dir), defs.as_deref(), stale_only) {
+        if let Err(e) = backfill::run(Path::new(log_dir), defs.as_deref(), stale_only, skip_cloud) {
             eprintln!("Backfill failed: {e}");
             std::process::exit(1);
         }

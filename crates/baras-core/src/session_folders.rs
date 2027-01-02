@@ -4,7 +4,7 @@ use baras_engine::shown;
 use std::path::{Path, PathBuf};
 
 pub fn data_dir() -> std::io::Result<PathBuf> {
-    let base = crate::paths::data_dir()
+    let base = crate::paths::cache_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("data");
 
@@ -20,7 +20,7 @@ pub fn encounters_dir(session_id: &str) -> std::io::Result<PathBuf> {
 
 /// Beside the data dir, so a new live log clearing that dir never takes an open comparison.
 pub fn compare_dir() -> std::io::Result<PathBuf> {
-    let dir = crate::paths::data_dir()
+    let dir = crate::paths::cache_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("compare");
     std::fs::create_dir_all(&dir)?;

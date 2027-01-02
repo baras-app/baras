@@ -18,8 +18,11 @@ struct Credentials {
     password: String,
 }
 
+/// Not always beside BARAS's own `config.toml`: on macOS one of the two can be left in the folder they moved from
 fn path(config_path: &Path) -> PathBuf {
-    config_path.with_file_name(FILE_NAME)
+    let own = crate::paths::config_file().ok().filter(|own| own == config_path);
+    own.and_then(|_| crate::paths::config_item(FILE_NAME).ok())
+        .unwrap_or_else(|| config_path.with_file_name(FILE_NAME))
 }
 
 pub(crate) fn in_config(raw: &toml::Table) -> bool {

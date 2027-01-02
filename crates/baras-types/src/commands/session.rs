@@ -9,7 +9,18 @@ pub enum SessionEvent {
     PlayerInitialized,
     FileLoaded,
     TailingModeChanged,
-    WatcherStarted,
+    /// The log folder is watched, or no longer, or has another `FolderProblem`
+    WatcherChanged,
+}
+
+/// Why no logs are read from the log folder
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum FolderProblem {
+    Missing,
+    /// The player did not allow it, or macOS did not ask
+    BlockedByMacos,
+    /// In the words of the system
+    Unreadable(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
@@ -32,6 +43,9 @@ pub struct LogFileInfo {
     pub day_of_week: String,
     pub is_empty: bool,
     pub file_size: u64,
+    /// Not on this Mac and so not read: that would download it
+    #[serde(default)]
+    pub in_cloud: bool,
     /// None if not yet indexed
     pub areas: Option<Vec<AreaVisitInfo>>,
     #[serde(default)]

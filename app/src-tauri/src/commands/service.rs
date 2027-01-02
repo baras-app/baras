@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use tauri::{AppHandle, State};
 
 use baras_core::config::AppConfigExt;
-use baras_types::{AppConfig, ChangelogResponse, SoundCategory};
+use baras_types::{AppConfig, ChangelogResponse, FolderProblem, SoundCategory};
 
 use crate::audio::{AudioEvent, AudioSender, resolve_bundled_sounds_dir, resolve_sound_path};
 use crate::overlay::{OverlayManager, OverlayType, SharedOverlayState};
@@ -18,23 +18,8 @@ pub async fn get_log_files(handle: State<'_, ServiceHandle>) -> Result<Vec<LogFi
 }
 
 #[tauri::command]
-pub async fn refresh_log_index(handle: State<'_, ServiceHandle>) -> Result<(), String> {
-    handle.refresh_index().await
-}
-
-#[tauri::command]
 pub async fn restart_watcher(handle: State<'_, ServiceHandle>) -> Result<(), String> {
     handle.restart_watcher().await
-}
-
-#[tauri::command]
-pub async fn get_log_directory_size(handle: State<'_, ServiceHandle>) -> Result<u64, String> {
-    Ok(handle.log_directory_size().await)
-}
-
-#[tauri::command]
-pub async fn get_log_file_count(handle: State<'_, ServiceHandle>) -> Result<usize, String> {
-    Ok(handle.log_file_count().await)
 }
 
 #[tauri::command]
@@ -50,6 +35,11 @@ pub async fn refresh_file_sizes(handle: State<'_, ServiceHandle>) -> Result<(), 
 #[tauri::command]
 pub async fn get_watching_status(handle: State<'_, ServiceHandle>) -> Result<bool, String> {
     Ok(handle.is_watching())
+}
+
+#[tauri::command]
+pub async fn get_folder_problem(handle: State<'_, ServiceHandle>) -> Result<Option<FolderProblem>, String> {
+    Ok(handle.folder_problem())
 }
 
 #[tauri::command]
@@ -183,16 +173,26 @@ pub async fn pick_audio_file(app: tauri::AppHandle) -> Result<Option<String>, St
 }
 
 #[tauri::command]
-pub async fn pick_log_directory(app: tauri::AppHandle) -> Result<Option<String>, String> {
+pub async fn pick_log_directory(
+    app: tauri::AppHandle,
+    handle: State<'_, ServiceHandle>,
+) -> Result<Option<String>, String> {
     use tauri_plugin_dialog::DialogExt;
 
-    let folder = app
-        .dialog()
-        .file()
-        .set_title("Select Combat Log Directory")
-        .blocking_pick_folder();
+    let current = PathBuf::from(handle.config().await.log_directory);
+    let start = if current.as_os_str().is_empty() {
+        baras_engine::log::default_folder().unwrap_or_default()
+    } else {
+        current
+    };
+    let mut dialog = app.dialog().file().set_title("Select Combat Log Directory");
+    // The game makes its folder with the first log: until then the one above it
+    if let Some(start) = start.ancestors().find(|folder| folder.is_dir()) {
+        // Windows ignores a path with a `/` in it
+        dialog = dialog.set_directory(start.components().collect::<PathBuf>());
+    }
 
-    Ok(folder.map(|f| f.to_string()))
+    Ok(dialog.blocking_pick_folder().map(|f| f.to_string()))
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

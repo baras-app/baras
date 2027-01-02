@@ -107,6 +107,14 @@ pub fn classify_event(event: Event) -> Option<DirectoryEvent> {
                 .filter(|p| is_combat_log(p))
                 .map(DirectoryEvent::NewFile);
         }
+        // macOS never says whether a path is the old name or the new one
+        EventKind::Modify(ModifyKind::Name(RenameMode::Any)) => {
+            let path = event.paths.into_iter().find(|p| is_combat_log(p))?;
+            return Some(match path.exists() {
+                true => DirectoryEvent::NewFile(path),
+                false => DirectoryEvent::FileRemoved(path),
+            });
+        }
         EventKind::Modify(_) => {
             for path in event.paths {
                 if is_combat_log(&path) {

@@ -122,7 +122,7 @@ impl ServiceHandle {
 
     /// `stale_only` skips logs whose history is already current.
     pub async fn start_history_backfill(&self, stale_only: bool) -> Result<(), String> {
-        crate::service::history::run_backfill(self.shared.clone(), self.app_handle.clone(), stale_only).await
+        crate::service::history::run_backfill(self.shared.clone(), self.app_handle.clone(), stale_only, false).await
     }
 
     /// It reports `Done { cancelled: true }`.

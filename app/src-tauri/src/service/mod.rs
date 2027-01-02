@@ -61,6 +61,7 @@ use watcher::LOG_RESCAN_INTERVAL;
 use baras_core::config::AppConfigExt;
 use baras_engine::effects::DefinitionSet;
 pub use baras_engine::fight::metrics::IncomingDamageRow;
+use baras_engine::log::{LogEntry, LogIndex};
 use baras_engine::{Cue, Encounters, RunTimer};
 use baras_overlay::{NotesData, OverlayData};
 use baras_types::AppConfig;
@@ -74,7 +75,8 @@ use tracing::{debug, info, warn};
 // ─────────────────────────────────────────────────────────────────────────────
 
 pub enum ServiceCommand {
-    RefreshIndex,
+    /// The log folder can be read, and this is its newest log
+    FolderListed(PathBuf, LogIndex),
     FileDetected(PathBuf),
     FileModified(PathBuf),
     FileRemoved(PathBuf),
@@ -173,6 +175,8 @@ pub struct CombatService {
     pending_file_interval: Option<tokio::time::Interval>,
     process_monitor_handle: Option<tokio::task::JoinHandle<()>>,
     shown_operation_timer: baras_overlay::OperationTimerData,
+    /// The history scan of the start waits until the log folder can be read
+    startup_scan_due: bool,
 }
 
 impl CombatService {
@@ -224,6 +228,7 @@ impl CombatService {
             pending_file_interval: None,
             process_monitor_handle: None,
             shown_operation_timer: Default::default(),
+            startup_scan_due: true,
         };
 
         let handle = ServiceHandle {
@@ -238,17 +243,7 @@ impl CombatService {
     }
 
     pub async fn run(mut self) {
-        self.start_watcher().await;
-
-        if self.shared.config.read().await.auto_scan_history {
-            let shared = self.shared.clone();
-            let app = self.app_handle.clone();
-            tokio::spawn(async move {
-                if let Err(e) = history::run_backfill(shared, app, true).await {
-                    tracing::warn!(error = %e, "Startup history scan did not start");
-                }
-            });
-        }
+        self.start_watcher(true).await;
 
         let mut op_timer_interval = tokio::time::interval(std::time::Duration::from_secs(1));
         op_timer_interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
@@ -285,7 +280,7 @@ impl CombatService {
 
     async fn handle_command(&mut self, cmd: ServiceCommand) {
         match cmd {
-            ServiceCommand::RefreshIndex => self.refresh_index().await,
+            ServiceCommand::FolderListed(dir, index) => self.folder_listed(dir, index).await,
             ServiceCommand::FileDetected(path) => self.file_detected(path).await,
             ServiceCommand::FileModified(path) => self.file_modified(path).await,
             ServiceCommand::FileRemoved(path) => self.file_removed(path).await,
@@ -328,8 +323,15 @@ impl CombatService {
             .emit("session-updated", SessionEvent::TailingModeChanged);
         self.overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
         self.show_operation_timer().await;
+        let was_in_cloud = {
+            let logs = self.shared.logs.read().await;
+            logs.folder.get(&path).is_some_and(LogEntry::is_in_cloud)
+        };
         // Parse is awaited inline, so "FileLoaded" has fired by now
         self.start_tailing(path.clone()).await;
+        if was_in_cloud {
+            log_reader::spawn(self.shared.clone(), self.app_handle.clone());
+        }
         self.shared.pending_opens.locked().remove(&path);
         if let Some(id) = select_encounter {
             self.app_handle

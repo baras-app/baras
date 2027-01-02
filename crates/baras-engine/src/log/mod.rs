@@ -22,7 +22,7 @@ pub use date::{LogDate, log_started_at};
 pub use error::LogError;
 pub use event_kind::event_kind;
 pub use events::Events;
-pub use folder::default_folder;
+pub use folder::{default_folder, newer_folder};
 pub use follower::{Follower, LogLine, LogPosition, Progress};
 pub use index::{LogEntry, LogIndex};
 pub use live_clock::LiveClock;

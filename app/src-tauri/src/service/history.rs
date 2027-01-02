@@ -124,8 +124,13 @@ pub async fn run_worker(
         .map_err(|e| format!("JSON parse error: {} (input: {})", e, &result[..result.len().min(500)]))
 }
 
-/// Only one backfill runs at a time.
-pub async fn run_backfill(shared: Arc<SharedState>, app: AppHandle, stale_only: bool) -> Result<(), String> {
+/// Only one backfill runs at a time. One the player did not ask for leaves logs in iCloud alone.
+pub async fn run_backfill(
+    shared: Arc<SharedState>,
+    app: AppHandle,
+    stale_only: bool,
+    skip_cloud: bool,
+) -> Result<(), String> {
     if shared
         .history_backfill_running
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
@@ -151,6 +156,9 @@ pub async fn run_backfill(shared: Arc<SharedState>, app: AppHandle, stale_only: 
     }
     if stale_only {
         cmd.arg("--stale-only");
+    }
+    if skip_cloud {
+        cmd.arg("--skip-cloud");
     }
     if let Some(log_path) = baras_core::paths::data_dir().map(|p| p.join("baras.log")) {
         cmd.env("BARAS_LOG_PATH", log_path);
