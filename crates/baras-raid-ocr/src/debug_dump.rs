@@ -1,4 +1,4 @@
-//! Every failure here is swallowed: a diagnostic that breaks detection is worse than none.
+//! No failure here leaves it: a diagnostic that breaks detection is worse than none.
 
 use std::fmt::Write as _;
 use std::fs::File;
@@ -12,7 +12,9 @@ use baras_overlay::capture::CapturedImage;
 fn session_dir(root: &Path) -> Option<PathBuf> {
     let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S%.3f").to_string();
     let dir = root.join(stamp);
-    std::fs::create_dir_all(&dir).ok()?;
+    std::fs::create_dir_all(&dir)
+        .inspect_err(|e| tracing::warn!(error = %e, "No folder for an OCR debug dump"))
+        .ok()?;
     Some(dir)
 }
 
@@ -35,7 +37,7 @@ fn prune(root: &Path, max_dumps: u32) {
 
     for path in &dumps[..dumps.len() - keep] {
         if std::fs::remove_dir_all(path).is_ok() {
-            tracing::debug!("Pruned OCR debug dump {path:?}");
+            tracing::debug!(folder = ?path.file_name().unwrap_or_default(), "Removed an old OCR debug dump");
         }
     }
 }
@@ -122,17 +124,21 @@ impl DebugDump {
     pub fn finish(self) {
         let path = self.dir.join("readings.txt");
         if let Err(e) = std::fs::write(&path, self.notes) {
-            tracing::warn!("Could not write OCR debug notes to {path:?}: {e}");
+            not_written(&path, &e);
         } else {
-            tracing::info!("OCR debug dump written to {:?}", self.dir);
+            tracing::info!(folder = ?self.dir.file_name().unwrap_or_default(), "OCR debug dump written");
         }
     }
+}
+
+fn not_written(path: &Path, error: &dyn std::fmt::Display) {
+    tracing::warn!(file = ?path.file_name().unwrap_or_default(), %error, "File of an OCR debug dump not written");
 }
 
 /// Failures are logged, never propagated.
 fn write_gray(path: &Path, crop: &PreparedCrop) {
     if crop.gray.len() != (crop.width as usize * crop.height as usize) {
-        tracing::warn!("Skipping malformed debug crop for {path:?}");
+        not_written(path, &"the picture is not as large as it says");
         return;
     }
     let result = File::create(path).map_err(|e| e.to_string()).and_then(|file| {
@@ -145,14 +151,14 @@ fn write_gray(path: &Path, crop: &PreparedCrop) {
             .map_err(|e| e.to_string())
     });
     if let Err(e) = result {
-        tracing::warn!("Could not write debug crop {path:?}: {e}");
+        not_written(path, &e);
     }
 }
 
 fn write_rgba(path: &Path, image: &CapturedImage) {
     let expected = image.width as usize * image.height as usize * 4;
     if image.rgba.len() < expected {
-        tracing::warn!("Skipping malformed debug capture for {path:?}");
+        not_written(path, &"the picture is not as large as it says");
         return;
     }
     let result = File::create(path).map_err(|e| e.to_string()).and_then(|file| {
@@ -165,7 +171,7 @@ fn write_rgba(path: &Path, image: &CapturedImage) {
             .map_err(|e| e.to_string())
     });
     if let Err(e) = result {
-        tracing::warn!("Could not write debug capture {path:?}: {e}");
+        not_written(path, &e);
     }
 }
 

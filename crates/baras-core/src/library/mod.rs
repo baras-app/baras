@@ -281,8 +281,11 @@ pub fn delete(lib: &mut LibraryMut<'_>, paths: &[PathBuf], keep_history: bool) -
         report.bytes_freed += size;
         lib.forget(path, filename);
         if !keep_history {
-            if let Ok(hf) = history_file_for(filename) {
-                let _ = std::fs::remove_file(hf);
+            if let Ok(hf) = history_file_for(filename)
+                && let Err(e) = std::fs::remove_file(&hf)
+                && e.kind() != std::io::ErrorKind::NotFound
+            {
+                tracing::warn!(path = %shown(&hf), error = %e, "History of a deleted log not removed");
             }
             lib.meta.remove_log(filename);
         }
@@ -293,8 +296,10 @@ pub fn delete(lib: &mut LibraryMut<'_>, paths: &[PathBuf], keep_history: bool) -
 fn remove_parquet_session(filename: &str) {
     if let Ok(dir) = data_dir() {
         let session = dir.join(filename);
-        if session.is_dir() {
-            let _ = std::fs::remove_dir_all(session);
+        if session.is_dir()
+            && let Err(e) = std::fs::remove_dir_all(&session)
+        {
+            tracing::warn!(path = %shown(&session), error = %e, "Fight data of a log not removed");
         }
     }
 }

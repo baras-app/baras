@@ -480,7 +480,9 @@ impl OverlayPlatform for X11Overlay {
         self.pending_width = width;
         self.pending_height = height;
 
-        let _ = self.recreate_shm_buffer();
+        if let Err(error) = self.recreate_shm_buffer() {
+            tracing::error!(%error, width, height, "Resize could not create a buffer");
+        }
 
         let _ = self
             .conn

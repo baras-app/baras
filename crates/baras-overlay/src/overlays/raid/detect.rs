@@ -26,7 +26,7 @@ impl RaidOverlay {
         match result {
             Ok(image) => Some(image),
             Err(e) => {
-                tracing::warn!("Raid frame capture failed: {e}");
+                tracing::warn!(error = %e, "Raid frame capture failed");
                 let message = match e {
                     crate::capture::CaptureError::PermissionRequired(_) => {
                         self.pending_registry_actions

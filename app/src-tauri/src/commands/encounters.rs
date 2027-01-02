@@ -4,6 +4,7 @@ use tauri::{AppHandle, State};
 use baras_engine::dsl::{
     AreaConfig, AreaEditor, AreaIndex, AreaIndexEntry, BossConfig, EditError, Layers, build_area_index, slugify,
 };
+use baras_engine::shown;
 use baras_engine::timers::history::{TIMER_HISTORY_FILE, TimerHistory};
 use baras_engine::timers::{TimerPreferences, boss_counter_key, boss_phase_key, boss_timer_key};
 use baras_types::{
@@ -133,7 +134,7 @@ pub(super) fn load_timer_preferences() -> Result<TimerPreferences, String> {
         let reason = std::error::Error::source(&e).map_or_else(|| e.to_string(), |source| source.to_string());
         format!(
             "{} could not be read, so BARAS leaves it as it is. Fix it, or delete it to start over. {}",
-            path.display(),
+            shown(&path),
             super::file_problems::without_quote(&reason)
         )
     })
@@ -142,7 +143,7 @@ pub(super) fn load_timer_preferences() -> Result<TimerPreferences, String> {
 /// To show timers: one mistake in the preferences must not hide them
 fn shown_timer_preferences() -> TimerPreferences {
     load_timer_preferences().unwrap_or_else(|e| {
-        tracing::warn!("{e}");
+        tracing::warn!(reason = e, "Timer preferences not used");
         TimerPreferences::default()
     })
 }
@@ -225,7 +226,7 @@ fn counter_eq_ignoring_prefs(a: &CounterDefinition, b: &CounterDefinition) -> bo
 #[tauri::command]
 pub async fn fetch_area_bosses(app_handle: AppHandle, file_path: String) -> Result<Vec<BossWithPathResponse>, String> {
     let area = area_at(&app_handle, &file_path)?;
-    debug!(count = area.bosses.len(), %file_path, "Loaded bosses for area");
+    debug!(count = area.bosses.len(), path = %shown(Path::new(&file_path)), "Loaded bosses for area");
     let originals = area.bundled();
     let category = area.category;
     let mut bosses = area.bosses;
@@ -401,7 +402,7 @@ pub async fn create_encounter_item(
     ensure_dynamic_timers_valid(boss, &item)?;
     area.edit(|area| area.set_item(&boss_id, &item, None))?;
 
-    let _ = service.reload_timer_definitions().await;
+    service.reload_timer_definitions();
     Ok(item)
 }
 
@@ -427,7 +428,7 @@ pub async fn update_encounter_item(
         save_timer_preferences(&prefs)?;
     }
 
-    let _ = service.reload_timer_definitions().await;
+    service.reload_timer_definitions();
     Ok(item)
 }
 
@@ -451,7 +452,7 @@ pub async fn set_all_timer_roles(
     }
     save_timer_preferences(&prefs)?;
 
-    let _ = service.reload_timer_definitions().await;
+    service.reload_timer_definitions();
     Ok(())
 }
 
@@ -473,7 +474,7 @@ pub async fn delete_encounter_item(
         });
     }
 
-    let _ = service.reload_timer_definitions().await;
+    service.reload_timer_definitions();
     Ok(())
 }
 
@@ -590,13 +591,13 @@ fn write_file(path: &Path, text: &str) -> Result<(), String> {
     let folder = path.parent().map_or(Ok(()), std::fs::create_dir_all);
     folder
         .and_then(|()| baras_engine::atomic_write::write_atomic(path, text.as_bytes()))
-        .map_err(|e| format!("Failed to write {}: {e}", path.display()))
+        .map_err(|e| format!("Failed to write {}: {e}", shown(path)))
 }
 
 fn write_new_area(user_dir: &Path, area: NewAreaRequest) -> Result<PathBuf, String> {
     let file_path = user_dir.join(area_file_name(&area.name)?);
     if file_path.exists() {
-        return Err(format!("Area file already exists: {}", file_path.display()));
+        return Err(format!("Area file already exists: {}", shown(&file_path)));
     }
     let area_type = match area.area_type.as_str() {
         "operation" => AreaType::Operation,
@@ -631,7 +632,7 @@ pub async fn create_area(
         return Err(format!("There already is an area with this ID: {}", existing.name));
     }
     let file_path = write_new_area(&ensure_user_dir()?, area)?;
-    let _ = service.reload_timer_definitions().await;
+    service.reload_timer_definitions();
     Ok(file_path.to_string_lossy().to_string())
 }
 
@@ -651,7 +652,7 @@ pub async fn create_boss(
 
     area.edit(|area| area.add_boss(&new_boss))?;
 
-    let _ = service.reload_timer_definitions().await;
+    service.reload_timer_definitions();
     Ok(boss)
 }
 
@@ -665,7 +666,7 @@ pub async fn delete_boss(
 ) -> Result<(), String> {
     area_at(&app_handle, &file_path)?.edit(|area| area.remove_boss(&boss_id))?;
 
-    let _ = service.reload_timer_definitions().await;
+    service.reload_timer_definitions();
     Ok(())
 }
 
@@ -683,7 +684,7 @@ pub async fn delete_area(
     for path in &area.entry.edits {
         std::fs::remove_file(path).map_err(|e| format!("Failed to delete area file: {}", e))?;
     }
-    let _ = service.reload_timer_definitions().await;
+    service.reload_timer_definitions();
     Ok(())
 }
 
@@ -695,7 +696,7 @@ async fn patch_boss(
     patch: impl FnOnce(&mut BossEncounterDefinition),
 ) -> Result<(), String> {
     area_at(app_handle, &file_path)?.edit(|area| area.change_boss(&boss_id, patch))?;
-    let _ = service.reload_timer_definitions().await;
+    service.reload_timer_definitions();
     Ok(())
 }
 
@@ -815,7 +816,7 @@ pub async fn read_import_file(app: AppHandle) -> Result<Option<String>, String> 
         let path = path.into_path().map_err(|e| e.to_string())?;
         std::fs::read_to_string(&path)
             .map(Some)
-            .map_err(|e| format!("Failed to read {}: {e}", path.display()))
+            .map_err(|e| format!("Failed to read {}: {e}", shown(&path)))
     })
     .await
     .map_err(|e| e.to_string())?
@@ -1117,7 +1118,7 @@ pub async fn import_encounter_toml(
         }
     }
 
-    let _ = service.reload_timer_definitions().await;
+    service.reload_timer_definitions();
     Ok(())
 }
 

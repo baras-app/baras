@@ -1,6 +1,7 @@
 //! Editor saves of bundled timers: cosmetic fields go to the player's preferences, so the timer
 //! itself keeps following the bundled definition
 
+use baras_engine::shown;
 use std::path::Path;
 
 use baras_core::timer_prefs_migration::split_timer;
@@ -58,7 +59,7 @@ pub async fn reset_timer_preference_fields(
     }
     prefs.set(key, pref);
     save_timer_preferences(&prefs)?;
-    let _ = service.reload_timer_definitions().await;
+    service.reload_timer_definitions();
     Ok(())
 }
 
@@ -93,7 +94,7 @@ pub async fn set_timer_sounds(
     }
     if changed > 0 {
         save_timer_preferences(&prefs)?;
-        let _ = service.reload_timer_definitions().await;
+        service.reload_timer_definitions();
     }
     Ok(changed)
 }
@@ -205,7 +206,7 @@ pub(crate) fn backup_before_import(path: &Path) -> Result<Option<std::path::Path
         .find(|p| !p.exists())
         .expect("unbounded");
     baras_engine::atomic_write::write_atomic(&backup, &bytes)
-        .map_err(|e| format!("Failed to back up {}: {e}", path.display()))?;
+        .map_err(|e| format!("Failed to back up {}: {e}", shown(path)))?;
     Ok(Some(backup))
 }
 
@@ -223,6 +224,6 @@ pub async fn take_timer_prefs_notice() -> Result<Option<serde_json::Value>, Stri
     let Ok(text) = std::fs::read_to_string(&path) else {
         return Ok(None);
     };
-    std::fs::rename(&path, path.with_extension("shown.json")).map_err(|e| format!("{}: {e}", path.display()))?;
+    std::fs::rename(&path, path.with_extension("shown.json")).map_err(|e| format!("{}: {e}", shown(&path)))?;
     Ok(serde_json::from_str(&text).ok())
 }

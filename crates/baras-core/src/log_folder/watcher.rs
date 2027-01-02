@@ -28,7 +28,7 @@ impl DirectoryWatcher {
         let mut watcher = RecommendedWatcher::new(
             move |res| {
                 if tx.try_send(res).is_err() {
-                    tracing::error!("Watcher channel full, filesystem event dropped - this should not happen");
+                    tracing::error!("Too many changes in the log folder at once, one was missed");
                 }
             },
             Config::default(),

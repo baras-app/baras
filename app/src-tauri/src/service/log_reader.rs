@@ -6,6 +6,7 @@ use std::sync::atomic::Ordering;
 
 use baras_core::library::{archive_reachable, archived_logs};
 use baras_engine::log::LogEntry;
+use baras_engine::shown;
 use tauri::{AppHandle, Emitter};
 use tracing::{debug, info};
 
@@ -70,7 +71,7 @@ pub(super) fn is_named(log: &LogEntry) -> bool {
 
 fn read(log: &mut LogEntry) -> bool {
     log.read()
-        .inspect_err(|e| debug!(path = %log.path.display(), error = %e, "Failed to read log"))
+        .inspect_err(|e| debug!(path = %shown(&log.path), error = %e, "Failed to read log"))
         .is_ok()
 }
 
@@ -152,7 +153,7 @@ impl<'a> Pass<'a> {
                     self.count();
                 }
                 Err(e) => {
-                    debug!(path = %archive.path.display(), error = %e, "Failed to read archive");
+                    debug!(path = %shown(&archive.path), error = %e, "Failed to read archive");
                     logs.unreadable_archives.insert(archive.filename);
                 }
             }

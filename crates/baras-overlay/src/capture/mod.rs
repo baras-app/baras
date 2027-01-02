@@ -17,12 +17,7 @@ pub(crate) const SUPPORTED: bool = cfg!(any(target_os = "windows", all(unix, not
 fn log_backend(backend: &str, direct_supported: bool) {
     static LOGGED: std::sync::Once = std::sync::Once::new();
     LOGGED.call_once(|| {
-        tracing::info!(
-            target: "baras::capture",
-            backend,
-            direct_supported,
-            "screen capture backend selected"
-        );
+        tracing::info!(backend, direct_supported, "Screen capture backend chosen");
     });
 }
 
@@ -37,8 +32,7 @@ mod backend {
     }
 }
 
-/// Capture cost, on its own target so it can be filtered on or off by itself:
-/// `RUST_LOG=baras::capture=info`. Fires once per detect press.
+/// Once per detect press
 #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"))))]
 fn log_timing(
     backend: &str,
@@ -50,14 +44,13 @@ fn log_timing(
 ) {
     let ms = |d: std::time::Duration| d.as_secs_f64() * 1000.0;
     tracing::info!(
-        target: "baras::capture",
         backend,
         setup_ms = ms(setup),
         capture_ms = ms(captured),
         crop_ms = ms(cropped),
         total_ms = ms(total),
-        region = format!("{}x{}", region.0, region.1),
-        "raid-frame capture"
+        region = %format_args!("{}x{}", region.0, region.1),
+        "Raid frames captured"
     );
 }
 

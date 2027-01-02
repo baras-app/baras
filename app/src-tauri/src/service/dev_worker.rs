@@ -1,6 +1,7 @@
 //! Debug builds only: rebuild the parse worker before each use and refuse one built from other
 //! code than the app (`BARAS_DEV_BUILD_ID`, from `crates/baras-parse-worker/build_id.rs`).
 
+use baras_engine::shown;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -24,7 +25,7 @@ pub(super) fn ensure(worker: &Path) -> Result<(), String> {
     let out = Command::new(worker)
         .arg("--build-id")
         .output()
-        .map_err(|e| format!("dev parse worker {}: {e}", worker.display()))?;
+        .map_err(|e| format!("dev parse worker {}: {e}", shown(worker)))?;
     let worker_id = String::from_utf8_lossy(&out.stdout).trim().to_string();
     let app_id = env!("BARAS_DEV_BUILD_ID");
     if worker_id != app_id {

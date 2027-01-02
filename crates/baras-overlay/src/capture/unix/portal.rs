@@ -62,9 +62,9 @@ pub async fn enable(token_file: Option<&Path>) -> Result<(), CaptureError> {
         }
         Err(error) => {
             if matches!(&error, CaptureError::PermissionRequired(_)) {
-                tracing::info!(target: "baras::capture", "screen capture permission not granted");
+                tracing::info!("Screen capture permission not granted");
             } else {
-                tracing::warn!(target: "baras::capture", error = %error, "screen capture portal unavailable");
+                tracing::warn!(error = %error, "Screen capture portal not available");
             }
             Err(error)
         }
@@ -84,9 +84,8 @@ async fn start_portal(token_file: Option<&Path>) -> Result<mpsc::Sender<CaptureR
         .map(|token| token.trim().to_owned())
         .filter(|token| !token.is_empty());
     tracing::info!(
-        target: "baras::capture",
         restore_requested = restore_token.is_some(),
-        "opening screen capture portal"
+        "Opening the screen capture portal"
     );
 
     portal
@@ -126,14 +125,13 @@ async fn start_portal(token_file: Option<&Path>) -> Result<mpsc::Sender<CaptureR
     let tx = spawn_stream(fd, node, origin, logical)?;
 
     tracing::info!(
-        target: "baras::capture",
         backend = "pipewire-portal",
         node,
         origin = ?origin,
         logical_size = ?logical,
         restore_token = new_token.is_some(),
         on_demand = true,
-        "screen capture portal ready"
+        "Screen capture portal ready"
     );
 
     if let (Some(path), Some(token)) = (token_file, new_token) {
@@ -143,9 +141,8 @@ async fn start_portal(token_file: Option<&Path>) -> Result<mpsc::Sender<CaptureR
             .and_then(|_| std::fs::write(path, token));
         if let Err(error) = saved {
             tracing::warn!(
-                target: "baras::capture",
                 error = %error,
-                "could not save screen capture permission"
+                "Screen capture permission not saved"
             );
         }
     }
@@ -204,7 +201,7 @@ fn spawn_stream(
         .spawn(move || {
             if let Err(error) = run_stream(fd, node, origin, logical, rx, &ready_tx) {
                 let _ = ready_tx.send(Err(error.to_string()));
-                tracing::warn!(target: "baras::capture", error = %error, "PipeWire capture stopped");
+                tracing::warn!(error = %error, "PipeWire capture stopped");
             }
         })
         .map_err(|e| CaptureError::Failed(format!("could not start PipeWire: {e}")))?;
@@ -256,13 +253,12 @@ fn run_stream(
                 let size = data.format.size();
                 let frame_mib = f64::from(size.width) * f64::from(size.height) * 4.0 / (1024.0 * 1024.0);
                 tracing::info!(
-                    target: "baras::capture",
                     backend = "pipewire-portal",
                     format = ?data.format.format(),
                     width = size.width,
                     height = size.height,
                     frame_mib,
-                    "screen capture stream ready"
+                    "Screen capture stream ready"
                 );
                 data.format_logged = true;
             }
