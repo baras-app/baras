@@ -15,7 +15,7 @@ chrono = { workspace = true, features = ["serde"] }
 confy = { version = "2.0.0", features = ["toml_conf"] }
 dirs = { workspace = true }
 hashbrown = { workspace = true }
-notify = "8.2"
+notify = "9.0"
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
