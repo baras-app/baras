@@ -115,7 +115,7 @@ body:
       label: Log output
       description: |
         If applicable, attach the relevant BARAS log file or paste the error.
-        Logs are located at `~/.config/baras/logs/` (Linux/macOS) or `%APPDATA%\baras\logs\` (Windows).
+        The log is `baras.log` in `%APPDATA%\baras\` (Windows), `~/Library/Application Support/baras/` (macOS) or `~/.config/baras/` (Linux).
       render: shell
 
   - type: checkboxes

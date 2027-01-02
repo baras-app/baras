@@ -25,9 +25,9 @@ that lies on top.
 
 **1. Create the file** in your user folder, with any name you like. Its `[area]` says what it is about.
 
-For the app, the user folder is `~/.config/baras/definitions/encounters/` on Linux and
-`%APPDATA%\baras\definitions\encounters\` on Windows. For `baras-cli` it is the folder you pass with
-`--user-definitions`. A file such as `the_dread_fortress_custom.toml` there holds what you changed in the app's Encounter
+For the app, the user folder is `~/.config/baras/definitions/encounters/` on Linux,
+`%APPDATA%\baras\definitions\encounters\` on Windows and `~/Library/Application Support/baras/definitions/encounters/` on
+macOS. For `baras-cli` it is the folder you pass with `--user-definitions`. A file such as `the_dread_fortress_custom.toml` there holds what you changed in the app's Encounter
 Builder. You can add to it or make another file beside it.
 
 **2. Add this:**
@@ -176,7 +176,7 @@ For an area BARAS doesn't have, a file works the same way: give it an `[area]` w
 
 ### Effects
 
-In the app, your effects are in `~/.config/baras/definitions/effects.toml`, with `version = 3` at the top. An entry whose
+In the app, your effects are in `definitions/effects.toml`, beside that `encounters` folder, with `version = 3` at the top. An entry whose
 `id` is a bundled effect changes only the fields it names, with `reset` to clear one, as in encounters.
 
 An entry with a new id is a complete effect of your own. If the file has a mistake, none of it is used until you fix it. BARAS
