@@ -3,6 +3,7 @@ use baras_types::events;
 use baras_types::{AppConfig, ConfigEdit, OverlayBehavior};
 use tauri::{Emitter, Manager};
 
+use crate::overlay::{OverlayManager, SharedOverlayState};
 use crate::service::ServiceCommand;
 use crate::state::MutexExt;
 
@@ -52,6 +53,22 @@ impl ServiceHandle {
         .await
     }
 
+    pub async fn load_profile(&self, name: &str) -> Result<(), String> {
+        self.edit_config(|config| config.load_profile(name).map_err(|e| e.to_string()))
+            .await?;
+
+        let overlay_state = self.app_handle.state::<SharedOverlayState>();
+        if let Ok(mut state) = overlay_state.lock() {
+            state.move_mode = false;
+            state.placed.clear();
+        }
+        self.set_rearrange_mode(false);
+
+        // No flush: the new profile's positions apply as-is.
+        OverlayManager::refresh_settings(&overlay_state, self, false).await?;
+        Ok(())
+    }
+
     /// Run after the lock is released
     async fn apply_changes(&self, old: &AppConfig, new: &AppConfig) -> Result<(), String> {
         crate::service::apply_runtime_settings(new);
@@ -79,8 +96,8 @@ impl ServiceHandle {
             )
         };
         if hides(old_behavior) != hides(new_behavior) {
-            let overlay_state = self.app_handle.state::<crate::overlay::SharedOverlayState>();
-            crate::overlay::OverlayManager::reconcile_auto_hide(&overlay_state, self).await;
+            let overlay_state = self.app_handle.state::<SharedOverlayState>();
+            OverlayManager::reconcile_auto_hide(&overlay_state, self).await;
         }
         if old_behavior.follow_data_explorer && !new_behavior.follow_data_explorer {
             self.show_fight_on_overlays(None).await;

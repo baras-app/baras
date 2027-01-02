@@ -8,9 +8,9 @@ use baras_engine::shown;
 use baras_engine::timers::history::{TIMER_HISTORY_FILE, TimerHistory};
 use baras_engine::timers::{TimerPreferences, boss_counter_key, boss_phase_key, boss_timer_key};
 use baras_types::{
-    AreaListItem, AreaType, BossEditItem, BossEncounterDefinition, BossTimerDefinition, BossWithPathResponse,
-    CounterDefinition, EncounterItem, EncounterItemKind, ExportResult, ImportBossPreview, ImportItemDiff,
-    ImportPreview, NewAreaRequest, PhaseDefinition,
+    AreaListItem, AreaType, BossEditItem, BossEncounterDefinition, BossNotesInfo, BossTimerDefinition,
+    BossWithPathResponse, CounterDefinition, EncounterItem, EncounterItemKind, ExportResult, ImportBossPreview,
+    ImportItemDiff, ImportPreview, NewAreaRequest, PhaseDefinition,
 };
 
 use crate::paths::bundled_encounters_dir;
@@ -756,8 +756,6 @@ pub async fn update_boss_is_final_boss(
 // ═══════════════════════════════════════════════════════════════════════════════
 // Boss Notes Selector (for Session tab)
 // ═══════════════════════════════════════════════════════════════════════════════
-
-pub use baras_types::BossNotesInfo;
 
 #[tauri::command]
 pub async fn get_area_bosses_for_notes(service: State<'_, ServiceHandle>) -> Result<Vec<BossNotesInfo>, String> {

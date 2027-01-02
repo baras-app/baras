@@ -81,6 +81,8 @@ impl AutoHideState {
 
 // ─── Shared State ────────────────────────────────────────────────────────────
 
+/// Whoever holds two locks took them in this order: `session`, the `LiveSession` in it, `config` or `logs`, then a
+/// `Mutex`. Two of those: `pull_index`, `library_meta`, `character_store`; or `raid_registry`, `ability_roster`.
 pub struct SharedState {
     pub config: RwLock<AppConfig>,
     pub logs: RwLock<KnownLogs>,

@@ -10,10 +10,9 @@ use flate2::write::GzEncoder;
 use reqwest::multipart::{Form, Part};
 use tauri::State;
 
-use crate::service::ServiceHandle;
+use crate::service::{ServiceHandle, USER_AGENT};
 
 const PARSELY_URL: &str = "https://parsely.io/api/upload2";
-pub(crate) const USER_AGENT: &str = "BARAS v0.1.0";
 const REFERER: &str = "baras-app";
 const PARSELY_DOWN: &str =
     "Parsely is most likely having problems. Try again later, or upload the log on the parsely.io website.";

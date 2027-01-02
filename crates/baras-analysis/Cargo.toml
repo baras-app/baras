@@ -17,7 +17,6 @@ query = ["dep:datafusion", "dep:hashbrown", "dep:phf", "dep:tokio"]
 arrow = { workspace = true, features = ["ipc"] }
 baras-engine = { workspace = true }
 baras-types = { workspace = true }
-chrono = { workspace = true }
 datafusion = { version = "56", default-features = false, optional = true, features = [
   "parquet",
   "sql",

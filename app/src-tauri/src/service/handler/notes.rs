@@ -1,3 +1,5 @@
+use baras_types::BossNotesInfo;
+
 use crate::service::ServiceCommand;
 
 use super::ServiceHandle;
@@ -14,9 +16,9 @@ impl ServiceHandle {
         crate::service::definitions::first_boss_notes(session.bosses())
     }
 
-    pub async fn get_area_bosses_for_notes(&self) -> Vec<crate::commands::BossNotesInfo> {
+    pub async fn get_area_bosses_for_notes(&self) -> Vec<BossNotesInfo> {
         let bosses = self.shared.read_session(|session| {
-            let info = |boss: &baras_engine::dsl::LoadedBoss| crate::commands::BossNotesInfo {
+            let info = |boss: &baras_engine::dsl::LoadedBoss| BossNotesInfo {
                 id: boss.id.clone(),
                 name: boss.name.clone(),
                 has_notes: boss.notes.as_ref().is_some_and(|n| !n.is_empty()),

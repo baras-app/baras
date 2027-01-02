@@ -509,42 +509,13 @@ pub async fn save_profile(
         .await
 }
 
-pub async fn apply_profile(
-    name: &str,
-    handle: &ServiceHandle,
-    overlay_state: &SharedOverlayState,
-) -> Result<(), String> {
-    handle
-        .edit_config(|config| config.load_profile(name).map_err(|e| e.to_string()))
-        .await?;
-
-    if let Ok(mut state) = overlay_state.lock() {
-        state.move_mode = false;
-        state.placed.clear();
-    }
-    handle.set_rearrange_mode(false);
-
-    // No flush: the new profile's positions apply as-is.
-    OverlayManager::refresh_settings(overlay_state, handle, false).await?;
-
-    Ok(())
+#[tauri::command]
+pub async fn load_profile(name: String, handle: State<'_, ServiceHandle>) -> Result<(), String> {
+    handle.load_profile(&name).await
 }
 
 #[tauri::command]
-pub async fn load_profile(
-    name: String,
-    handle: State<'_, ServiceHandle>,
-    overlay_state: State<'_, SharedOverlayState>,
-) -> Result<(), String> {
-    apply_profile(&name, &handle, &overlay_state).await
-}
-
-#[tauri::command]
-pub async fn delete_profile(
-    name: String,
-    handle: State<'_, ServiceHandle>,
-    overlay_state: State<'_, SharedOverlayState>,
-) -> Result<(), String> {
+pub async fn delete_profile(name: String, handle: State<'_, ServiceHandle>) -> Result<(), String> {
     let dir = profiles_dir()?;
     let (was_active, next_active) = handle
         .edit_config(|config| {
@@ -557,7 +528,7 @@ pub async fn delete_profile(
     // The open profile is gone: switch to the one that took its place, so the
     // live layout (which now saves itself) isn't written over that profile
     if was_active && let Some(next) = next_active {
-        apply_profile(&next, &handle, &overlay_state).await?;
+        handle.load_profile(&next).await?;
     }
     Ok(())
 }

@@ -23,7 +23,7 @@ use super::ServiceHandle;
 
 mod challenges;
 mod tables;
-use crate::commands::USER_AGENT;
+use super::USER_AGENT;
 use crate::state::MutexExt;
 pub(super) use tables::boss_table;
 use tables::{AreaTables, DUMMY_TABLE, FightTables};

@@ -13,7 +13,7 @@ use sha2::{Digest, Sha256};
 
 use baras_types::MapDefinition;
 
-use crate::commands::USER_AGENT;
+use super::USER_AGENT;
 
 /// jsDelivr's mirror of the maps repository's main branch
 const REPO_URL: &str = "https://cdn.jsdelivr.net/gh/baras-app/baras-maps@main";

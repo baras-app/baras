@@ -72,6 +72,9 @@ use crate::audio::{AudioEvent, AudioSender, AudioService};
 use crate::state::MutexExt;
 use tracing::{debug, info, warn};
 
+/// Parsely and the map download
+pub(crate) const USER_AGENT: &str = "BARAS v0.1.0";
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Service Commands
 // ─────────────────────────────────────────────────────────────────────────────
@@ -406,8 +409,7 @@ impl CombatService {
                 None
             });
         if let Some(profile_name) = target {
-            let overlay_state = self.app_handle.state::<crate::overlay::SharedOverlayState>();
-            match crate::commands::apply_profile(&profile_name, &service_handle, &overlay_state).await {
+            match service_handle.load_profile(&profile_name).await {
                 Ok(()) => {
                     info!(?context, profile = profile_name, "Switched the profile");
                     let _ = self.app_handle.emit(events::PROFILE_AUTO_SWITCHED, &profile_name);
