@@ -4273,11 +4273,15 @@ button.aggro-key:hover {
 
 .fight-area .sidebar-section-header {
   margin: 0;
-  /* The arrow starts where the names of the rows below do */
+  /* The name starts where those of the rows below do */
   padding-left: calc(2px + 0.75em);
-  gap: 0.5rem;
   border-radius: 0;
   background: rgba(var(--fg-rgb), 0.07);
+}
+
+.fight-area .section-name {
+  display: flex;
+  align-items: baseline;
 }
 
 .fight-area .section-meta {
@@ -4294,9 +4298,11 @@ button.aggro-key:hover {
   border-bottom: 2px solid var(--border-light);
 }
 
+/* As wide as the buttons below it, so it stands over the last one */
 .fight-area .sidebar-section-header .collapse-icon {
   flex-shrink: 0;
-  width: 1rem;
+  margin-left: auto;
+  width: 1.4rem;
   color: var(--text-secondary);
 }
 

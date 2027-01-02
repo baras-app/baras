@@ -173,13 +173,16 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
                                             }
                                             collapsed_sections.set(set);
                                         },
-                                        i { class: "fa-solid {chevron_class} collapse-icon" }
                                         // Name on its own line so the meta and buttons never squeeze it
-                                        div { class: if one_line { "section-lines one-line" } else { "section-lines" },
-                                            span { class: "section-area", "data-hint": "{area_name}", "{area_name}" }
-                                            if one_line {
-                                                span { class: "section-count", " ({area_encounters.len()})" }
-                                            } else {
+                                        div { class: "section-lines",
+                                            div { class: "section-name",
+                                                span { class: "section-area", "data-hint": "{area_name}", "{area_name}" }
+                                                if one_line {
+                                                    span { class: "section-count", " ({area_encounters.len()})" }
+                                                }
+                                                i { class: "fa-solid {chevron_class} collapse-icon" }
+                                            }
+                                            if !one_line {
                                             div { class: "section-meta",
                                                 if let Some(diff) = difficulty {
                                                     span { class: "section-difficulty", "data-hint": "{diff}", "{baras_types::short_difficulty(&diff)} • " }
