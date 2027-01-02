@@ -2,12 +2,13 @@
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 
 use baras_core::history::{HistoryHeader, LogHistory, history_dir, history_file_for};
 use baras_core::library::{ArchivedLog, archived_logs};
 use baras_core::worker::ParseWorkerOutput;
 use baras_engine::log::LogIndex;
+use baras_engine::shown;
 use baras_types::history::BackfillEvent;
 
 /// False once the app closed the pipe, so the run stops instead of `println!` panicking.
@@ -22,7 +23,7 @@ pub fn run(log_dir: &Path, definitions_dir: Option<&Path>, stale_only: bool, ski
     let tmp_out = history_dir().map_err(|e| e.to_string())?.join(".backfill-tmp");
 
     let index =
-        LogIndex::list(log_dir, LogIndex::default()).map_err(|e| format!("Cannot read {}: {e}", log_dir.display()))?;
+        LogIndex::list(log_dir, LogIndex::default()).map_err(|e| format!("Cannot read {}: {e}", shown(log_dir)))?;
     let mut files: Vec<Source> = index
         .logs()
         .iter()
@@ -59,7 +60,7 @@ pub fn run(log_dir: &Path, definitions_dir: Option<&Path>, stale_only: bool, ski
                 Ok(p) => Some(p),
                 Err(e) => {
                     failed += 1;
-                    eprintln!("[{}/{total}] {name}: cannot extract archive ({e})", i + 1);
+                    tracing::warn!(log = name, error = %e, "Archive not extracted, left out of the history");
                     continue;
                 }
             },
@@ -70,28 +71,13 @@ pub fn run(log_dir: &Path, definitions_dir: Option<&Path>, stale_only: bool, ski
         if let Some(defs) = definitions_dir {
             cmd.arg(defs);
         }
-        cmd.arg("--summary-only").stdout(Stdio::piped()).stderr(Stdio::null());
+        cmd.arg("--summary-only");
 
-        let output = match cmd.output().and_then(|o| {
-            if o.status.success() {
-                Ok(o.stdout)
-            } else {
-                Err(std::io::Error::other(format!("exit {:?}", o.status.code())))
-            }
-        }) {
-            Ok(stdout) => stdout,
+        let parsed = match ParseWorkerOutput::from_process(cmd.output()) {
+            Ok(parsed) => parsed,
             Err(e) => {
                 failed += 1;
-                eprintln!("[{}/{total}] {name}: worker failed ({e})", i + 1);
-                continue;
-            }
-        };
-
-        let parsed: ParseWorkerOutput = match serde_json::from_slice(&output) {
-            Ok(p) => p,
-            Err(e) => {
-                failed += 1;
-                eprintln!("[{}/{total}] {name}: bad worker output ({e})", i + 1);
+                tracing::warn!(log = name, error = %e, "Log not parsed, left out of the history");
                 continue;
             }
         };
@@ -128,7 +114,12 @@ pub fn run(log_dir: &Path, definitions_dir: Option<&Path>, stale_only: bool, ski
                     recorded_logs += 1;
                     recorded_pulls += pulls;
                 }
-                eprintln!("[{}/{total}] {name}: {pulls} pulls ({} ms)", i + 1, parsed.elapsed_ms);
+                tracing::debug!(
+                    log = name,
+                    pulls,
+                    elapsed_ms = parsed.elapsed_ms as u64,
+                    "Log added to the history"
+                );
                 if !emit(&BackfillEvent::Progress {
                     current: (i + 1) as u32,
                     total: total as u32,
@@ -141,15 +132,21 @@ pub fn run(log_dir: &Path, definitions_dir: Option<&Path>, stale_only: bool, ski
             }
             Err(e) => {
                 failed += 1;
-                eprintln!("[{}/{total}] {name}: save failed ({e})", i + 1);
+                tracing::warn!(log = name, error = %e, "History not saved, the log is left out");
             }
         }
     }
 
     let _ = std::fs::remove_dir_all(&tmp_out);
     let elapsed_secs = started.elapsed().as_secs_f32();
-    eprintln!(
-        "Backfill done: {recorded_pulls} pulls across {recorded_logs} logs, {failed} failed, {skipped} skipped, {total} scanned in {elapsed_secs:.1}s"
+    tracing::info!(
+        pulls = recorded_pulls,
+        logs = recorded_logs,
+        failed,
+        skipped,
+        scanned = total,
+        elapsed_secs,
+        "History scan finished"
     );
     emit(&BackfillEvent::Done {
         pulls: recorded_pulls as u32,

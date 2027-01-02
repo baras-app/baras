@@ -127,10 +127,10 @@ fn setup(
     app.handle().manage(audio_tx.clone());
 
     if let Err(e) = baras_core::session_folders::clear_data_dir() {
-        tracing::error!(error = %e, "Failed to clear data directory");
+        tracing::warn!(error = %e, "Old fight data not removed");
     }
     if let Err(e) = baras_core::session_folders::clear_compare_dir() {
-        tracing::error!(error = %e, "Failed to clear compare directory");
+        tracing::warn!(error = %e, "Old compare data not removed");
     }
 
     // Off the main thread so the settings font picker fills instantly
@@ -168,7 +168,9 @@ fn setup(
     // Not supported on Wayland
     hotkeys::spawn_register_hotkeys(app.handle().clone(), overlay_state.clone(), handle);
 
-    let _ = tray::setup_tray(app.handle());
+    if let Err(e) = tray::setup_tray(app.handle()) {
+        tracing::error!(error = %e, "Failed to add the tray icon");
+    }
     #[cfg(target_os = "linux")]
     desktop_entry::repair_if_stale();
     #[cfg(windows)]
@@ -254,9 +256,8 @@ pub fn run() {
     let problems = baras_core::mac_folders::bring_over();
     baras_core::log_folder::environment::init(std::env::args().skip(1));
 
-    // Guard must outlive app for buffered log flushing
-    let _logging_guard = logging::init();
-    logging::install_panic_hook();
+    let context = tauri::generate_context!();
+    logging::start(context.config().version.as_deref());
     #[cfg(target_os = "macos")]
     for problem in problems {
         tracing::warn!("{problem}");
@@ -301,14 +302,14 @@ pub fn run() {
         .manage(updater::PendingUpdate::default())
         .on_window_event(on_window_event)
         .invoke_handler(invoke_handler())
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while running tauri application")
-        .run(|_app, _event| {
+        .run(|_app, event| match event {
             // Dock icon clicked. `has_visible_windows` counts overlays, so it can't tell
             #[cfg(target_os = "macos")]
-            if let tauri::RunEvent::Reopen { .. } = _event {
-                main_window::show(_app);
-            }
+            tauri::RunEvent::Reopen { .. } => main_window::show(_app),
+            tauri::RunEvent::Exit => tracing::info!("BARAS closed"),
+            _ => {}
         });
 }
 
