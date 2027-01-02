@@ -294,7 +294,7 @@ class Check:
             raise Failed("its main window is not on screen")
         page = self.results / "main-window.png"
         call("screencapture", "-x", "-o", "-t", "png", "-l", main["id"], page)
-        details["page_colors"] = len(set(logic.Picture(page.read_bytes()).pixels))
+        details["page_colors"] = logic.Picture(page.read_bytes()).page_colors()
         if details["page_colors"] < 30:
             raise Failed("its page is blank")
         return f"up for 30 s, {len(seed.OVERLAYS)} overlays and the page drawn"
@@ -533,6 +533,7 @@ class Check:
         environment = {
             "macos": call("sw_vers", "-productVersion").strip(),
             "machine": call("uname", "-m").strip(),
+            "cores": int(call("sysctl", "-n", "hw.physicalcpu_max")),
             "baras": self.version,
             "may_send_input": self.desktop("windows")["may_send_input"],
             "display": self.desktop("display"),

@@ -98,6 +98,10 @@ class Picture:
             for x in range(0, self.width * size, size)
         ]
 
+    def page_colors(self) -> int:
+        """Of a picture of the main window. Its title bar has enough colors to hide an empty page."""
+        return len(set(self.pixels[len(self.pixels) // 4 :]))
+
     def average(self) -> tuple:
         return tuple(sum(pixel[i] for pixel in self.pixels) / len(self.pixels) for i in range(3))
 
