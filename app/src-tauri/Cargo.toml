@@ -47,9 +47,6 @@ zip = { workspace = true }
 base64 = "0.23"
 pulldown-cmark = "0.13"
 tracing = { workspace = true }
-tracing-subscriber = { workspace = true }
-tracing-appender = { workspace = true }
-rolling-file = { workspace = true }
 # Recognition model is downloaded on first use, not bundled.
 baras-raid-ocr = { workspace = true }
 futures-util = { workspace = true, default-features = true }

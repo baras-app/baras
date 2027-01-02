@@ -163,4 +163,17 @@ impl ParseWorkerOutput {
             elapsed_ms: 0,
         }
     }
+
+    /// Of a worker that has ended. One that failed says why on standard error
+    pub fn from_process(ended: std::io::Result<std::process::Output>) -> Result<Self, String> {
+        let output = ended.map_err(|e| format!("the parse worker did not start: {e}"))?;
+        if !output.status.success() {
+            return Err(failure(output.status, &output.stderr));
+        }
+        serde_json::from_slice(&output.stdout).map_err(|e| format!("the parse worker's answer is not readable: {e}"))
+    }
+}
+
+pub fn failure(status: std::process::ExitStatus, stderr: &[u8]) -> String {
+    format!("{} ({status})", String::from_utf8_lossy(stderr).trim())
 }

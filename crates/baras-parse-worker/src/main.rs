@@ -11,7 +11,7 @@ use baras_core::history::entry_before;
 use baras_core::log_folder::parse_log_filename;
 use baras_core::worker::ParseWorkerOutput;
 use baras_engine::log::{LogDate, LogParser, LogPosition, without_ending};
-use baras_engine::{Checkpoint, CombatEvent, Encounters, Engine, Opening, TimerScope};
+use baras_engine::{Checkpoint, CombatEvent, Encounters, Engine, Opening, TimerScope, shown};
 use encoding_rs::WINDOWS_1252;
 use memchr::memchr_iter;
 use memmap2::Mmap;
@@ -19,31 +19,6 @@ use rayon::prelude::*;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use tracing_subscriber::filter::EnvFilter;
-
-fn init_logging() {
-    let filter = EnvFilter::builder()
-        .with_default_directive(tracing::Level::INFO.into())
-        .from_env_lossy();
-
-    if let Ok(path) = std::env::var("BARAS_LOG_PATH")
-        && let Ok(file) = std::fs::OpenOptions::new().create(true).append(true).open(&path)
-    {
-        tracing_subscriber::fmt()
-            .with_env_filter(filter)
-            .with_target(true)
-            .with_ansi(false)
-            .with_writer(file)
-            .init();
-        return;
-    }
-
-    tracing_subscriber::fmt()
-        .with_env_filter(filter)
-        .with_target(true)
-        .with_writer(std::io::stderr)
-        .init();
-}
 
 fn main() {
     #[cfg(debug_assertions)]
@@ -51,71 +26,53 @@ fn main() {
         println!("{}", env!("BARAS_DEV_BUILD_ID"));
         return;
     }
-    init_logging();
-    // The app discards stderr, so panic text goes to the log too
-    let default_hook = std::panic::take_hook();
-    std::panic::set_hook(Box::new(move |info| {
-        tracing::error!(%info, "Parse worker panicked");
-        default_hook(info);
-    }));
+    baras_core::app_log::init_worker();
 
-    let raw_args: Vec<String> = std::env::args().collect();
+    if let Err(e) = start(std::env::args().collect()) {
+        // Whoever started this process logs it
+        let _ = writeln!(std::io::stderr(), "{e}");
+        std::process::exit(1);
+    }
+}
 
+fn start(raw_args: Vec<String>) -> Result<(), String> {
     if raw_args.get(1).is_some_and(|a| a == "--backfill") {
         let stale_only = raw_args.iter().any(|a| a == "--stale-only");
         let skip_cloud = raw_args.iter().any(|a| a == "--skip-cloud");
         let positional: Vec<&String> = raw_args.iter().skip(2).filter(|a| !a.starts_with("--")).collect();
-        let Some(log_dir) = positional.first() else {
-            eprintln!("Usage: baras-parse-worker --backfill <log_dir> [definitions_dir] [--stale-only] [--skip-cloud]");
-            std::process::exit(1);
-        };
+        let log_dir = positional
+            .first()
+            .ok_or("Usage: baras-parse-worker --backfill <log_dir> [definitions_dir] [--stale-only] [--skip-cloud]")?;
         let defs = positional.get(1).map(PathBuf::from);
-        if let Err(e) = backfill::run(Path::new(log_dir), defs.as_deref(), stale_only, skip_cloud) {
-            eprintln!("Backfill failed: {e}");
-            std::process::exit(1);
-        }
-        return;
+        return backfill::run(Path::new(log_dir), defs.as_deref(), stale_only, skip_cloud);
     }
 
     let summary_only = raw_args.iter().any(|a| a == "--summary-only");
     let args: Vec<String> = raw_args.into_iter().filter(|a| !a.starts_with("--")).collect();
     if args.len() < 4 {
-        tracing::error!(
-            "Usage: baras-parse-worker <file_path> <session_id> <output_dir> [definitions_dir] [--summary-only]"
+        return Err(
+            "Usage: baras-parse-worker <file_path> <session_id> <output_dir> [definitions_dir] [--summary-only]".into(),
         );
-        std::process::exit(1);
     }
 
     let file_path = PathBuf::from(&args[1]);
     let output_dir = PathBuf::from(&args[3]);
     let definitions_dir = args.get(4).map(PathBuf::from);
-
-    if let Err(e) = fs::create_dir_all(&output_dir) {
-        tracing::error!(error = %e, "Failed to create output dir");
-        std::process::exit(1);
-    }
+    fs::create_dir_all(&output_dir).map_err(|e| format!("Failed to create {}: {e}", shown(&output_dir)))?;
 
     let encounters = baras_core::definitions::encounters(definitions_dir.as_deref()).with_scope(TimerScope::ForPhases);
     if encounters.areas().is_empty() {
-        tracing::warn!("No encounter definitions");
+        tracing::warn!("No encounter definitions, the fights have no bosses");
     }
 
     let timer = std::time::Instant::now();
-
-    match parse_file(&file_path, &output_dir, encounters, summary_only) {
-        Ok(mut output) => {
-            output.elapsed_ms = timer.elapsed().as_millis();
-
-            // A closed pipe means the app is gone
-            if let Ok(json) = serde_json::to_string(&output) {
-                let _ = writeln!(std::io::stdout(), "{json}");
-            }
-        }
-        Err(e) => {
-            tracing::error!(error = %e, "Parse error");
-            std::process::exit(1);
-        }
+    let mut output = parse_file(&file_path, &output_dir, encounters, summary_only)?;
+    output.elapsed_ms = timer.elapsed().as_millis();
+    // A closed pipe means the app is gone
+    if let Ok(json) = serde_json::to_string(&output) {
+        let _ = writeln!(std::io::stdout(), "{json}");
     }
+    Ok(())
 }
 
 /// A log written to in the last few minutes may still be open in the game
@@ -139,8 +96,8 @@ fn parse_file(
         .map(|(_, dt)| dt)
         .ok_or("Invalid log filename")?;
 
-    let file = fs::File::open(file_path).map_err(|e| format!("Failed to open file: {}", e))?;
-    let mmap = unsafe { Mmap::map(&file).map_err(|e| format!("Failed to mmap: {}", e))? };
+    let file = fs::File::open(file_path).map_err(|e| format!("Failed to open {}: {e}", shown(file_path)))?;
+    let mmap = unsafe { Mmap::map(&file).map_err(|e| format!("Failed to map {}: {e}", shown(file_path)))? };
     let bytes = mmap.as_ref();
 
     let mut line_ranges: Vec<(usize, usize)> = Vec::new();
@@ -234,7 +191,7 @@ fn run(
         let write = |pull: FightRows| {
             scope.spawn(move |_| {
                 if let Err(e) = pull.write(output_dir) {
-                    tracing::error!(error = %e, "Pull not saved");
+                    tracing::error!(error = %e, "Failed to write a fight's data");
                 }
             });
         };

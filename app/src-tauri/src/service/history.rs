@@ -4,10 +4,11 @@ use std::sync::atomic::Ordering;
 use tauri::{AppHandle, Emitter};
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::sync::RwLock;
-use tracing::{info, warn};
+use tracing::{error, info, warn};
 
 use baras_core::history::LogHistory;
 use baras_core::worker::ParseWorkerOutput;
+use baras_engine::shown;
 use baras_types::history::BackfillEvent;
 
 use super::LiveSession;
@@ -88,6 +89,18 @@ pub async fn worker_binary() -> Result<PathBuf, String> {
     Ok(path)
 }
 
+/// It writes to this app's log file and is in the same game environment
+async fn worker_command() -> Result<std::process::Command, String> {
+    let mut cmd = std::process::Command::new(worker_binary().await?);
+    if let Some(log_path) = baras_core::app_log::path() {
+        cmd.env(baras_core::app_log::LOG_PATH_ENV, log_path);
+    }
+    if let Some(env) = baras_core::paths::environment() {
+        cmd.env(baras_core::paths::ENVIRONMENT_ENV, env);
+    }
+    Ok(cmd)
+}
+
 /// Blocking thread so it doesn't stall the runtime.
 pub async fn run_worker(
     log: &Path,
@@ -95,33 +108,14 @@ pub async fn run_worker(
     out_dir: &Path,
     definitions_dir: Option<&Path>,
 ) -> Result<ParseWorkerOutput, String> {
-    let worker = worker_binary()
-        .await
-        .map_err(|e| format!("Failed to spawn subprocess: {e}"))?;
-    let mut cmd = std::process::Command::new(&worker);
+    let mut cmd = worker_command().await?;
     cmd.arg(log).arg(session_id).arg(out_dir);
     if let Some(dir) = definitions_dir {
         cmd.arg(dir);
     }
-    if let Some(log_path) = baras_core::paths::data_dir().map(|p| p.join("baras.log")) {
-        cmd.env("BARAS_LOG_PATH", &log_path);
-    }
-    if let Some(env) = baras_core::paths::environment() {
-        cmd.env(baras_core::paths::ENVIRONMENT_ENV, env);
-    }
-    let output = tokio::task::spawn_blocking(move || cmd.output())
+    tokio::task::spawn_blocking(move || ParseWorkerOutput::from_process(cmd.output()))
         .await
-        .unwrap_or_else(|e| Err(std::io::Error::other(e)))
-        .map_err(|e| format!("Failed to spawn subprocess: {e}"))?;
-    if !output.status.success() {
-        return Err(format!(
-            "Subprocess failed: {}",
-            String::from_utf8_lossy(&output.stderr)
-        ));
-    }
-    let result = String::from_utf8(output.stdout).map_err(|e| format!("Invalid UTF-8: {e}"))?;
-    serde_json::from_str(&result)
-        .map_err(|e| format!("JSON parse error: {} (input: {})", e, &result[..result.len().min(500)]))
+        .map_err(|e| e.to_string())?
 }
 
 /// Only one backfill runs at a time. One the player did not ask for leaves logs in iCloud alone.
@@ -142,14 +136,13 @@ pub async fn run_backfill(
     let log_dir = PathBuf::from(shared.config.read().await.log_directory.clone());
     let definitions_dir = crate::paths::bundled_encounters_dir(&app);
 
-    let worker = match worker_binary().await {
-        Ok(worker) => worker,
+    let mut cmd = match worker_command().await {
+        Ok(cmd) => cmd,
         Err(e) => {
             shared.history_backfill_running.store(false, Ordering::SeqCst);
             return Err(e);
         }
     };
-    let mut cmd = tokio::process::Command::new(worker);
     cmd.arg("--backfill").arg(&log_dir);
     if let Some(defs) = definitions_dir {
         cmd.arg(defs);
@@ -160,20 +153,14 @@ pub async fn run_backfill(
     if skip_cloud {
         cmd.arg("--skip-cloud");
     }
-    if let Some(log_path) = baras_core::paths::data_dir().map(|p| p.join("baras.log")) {
-        cmd.env("BARAS_LOG_PATH", log_path);
-    }
-    if let Some(env) = baras_core::paths::environment() {
-        cmd.env(baras_core::paths::ENVIRONMENT_ENV, env);
-    }
     cmd.env(
         baras_core::library::ARCHIVE_DIR_ENV,
         baras_core::library::archive_path(),
     );
     cmd.stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::null());
+        .stderr(std::process::Stdio::piped());
 
-    let mut child = match cmd.spawn() {
+    let mut child = match tokio::process::Command::from(cmd).spawn() {
         Ok(c) => c,
         Err(e) => {
             shared.history_backfill_running.store(false, Ordering::SeqCst);
@@ -182,7 +169,7 @@ pub async fn run_backfill(
     };
     let stdout = child.stdout.take().ok_or("Worker stdout unavailable")?;
     shared.history_backfill_cancel.store(false, Ordering::SeqCst);
-    info!(log_dir = %log_dir.display(), "History backfill started");
+    info!(folder = %shown(&log_dir), stale_only, "History scan started");
 
     tokio::spawn(async move {
         let started = std::time::Instant::now();
@@ -196,7 +183,7 @@ pub async fn run_backfill(
                         Ok(event) => {
                             let _ = app.emit(BACKFILL_EVENT, &event);
                         }
-                        Err(e) => warn!(error = %e, "Unparseable backfill line"),
+                        Err(e) => warn!(error = %e, "History scan sent a line that is not readable"),
                     },
                     _ => break,
                 },
@@ -209,11 +196,14 @@ pub async fn run_backfill(
                 }
             }
         }
-        match child.wait().await {
-            Ok(_) if cancelled => info!("History backfill canceled"),
-            Ok(status) if status.success() => info!("History backfill finished"),
-            Ok(status) => warn!(?status, "History backfill exited abnormally"),
-            Err(e) => warn!(error = %e, "History backfill wait failed"),
+        match child.wait_with_output().await {
+            Ok(_) if cancelled => info!("History scan canceled"),
+            // It logs its own result
+            Ok(output) if output.status.success() => {}
+            Ok(output) => {
+                error!(error = %baras_core::worker::failure(output.status, &output.stderr), "History scan failed")
+            }
+            Err(e) => error!(error = %e, "History scan failed"),
         }
         if cancelled {
             // The worker never got to report, so close the loop for the UI
