@@ -66,7 +66,7 @@ jobs:
 
       - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
 
-  # Every native crate. The tests cover the parser, signal pipeline and DSL,
+  # Every native crate, and the frontend's tests. They cover the parser, signal pipeline and DSL,
   # including one that parses every bundled encounter and effect definition.
   native:
     runs-on: ubuntu-24.04
@@ -105,14 +105,17 @@ jobs:
         run: cargo clippy --locked --workspace --exclude app-ui --all-targets -- -D warnings
 
       - name: Test
-        run: cargo test --locked --workspace --exclude app-ui
+        run: cargo test --locked --workspace
 
       # Stricter than loading them: unknown fields, references to nothing, duplicate ids
       - name: Check the bundled definitions with baras-cli
         shell: bash
         run: |
-          cargo run --locked -p baras-cli -- check definitions --definitions definitions 2>&1 \
-            | { grep -v 'warning\[' || true; }
+          cargo run --locked -p baras-cli -- check definitions --definitions definitions 2>&1 | tee "$RUNNER_TEMP/check.txt"
+          if grep -q 'warning\[' "$RUNNER_TEMP/check.txt"; then
+            echo "::error::baras-cli check has warnings"
+            exit 1
+          fi
 
   frontend:
     runs-on: ubuntu-24.04
@@ -173,7 +176,7 @@ jobs:
       # Runs even when clippy fails, so one run reports both
       - name: Test
         if: ${{ !cancelled() }}
-        run: cargo test --locked --workspace --exclude app-ui
+        run: cargo test --locked --workspace
 
   # Whether master changed something the macOS job looks at. Compared with the
   # last commit that passed rather than the last push: a push cancels the run

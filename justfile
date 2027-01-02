@@ -110,7 +110,7 @@ lint: css-check
 
 # Same tests the Check workflow runs on pull requests
 test:
-  cargo test --locked --workspace --exclude app-ui
+  cargo test --locked --workspace
 
 # Advisories, licenses, sources and duplicate versions, as CI runs them (needs cargo-deny)
 deny:
