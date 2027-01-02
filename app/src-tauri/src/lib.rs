@@ -17,6 +17,7 @@ mod stream_overlay;
 mod tray;
 #[cfg(desktop)]
 mod updater;
+mod web_process;
 
 use std::sync::{Arc, Mutex};
 
@@ -171,6 +172,8 @@ fn setup(
     if let Err(e) = tray::setup_tray(app.handle()) {
         tracing::error!(error = %e, "Failed to add the tray icon");
     }
+    #[cfg(not(target_os = "macos"))]
+    web_process::watch(app.handle());
     #[cfg(target_os = "linux")]
     desktop_entry::repair_if_stale();
     #[cfg(windows)]
@@ -284,6 +287,8 @@ pub fn run() {
         Some(plugin) => builder.plugin(plugin),
         None => builder,
     };
+    #[cfg(target_os = "macos")]
+    let builder = builder.on_web_content_process_terminate(|page| web_process::died(page.app_handle(), "terminated"));
 
     builder
         .plugin(logging::page_log_plugin())
