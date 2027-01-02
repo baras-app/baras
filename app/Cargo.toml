@@ -9,10 +9,11 @@ publish.workspace = true
 [dependencies]
 baras-types = { workspace = true }
 dioxus = { version = "0.7.10", features = ["web"] }
-dioxus-logger = "0.7.10"
+tracing = { workspace = true }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["registry"] }
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
-web-sys = { version = "0.3", features = ["Navigator", "Window", "Document", "Element", "HtmlElement", "KeyboardEvent", "NodeList", "CssStyleDeclaration", "MediaQueryList", "EventTarget", "DomTokenList", "Selection"] }
+web-sys = { version = "0.3", features = ["Navigator", "Window", "Document", "Element", "HtmlElement", "KeyboardEvent", "NodeList", "CssStyleDeclaration", "MediaQueryList", "EventTarget", "DomTokenList", "Selection", "console"] }
 js-sys = "0.3"
 serde = { workspace = true }
 serde-wasm-bindgen = "0.6.5"

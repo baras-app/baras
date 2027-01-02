@@ -48,6 +48,7 @@ pub use fight_record::FightRecord;
 pub use handler::*;
 pub use info::{AreaVisitInfo, LogFileInfo, SessionInfo};
 pub use live_session::LiveSession;
+pub use query::NoAnswer;
 pub(crate) use raid_frames::build_raid_frame_data;
 use std::mem::{Discriminant, discriminant};
 use std::path::PathBuf;

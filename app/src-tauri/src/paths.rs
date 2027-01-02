@@ -31,3 +31,12 @@ pub(crate) fn bundled_encounters_dir(app: &AppHandle) -> Option<PathBuf> {
         .resolve("definitions/encounters", tauri::path::BaseDirectory::Resource)
         .ok()
 }
+
+/// `icons.csv` and `icons.zip` from the app's resources, in development from the repo
+pub(crate) fn icons_dir(app: &AppHandle) -> PathBuf {
+    app.path()
+        .resolve("icons", tauri::path::BaseDirectory::Resource)
+        .ok()
+        .filter(|dir| dir.exists())
+        .unwrap_or_else(|| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/icons")))
+}
