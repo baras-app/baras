@@ -70,6 +70,7 @@ fn header_logo() -> Asset {
 // ─────────────────────────────────────────────────────────────────────────────
 
 pub fn App() -> Element {
+    use_hook(crate::install_panic_hook);
     let toast = use_toast_provider();
     let _parsely_upload_manager = use_parsely_upload_provider();
     let mut parsely_upload = use_parsely_upload();
