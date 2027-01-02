@@ -500,7 +500,7 @@ pub fn EncounterEditorPanel(props: EncounterEditorProps) -> Element {
                 }
                 if selected_area().is_none() {
                     div { class: "empty-state",
-                        div { class: "empty-state-icon", "📂" }
+                        div { class: "empty-state-icon", i { class: "fa-solid fa-folder-open" } }
                         "Select an area to edit encounters"
                     }
                 } else if let Some(bwp) = open_boss {

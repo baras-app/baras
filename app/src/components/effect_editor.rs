@@ -782,7 +782,7 @@ pub fn EffectEditorPanel(props: EffectEditorProps) -> Element {
                     } else if tab() == EffectList::Custom {
                         div { class: "empty-state-guidance",
                             div { class: "empty-state-icon",
-                                i { class: "fa-solid fa-sparkles" }
+                                i { class: "fa-solid fa-wand-magic-sparkles" }
                             }
                             p { "No effects defined yet" }
                             p { class: "hint", "Click \"+ New Effect\" above to create your first effect" }

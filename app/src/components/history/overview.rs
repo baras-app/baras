@@ -391,7 +391,10 @@ pub fn OverviewTab(props: OverviewProps) -> Element {
                                                 td { {short_ts(&row.timestamp)} }
                                                 td {
                                                     span { class: "{class}", "{label}" }
-                                                    if row.partial { span { class: "pull-partial", title: "Log ended before combat did", " ⚠" } }
+                                                    if row.partial {
+                                                        " "
+                                                        i { class: "fa-solid fa-triangle-exclamation pull-partial", title: "Log ended before combat did" }
+                                                    }
                                                 }
                                                 td { class: "num", {formatting::format_duration(row.duration_seconds)} }
                                                 td {

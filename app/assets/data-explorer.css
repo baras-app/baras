@@ -495,7 +495,10 @@
 }
 
 .entity-row.npc .entity-name::before {
-  content: "⚔ ";
+  content: "\f66d";
+  font-family: "Font Awesome 6 Free";
+  font-size: 0.85em;
+  font-weight: 900;
   opacity: 0.5;
 }
 

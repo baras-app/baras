@@ -1410,7 +1410,7 @@ pub fn App() -> Element {
             if changelog_open() {
                 Modal {
                     title: "What's New",
-                    icon: "fa-sparkles",
+                    icon: "fa-wand-magic-sparkles",
                     sheet: true,
                     class: "whats-new",
                     close_button: true,
