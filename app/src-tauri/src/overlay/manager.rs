@@ -1,5 +1,6 @@
 use crate::mailbox;
 use baras_overlay::{OverlayConfigUpdate, OverlayData, RaidGridLayout, platform};
+use baras_types::events;
 use std::borrow::Cow;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -454,7 +455,7 @@ impl OverlayManager {
             tracing::error!(error = e, show, "Overlays not shown or hidden");
         }
         if show && service.shared.auto_hide.is_auto_hidden() {
-            let _ = service.app_handle.emit("overlays-auto-hidden-toast", ());
+            let _ = service.app_handle.emit(events::OVERLAYS_AUTO_HIDDEN, ());
         }
     }
 

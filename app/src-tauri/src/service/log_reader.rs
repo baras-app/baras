@@ -1,5 +1,6 @@
 //! Keeps what BARAS knows of the logs up to date: reads new ones and what was added to others in the background.
 
+use baras_types::events;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -171,7 +172,7 @@ impl<'a> Pass<'a> {
 
     fn save(&mut self) {
         self.shared.save_logs(&self.shared.logs.blocking_read());
-        let _ = self.app.emit("log-files-changed", ());
+        let _ = self.app.emit(events::LOG_FILES_CHANGED, ());
         self.changed = false;
     }
 

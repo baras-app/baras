@@ -1,3 +1,4 @@
+use baras_types::events;
 use dioxus::prelude::*;
 use futures_util::StreamExt;
 use wasm_bindgen::JsValue;
@@ -46,22 +47,26 @@ pub fn use_backend_events(
     });
     let tx = use_hook(|| queue.tx());
 
-    on(&tx, "session-updated", |p: SessionEvent| {
+    on(&tx, events::SESSION_UPDATED, |p: SessionEvent| {
         // Before any later query can read a result cached under the old session
         api::invalidate_query_cache();
         BackendEvent::Session(p)
     });
-    on(&tx, "active-file-changed", BackendEvent::ActiveFile);
-    on(&tx, "select-encounter", |p: f64| {
+    on(&tx, events::ACTIVE_FILE_CHANGED, BackendEvent::ActiveFile);
+    on(&tx, events::SELECT_ENCOUNTER, |p: f64| {
         BackendEvent::SelectEncounter(p as u32)
     });
-    on(&tx, "update-available", BackendEvent::Update);
-    on(&tx, "operation-timer-tick", BackendEvent::OpTimer);
-    on(&tx, "config-changed", |c: AppConfig| BackendEvent::Config(Box::new(c)));
-    on_bare(&tx, "session-ended", || BackendEvent::SessionEnded);
-    on_bare(&tx, "new-session-started", || BackendEvent::NewSession);
-    on_bare(&tx, "log-files-changed", || BackendEvent::LogFilesChanged);
-    on_bare(&tx, "overlay-status-changed", || BackendEvent::OverlayStatusChanged);
+    on(&tx, events::UPDATE_AVAILABLE, BackendEvent::Update);
+    on(&tx, events::OPERATION_TIMER_TICK, BackendEvent::OpTimer);
+    on(&tx, events::CONFIG_CHANGED, |c: AppConfig| {
+        BackendEvent::Config(Box::new(c))
+    });
+    on_bare(&tx, events::SESSION_ENDED, || BackendEvent::SessionEnded);
+    on_bare(&tx, events::NEW_SESSION_STARTED, || BackendEvent::NewSession);
+    on_bare(&tx, events::LOG_FILES_CHANGED, || BackendEvent::LogFilesChanged);
+    on_bare(&tx, events::OVERLAY_STATUS_CHANGED, || {
+        BackendEvent::OverlayStatusChanged
+    });
 
     // Live sessions age (stale_session, session_end) without emitting anything
     use_future(move || async move {

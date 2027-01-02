@@ -1,5 +1,6 @@
 use crate::overlay::{OverlayCommand, OverlayManager, OverlayType, SharedOverlayState};
 use crate::service::ServiceHandle;
+use baras_types::events;
 #[cfg(target_os = "linux")]
 use tauri::Emitter;
 use tokio::sync::SetOnce;
@@ -217,7 +218,7 @@ pub fn spawn_register_hotkeys(
 
             if let Err(e) = try_portal_shortcuts(app.clone(), state, handle).await {
                 error!(error = %e, "Hotkeys not registered: the desktop portal refused them");
-                let _ = app.emit("hotkeys-unavailable", e.to_string());
+                let _ = app.emit(events::HOTKEYS_UNAVAILABLE, e.to_string());
             }
         });
         return;

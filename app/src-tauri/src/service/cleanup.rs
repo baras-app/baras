@@ -2,6 +2,7 @@
 //! rules would remove, and carries the plan out. Runs once the log folder is listed at
 //! startup, and on demand from Log Management.
 
+use baras_types::events;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -101,8 +102,6 @@ pub async fn plan(shared: &Arc<SharedState>, app: &AppHandle, live: Option<&Path
     })
 }
 
-pub const CLEANUP_EVENT: &str = "log-cleanup";
-
 /// Each file is reported on the `log-cleanup` event.
 pub async fn run(shared: &Arc<SharedState>, app: &AppHandle) -> CleanupReport {
     let live = live_path(shared).await;
@@ -132,7 +131,7 @@ pub async fn apply(
     let total = (archive.len() + delete.len()) as u32;
     let progress = |current: u32, path: &Path| {
         let file = path.file_name().and_then(|f| f.to_str()).unwrap_or("").to_string();
-        let _ = app.emit(CLEANUP_EVENT, &CleanupEvent::Progress { current, total, file });
+        let _ = app.emit(events::LOG_CLEANUP, &CleanupEvent::Progress { current, total, file });
     };
     let mut archived = ArchiveReport::default();
     for (i, path) in archive.iter().enumerate() {
@@ -150,7 +149,7 @@ pub async fn apply(
             baras_core::library::commit(lib, compressed, &mut archived)
         })
         .await;
-        let _ = app.emit("log-files-changed", ());
+        let _ = app.emit(events::LOG_FILES_CHANGED, ());
     }
     if let Some(path) = delete.first() {
         progress(archive.len() as u32 + 1, path);
@@ -178,7 +177,7 @@ pub async fn apply(
         );
         save_logs(shared, app).await;
     }
-    let _ = app.emit(CLEANUP_EVENT, &CleanupEvent::Done { report: report.clone() });
+    let _ = app.emit(events::LOG_CLEANUP, &CleanupEvent::Done { report: report.clone() });
     report
 }
 
@@ -197,5 +196,5 @@ pub async fn save_logs(shared: &SharedState, app: &AppHandle) {
     let logs = shared.logs.read().await;
     shared.save_logs(&logs);
     drop(logs);
-    let _ = app.emit("log-files-changed", ());
+    let _ = app.emit(events::LOG_FILES_CHANGED, ());
 }

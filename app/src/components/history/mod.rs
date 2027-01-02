@@ -28,6 +28,7 @@ pub mod scroll;
 mod stat_tabs;
 mod toolbar;
 
+use baras_types::events;
 use dioxus::prelude::*;
 
 use crate::state::{HistoryStateStoreExt, UiSessionStateStoreExt};
@@ -117,11 +118,11 @@ pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
         toast,
     };
     let mut version = backfill.history;
-    api::use_tauri_event("history-updated", move |_| {
+    api::use_tauri_event(events::HISTORY_UPDATED, move |_| {
         let _ = version.try_write().map(|mut w| *w += 1);
     });
     let mut event = backfill.event;
-    api::use_tauri_payload("history-backfill", move |parsed: BackfillEvent| {
+    api::use_tauri_payload(events::HISTORY_BACKFILL, move |parsed: BackfillEvent| {
         let _ = event.try_write().map(|mut w| *w = Some(parsed));
     });
     use_effect(move || {
@@ -146,7 +147,7 @@ pub fn HistoryPanel(props: HistoryPanelProps) -> Element {
     });
 
     let mut cleanup: Signal<Option<CleanupEvent>> = use_signal(|| None);
-    api::use_tauri_payload("log-cleanup", move |parsed: CleanupEvent| {
+    api::use_tauri_payload(events::LOG_CLEANUP, move |parsed: CleanupEvent| {
         let _ = cleanup.try_write().map(|mut w| *w = Some(parsed));
     });
     use_effect(move || {

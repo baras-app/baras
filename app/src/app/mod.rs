@@ -1,6 +1,7 @@
 #![allow(non_snake_case)]
 
 use baras_types::FolderProblem;
+use baras_types::events;
 use dioxus::prelude::*;
 use std::collections::HashSet;
 use wasm_bindgen::prelude::*;
@@ -169,7 +170,7 @@ pub fn App() -> Element {
     crate::components::compare::use_compare_provider();
     let mut pending_steps = use_context_provider(|| Signal::new(Vec::<OverlayStepPatch>::new()));
     // The backend already saved a move-mode step change
-    api::use_tauri_payload("overlay-step", move |patch: OverlayStepPatch| {
+    api::use_tauri_payload(events::OVERLAY_STEP, move |patch: OverlayStepPatch| {
         let _ = pending_steps.try_write().map(|mut w| w.push(patch.clone()));
         let _ = overlay_settings.try_write().map(|mut w| patch.apply(&mut w));
     });
@@ -242,7 +243,7 @@ pub fn App() -> Element {
         app_version.set(api::get_app_version().await);
     });
 
-    api::use_tauri_event("screen-capture-permission-required", move |_event: JsValue| {
+    api::use_tauri_event(events::SCREEN_CAPTURE_PERMISSION_REQUIRED, move |_event: JsValue| {
         let _ = screen_capture_error.try_write().map(|mut value| *value = None);
         let _ = screen_capture_permission_open
             .try_write()
@@ -252,7 +253,7 @@ pub fn App() -> Element {
     // Listen for profile auto-switch events (profile match conditions). The backend has
     // already switched and reloaded the overlays, so unsaved style edits can't be kept
     let mut profile_switch_toast = toast;
-    api::use_tauri_event("profile-auto-switched", move |_event: JsValue| {
+    api::use_tauri_event(events::PROFILE_AUTO_SWITCHED, move |_event: JsValue| {
         if profile_guard.is_dirty() {
             profile_switch_toast.show(
                 "Profile switched automatically; unsaved style changes were dropped",
@@ -263,7 +264,7 @@ pub fn App() -> Element {
     });
 
     let mut update_failed_toast = toast;
-    api::use_tauri_event("update-failed", move |event: JsValue| {
+    api::use_tauri_event(events::UPDATE_FAILED, move |event: JsValue| {
         if let Ok(payload) = js_sys::Reflect::get(&event, &JsValue::from_str("payload"))
             && let Some(msg) = payload.as_string()
         {
@@ -273,7 +274,7 @@ pub fn App() -> Element {
     });
 
     let mut hotkeys_toast = toast;
-    api::use_tauri_event("hotkeys-unavailable", move |event: JsValue| {
+    api::use_tauri_event(events::HOTKEYS_UNAVAILABLE, move |event: JsValue| {
         if let Ok(payload) = js_sys::Reflect::get(&event, &JsValue::from_str("payload"))
             && let Some(msg) = payload.as_string()
         {
@@ -288,12 +289,12 @@ pub fn App() -> Element {
     });
 
     let mut auto_hidden_toast = toast;
-    api::use_tauri_event("overlays-auto-hidden-toast", move |_event: JsValue| {
+    api::use_tauri_event(events::OVERLAYS_AUTO_HIDDEN, move |_event: JsValue| {
         auto_hidden_toast.show("Overlays are currently auto-hidden", ToastSeverity::Info);
     });
 
     let mut tray_toast = toast;
-    api::use_tauri_event("tray-toast", move |event: JsValue| {
+    api::use_tauri_event(events::TRAY_TOAST, move |event: JsValue| {
         let payload = js_sys::Reflect::get(&event, &"payload".into()).unwrap_or_default();
         let field = |i: u32| js_sys::Reflect::get_u32(&payload, i).unwrap_or_default();
         if let Some(message) = field(0).as_string() {

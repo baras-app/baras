@@ -17,6 +17,7 @@ on:
       - "app/src-tauri/tauri.conf.json"
       - "app/assets/**/*.css"
       - "tools/css/**"
+      - "tools/ipc/**"
       - ".github/workflows/check.yml"
   push:
     branches: [master]
@@ -56,6 +57,12 @@ jobs:
           python3 tools/css/check_css_sizing.py
           python3 tools/css/check_css_patterns.py
           python3 tools/css/tests/test_check_css_sizing.py
+
+      # Commands and events are names and JSON on both sides, which no compiler compares
+      - name: Check the calls between page and backend
+        run: |
+          python3 tools/ipc/check_ipc.py
+          python3 tools/ipc/tests/test_check_ipc.py
 
   # Advisories, licenses, registry sources and duplicate versions (.cargo/deny.toml).
   deny:

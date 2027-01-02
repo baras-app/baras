@@ -1,3 +1,4 @@
+use baras_types::events;
 use dioxus::prelude::*;
 
 use super::ctx::{ExplorerCtx, repaint_with};
@@ -32,7 +33,7 @@ pub(super) fn encounter_sidebar(ctx: ExplorerCtx) -> Element {
 
     // Refetched when the log's encounters change or the backend writes a history file
     let mut history_version = use_signal(|| 0u32);
-    api::use_tauri_event("history-updated", move |_| {
+    api::use_tauri_event(events::HISTORY_UPDATED, move |_| {
         let _ = history_version.try_write().map(|mut w| *w += 1);
     });
     let run_links = use_resource(move || {

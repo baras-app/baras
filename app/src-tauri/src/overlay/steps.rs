@@ -3,6 +3,7 @@
 //! settles, instead of a disk write per step.
 
 use crate::mailbox;
+use baras_types::events;
 use std::sync::OnceLock;
 use std::time::Duration;
 
@@ -125,7 +126,7 @@ async fn step_scale(
     if let Some(tx) = tx {
         tx.send(OverlayCommand::SetScale(next));
     }
-    let _ = service.app_handle.emit("overlay-step", patch.clone());
+    let _ = service.app_handle.emit(events::OVERLAY_STEP, patch.clone());
     Some(patch)
 }
 
@@ -175,6 +176,6 @@ async fn step_raid_grid(
     if let Some(tx) = &tx {
         tx.send(OverlayCommand::UpdateConfig(update));
     }
-    let _ = service.app_handle.emit("overlay-step", patch.clone());
+    let _ = service.app_handle.emit(events::OVERLAY_STEP, patch.clone());
     Some((patch, tx))
 }

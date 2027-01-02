@@ -1,4 +1,5 @@
 use baras_core::config::AppConfigExt;
+use baras_types::events;
 use baras_types::{AppConfig, OverlayBehavior};
 use tauri::{Emitter, Manager};
 
@@ -38,7 +39,7 @@ impl ServiceHandle {
         };
         self.apply_changes(&old, &new).await?;
         // The frontend's copy of the config follows this, whoever made the edit
-        let _ = self.app_handle.emit("config-changed", &new);
+        let _ = self.app_handle.emit(events::CONFIG_CHANGED, &new);
         saved.map_err(|e| format!("Failed to save settings: {e}"))?;
         Ok(out)
     }

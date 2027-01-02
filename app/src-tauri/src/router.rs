@@ -1,3 +1,4 @@
+use baras_types::events;
 use std::sync::Arc;
 
 use crate::mailbox;
@@ -144,7 +145,9 @@ async fn request_capture_permission(service_handle: &ServiceHandle, overlay_stat
         let _ = window.unminimize();
         let _ = window.set_focus();
     }
-    let _ = service_handle.app_handle.emit("screen-capture-permission-required", ());
+    let _ = service_handle
+        .app_handle
+        .emit(events::SCREEN_CAPTURE_PERMISSION_REQUIRED, ());
 }
 
 struct RaidOcrResult {

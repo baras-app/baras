@@ -5,6 +5,7 @@ mod pull_history;
 mod raid;
 mod session;
 
+use baras_types::events;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -80,7 +81,7 @@ impl ServiceHandle {
             && self.active_file_path().await.as_ref() == Some(&path)
         {
             self.show_fight_on_overlays(Some(id)).await;
-            let _ = self.app_handle.emit("select-encounter", id);
+            let _ = self.app_handle.emit(events::SELECT_ENCOUNTER, id);
             return Ok(OpenOutcome::AlreadyOpen);
         }
         if !self.shared.pending_opens.locked().insert(path.clone()) {
@@ -121,7 +122,7 @@ impl ServiceHandle {
     }
 
     pub fn emit_overlay_status_changed(&self) {
-        let _ = self.app_handle.emit("overlay-status-changed", ());
+        let _ = self.app_handle.emit(events::OVERLAY_STATUS_CHANGED, ());
     }
 
     // ─────────────────────────────────────────────────────────────────────────

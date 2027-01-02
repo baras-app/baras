@@ -1,3 +1,4 @@
+use baras_types::events;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -92,7 +93,7 @@ fn handle_menu_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
                     (format!("Couldn't add BARAS to the application menu: {e}"), false)
                 }
             };
-            let _ = tauri::Emitter::emit(app, "tray-toast", (message, ok));
+            let _ = tauri::Emitter::emit(app, events::TRAY_TOAST, (message, ok));
         }
         "quit" => {
             app.exit(0);

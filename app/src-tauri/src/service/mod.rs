@@ -41,6 +41,7 @@ mod watcher;
 use crate::mailbox;
 use crate::state::SharedState;
 pub use crate::state::{RaidSlotRegistry, RegisteredPlayer};
+use baras_types::events;
 pub use combat_data::CombatData;
 use combat_data::{calculate_combat_data, send_combat_data};
 pub(crate) use definitions::{load_bundled_effects, talent_trees};
@@ -321,7 +322,7 @@ impl CombatService {
         self.shared.is_live_tailing.store(false, Ordering::SeqCst);
         let _ = self
             .app_handle
-            .emit("session-updated", SessionEvent::TailingModeChanged);
+            .emit(events::SESSION_UPDATED, SessionEvent::TailingModeChanged);
         self.overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
         self.show_operation_timer().await;
         let was_in_cloud = {
@@ -339,7 +340,7 @@ impl CombatService {
                 .state::<ServiceHandle>()
                 .show_fight_on_overlays(Some(id))
                 .await;
-            let _ = self.app_handle.emit("select-encounter", id);
+            let _ = self.app_handle.emit(events::SELECT_ENCOUNTER, id);
         }
     }
 
@@ -347,7 +348,7 @@ impl CombatService {
         self.shared.is_live_tailing.store(true, Ordering::SeqCst);
         let _ = self
             .app_handle
-            .emit("session-updated", SessionEvent::TailingModeChanged);
+            .emit(events::SESSION_UPDATED, SessionEvent::TailingModeChanged);
         self.overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
         let newest = {
             let logs = self.shared.logs.read().await;
@@ -409,7 +410,7 @@ impl CombatService {
             match crate::commands::apply_profile(&profile_name, &service_handle, &overlay_state).await {
                 Ok(()) => {
                     info!(?context, profile = profile_name, "Switched the profile");
-                    let _ = self.app_handle.emit("profile-auto-switched", &profile_name);
+                    let _ = self.app_handle.emit(events::PROFILE_AUTO_SWITCHED, &profile_name);
                 }
                 Err(e) => warn!(profile = profile_name, error = %e, "Failed to switch the profile"),
             }

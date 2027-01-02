@@ -11,6 +11,7 @@ use baras_core::history::{area_resume_for, entry_at_start};
 use baras_core::worker::ParseWorkerOutput;
 use baras_engine::log::{Follower, LogError, LogPosition};
 use baras_engine::{CombatEvent, Effects, Engine, Settings, shown};
+use baras_types::events;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -50,9 +51,9 @@ impl CombatService {
 
         let _ = self
             .app_handle
-            .emit("active-file-changed", path.to_string_lossy().to_string());
+            .emit(events::ACTIVE_FILE_CHANGED, path.to_string_lossy().to_string());
 
-        let _ = self.app_handle.emit("new-session-started", ());
+        let _ = self.app_handle.emit(events::NEW_SESSION_STARTED, ());
 
         // Subprocess avoids memory fragmentation
         let timer = Instant::now();
@@ -104,7 +105,7 @@ impl CombatService {
         info!(elapsed_ms = timer.elapsed().as_millis() as u64, "Parse completed");
 
         history::persist_pull_history(&session, &self.app_handle).await;
-        let _ = self.app_handle.emit("session-updated", SessionEvent::FileLoaded);
+        let _ = self.app_handle.emit(events::SESSION_UPDATED, SessionEvent::FileLoaded);
 
         // The parse completing is the point where liveness can be judged (game closed,
         // no player, newest log blank), so the game-starting hold ends here
@@ -197,7 +198,7 @@ impl CombatService {
                 {
                     history::persist_pull_history(&session, &app_handle).await;
                 }
-                let _ = app_handle.emit("session-updated", event);
+                let _ = app_handle.emit(events::SESSION_UPDATED, event);
             }
         });
     }

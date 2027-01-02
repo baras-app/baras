@@ -8,6 +8,7 @@ use baras_core::log_folder::watcher::{DirectoryWatcher, diff_listing};
 use baras_engine::log::{LogIndex, newer_folder};
 use baras_engine::shown;
 use baras_types::FolderProblem;
+use baras_types::events;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
@@ -41,7 +42,7 @@ fn set_folder_problem(shared: &SharedState, app: &AppHandle, problem: Option<Fol
         changed
     };
     if changed {
-        let _ = app.emit("session-updated", SessionEvent::WatcherChanged);
+        let _ = app.emit(events::SESSION_UPDATED, SessionEvent::WatcherChanged);
     }
     changed
 }
@@ -81,7 +82,7 @@ async fn open_folder(service: ServiceHandle, dir: PathBuf, may_switch: bool) {
             warn!(directory = %shown(&dir), %error, "The log folder can't be read, trying again until it can");
             // Those of the folder before this one
             service.shared.logs.write().await.folder = LogIndex::default();
-            let _ = service.app_handle.emit("log-files-changed", ());
+            let _ = service.app_handle.emit(events::LOG_FILES_CHANGED, ());
         }
         tokio::time::sleep(FOLDER_RETRY_INTERVAL).await;
     }
@@ -133,7 +134,9 @@ impl CombatService {
         }
 
         *self.shared.folder_problem.locked() = None;
-        let _ = self.app_handle.emit("session-updated", SessionEvent::WatcherChanged);
+        let _ = self
+            .app_handle
+            .emit(events::SESSION_UPDATED, SessionEvent::WatcherChanged);
 
         self.stop_tailing().await;
         self.shared.index_ready.store(false, Ordering::SeqCst);
@@ -166,7 +169,7 @@ impl CombatService {
         // The previous "newest" file is now complete and should be read to its end
         log_reader::spawn(self.shared.clone(), self.app_handle.clone());
 
-        let _ = self.app_handle.emit("log-files-changed", ());
+        let _ = self.app_handle.emit(events::LOG_FILES_CHANGED, ());
 
         if !self.shared.is_live_tailing.load(Ordering::SeqCst) {
             return;
@@ -205,7 +208,7 @@ impl CombatService {
             self.shared
                 .with_session(|session| session.clear_uptime_tracking())
                 .await;
-            let _ = self.app_handle.emit("session-ended", ());
+            let _ = self.app_handle.emit(events::SESSION_ENDED, ());
             self.overlay_tx.send(OverlayUpdate::AutoHideInputChanged);
             return;
         }
@@ -226,7 +229,7 @@ impl CombatService {
         };
         if is_unnamed && log_reader::read_one(&self.shared, &path).await {
             debug!(path = %shown(&path), "Read character name from modified file");
-            let _ = self.app_handle.emit("log-files-changed", ());
+            let _ = self.app_handle.emit(events::LOG_FILES_CHANGED, ());
         }
 
         if self.pending_file.as_ref() == Some(&path) {
@@ -271,7 +274,7 @@ impl CombatService {
             logs.folder.remove(&path);
         }
 
-        let _ = self.app_handle.emit("log-files-changed", ());
+        let _ = self.app_handle.emit(events::LOG_FILES_CHANGED, ());
 
         if was_active {
             self.stop_tailing().await;
@@ -318,7 +321,7 @@ impl CombatService {
 
         let newest = index.newest().map(|log| log.path.clone());
         self.shared.logs.write().await.folder = index;
-        let _ = self.app_handle.emit("log-files-changed", ());
+        let _ = self.app_handle.emit(events::LOG_FILES_CHANGED, ());
 
         // The player can have opened an old log while macOS waited for an answer
         if let Some(newest) = newest
@@ -363,7 +366,7 @@ impl CombatService {
                     }
                     shared.index_ready.store(true, Ordering::SeqCst);
                     log_reader::spawn(shared.clone(), app_handle.clone());
-                    let _ = app_handle.emit("log-files-changed", ());
+                    let _ = app_handle.emit(events::LOG_FILES_CHANGED, ());
                     baras_core::library::sweep_partial(&backfill_dir);
                     // A move cut short by a quit or crash finishes after the
                     // sweep (which would delete its temp copies) and before cleanup
@@ -395,7 +398,9 @@ impl CombatService {
         self.shared
             .watching
             .store(self.directory_handle.is_some(), Ordering::SeqCst);
-        let _ = self.app_handle.emit("session-updated", SessionEvent::WatcherChanged);
+        let _ = self
+            .app_handle
+            .emit(events::SESSION_UPDATED, SessionEvent::WatcherChanged);
     }
 }
 

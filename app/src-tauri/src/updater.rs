@@ -1,4 +1,5 @@
 use crate::state::MutexExt;
+use baras_types::events;
 use serde::Serialize;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -59,7 +60,7 @@ async fn look_for_update(app: &AppHandle) -> Result<(), Box<dyn std::error::Erro
             *state.0.locked() = Some(update);
         }
 
-        app.emit("update-available", info)?;
+        app.emit(events::UPDATE_AVAILABLE, info)?;
     }
 
     Ok(())
@@ -93,23 +94,11 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
         .ok_or("No pending update available")?;
     tracing::info!(version = update.version, "Installing the update");
 
-    let mut downloaded: usize = 0;
-    let app_handle = app.clone();
-
     let result = if runs_off_read_only_disk() {
         Err("Move BARAS to the Applications folder and open it from there, then update again".to_string())
     } else {
         update
-            .download_and_install(
-                |chunk, total| {
-                    downloaded += chunk;
-                    if let Some(total) = total {
-                        let progress = (downloaded as f64 / total as f64) * 100.0;
-                        let _ = app_handle.emit("update-progress", progress);
-                    }
-                },
-                || {},
-            )
+            .download_and_install(|_, _| {}, || {})
             .await
             .map_err(|e| e.to_string())
     };
@@ -119,7 +108,7 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
             app.restart();
         }
         Err(msg) => {
-            let _ = app.emit("update-failed", &msg);
+            let _ = app.emit(events::UPDATE_FAILED, &msg);
             Err(msg)
         }
     }

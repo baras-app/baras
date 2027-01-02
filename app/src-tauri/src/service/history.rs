@@ -1,3 +1,4 @@
+use baras_types::events;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -14,15 +15,11 @@ use baras_types::history::BackfillEvent;
 use super::LiveSession;
 use crate::state::SharedState;
 
-pub const BACKFILL_EVENT: &str = "history-backfill";
-/// So open history views refetch
-pub const HISTORY_UPDATED_EVENT: &str = "history-updated";
-
 /// Off the async runtime; failures are logged, never fatal.
 pub fn save_in_background(history: LogHistory, app: AppHandle) {
     tokio::task::spawn_blocking(move || match history.save() {
         Ok(()) => {
-            let _ = app.emit(HISTORY_UPDATED_EVENT, ());
+            let _ = app.emit(events::HISTORY_UPDATED, ());
         }
         Err(e) => warn!(file = %history.filename, error = %e, "Failed to persist pull history"),
     });
@@ -181,7 +178,7 @@ pub async fn run_backfill(
                 line = lines.next_line() => match line {
                     Ok(Some(line)) => match serde_json::from_str::<BackfillEvent>(&line) {
                         Ok(event) => {
-                            let _ = app.emit(BACKFILL_EVENT, &event);
+                            let _ = app.emit(events::HISTORY_BACKFILL, &event);
                         }
                         Err(e) => warn!(error = %e, "History scan sent a line that is not readable"),
                     },
@@ -208,7 +205,7 @@ pub async fn run_backfill(
         if cancelled {
             // The worker never got to report, so close the loop for the UI
             let _ = app.emit(
-                BACKFILL_EVENT,
+                events::HISTORY_BACKFILL,
                 &BackfillEvent::Done {
                     pulls: 0,
                     logs: 0,

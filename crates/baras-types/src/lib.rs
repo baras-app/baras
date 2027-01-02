@@ -1,4 +1,5 @@
 pub mod characters;
+pub mod events;
 pub mod formatting;
 pub mod frame_style;
 pub mod history;

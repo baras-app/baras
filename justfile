@@ -49,7 +49,7 @@ dev-seed:
 # ─────────────────────────────────────────────────────────────────────────
 
 # Type-check the backend and the WASM frontend
-check: css-check
+check: css-check ipc-check
   cargo check -p app
   cd app && cargo check --target wasm32-unknown-unknown
 
@@ -59,6 +59,11 @@ css-check:
   python3 tools/css/check_css_sizing.py
   python3 tools/css/check_css_patterns.py
   python3 tools/css/tests/test_check_css_sizing.py
+
+# Fail when the page calls a command that does not exist, with other arguments than it takes, or when an event has no sender or listener
+ipc-check:
+  python3 tools/ipc/check_ipc.py
+  python3 tools/ipc/tests/test_check_ipc.py
 
 # Render every page at small window sizes in headless Chromium and fail on clipped, off-screen or unreadable content (needs `just dev` running; args: --only ID, --sizes WxH, --selftest)
 ui-check *args:
@@ -103,7 +108,7 @@ ui-record: ui-record-setup
     BARAS_SKIP_WINDOW_STATE=1 DEBUG_LOGGING=1 {{tauri_dev}} 2>&1 | tee /tmp/baras.log
 
 # Everything the Check workflow gates on: formatting, clippy with warnings as errors, and tests
-lint: css-check
+lint: css-check ipc-check
   cargo fmt --all --check
   cargo clippy --workspace --exclude app-ui --all-targets -- -D warnings
   cd app && cargo clippy --target wasm32-unknown-unknown -- -D warnings

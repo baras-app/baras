@@ -2,6 +2,7 @@ use super::{CombatService, OverlayUpdate};
 use crate::mailbox;
 use baras_engine::{Engine, GameTime, RunTimer};
 use baras_overlay::OperationTimerData;
+use baras_types::events;
 use std::sync::atomic::Ordering;
 use tauri::{AppHandle, Emitter};
 
@@ -22,7 +23,7 @@ fn timer_data(engine: &Engine) -> OperationTimerData {
 
 fn send(data: OperationTimerData, app_handle: &AppHandle, overlay_tx: &mailbox::Sender<OverlayUpdate>) {
     let _ = app_handle.emit(
-        "operation-timer-tick",
+        events::OPERATION_TIMER_TICK,
         serde_json::json!({
             "elapsed_secs": data.elapsed_secs,
             "is_running": data.is_running,

@@ -8,6 +8,7 @@ mod timers;
 
 use crate::components::multi_select::{Entry, MultiSelect, class_entries, discipline_entries, plain_entries};
 use crate::components::toggle_switch::ToggleSwitch;
+use baras_types::events;
 use baras_types::history::{PullFilter, keeps};
 use dioxus::prelude::*;
 
@@ -99,7 +100,7 @@ pub fn CharactersPanel(state: Ui) -> Element {
 
     // A pull just landed: lockouts may have changed
     let mut pulls = use_signal(|| 0u32);
-    api::use_tauri_event("history-updated", move |_| {
+    api::use_tauri_event(events::HISTORY_UPDATED, move |_| {
         let _ = pulls.try_write().map(|mut w| *w += 1);
     });
     use_effect(move || {

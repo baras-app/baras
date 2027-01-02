@@ -1,6 +1,7 @@
 //! Changing the archive folder: validate, switch, then move every archive
 //! across. Cleanup and restores wait while it runs.
 
+use baras_types::events;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -121,7 +122,7 @@ async fn run_move(app: &AppHandle, from: PathBuf, to: PathBuf) -> Result<Archive
     if let Err(e) = saved {
         tracing::warn!(error = %e, "Failed to record archive move state");
     }
-    let _ = app.emit("log-files-changed", ());
+    let _ = app.emit(events::LOG_FILES_CHANGED, ());
     tracing::info!(
         moved = report.moved,
         skipped = report.skipped.len(),

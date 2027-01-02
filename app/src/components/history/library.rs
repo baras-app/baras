@@ -1,5 +1,6 @@
 use crate::components::multi_select::{Entry, MultiSelect};
 use crate::components::toggle_switch::ToggleSwitch;
+use baras_types::events;
 use std::collections::HashSet;
 
 use dioxus::prelude::*;
@@ -137,7 +138,7 @@ pub fn LibraryTab(
     let mut bump = move || {
         let _ = changes.try_write().map(|mut w| *w += 1);
     };
-    api::use_tauri_event("log-files-changed", move |_| bump());
+    api::use_tauri_event(events::LOG_FILES_CHANGED, move |_| bump());
     // Opening a historical log or resuming live tailing moves the pin
     let revision = crate::state::use_session().revision;
     let mounted_at = use_hook(|| *revision.peek());
