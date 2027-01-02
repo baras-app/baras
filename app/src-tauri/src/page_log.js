@@ -4,6 +4,7 @@
     const REPEAT_MS = 60000;
     const MAX_TEXTS = 100;
     const MAX_LENGTH = 4000;
+    const MAX_FRAMES = 5;
     const recent = new Map();
 
     function send(level, message, repeats) {
@@ -31,11 +32,15 @@
         }, REPEAT_MS);
     };
 
-    // WebKit leaves the message out of the stack, Chromium repeats it there
+    // On one line. Frames of the wasm are only numbers, and Chromium repeats the message in front of them
     function described(error) {
-        const text = String(error);
-        const stack = error?.stack ?? '';
-        return stack.startsWith(text) ? stack : `${text} ${stack}`.trim();
+        const text = String(error).replaceAll('\n', ' ');
+        const frames = (error?.stack ?? '')
+            .split('\n')
+            .map((line) => line.trim())
+            .filter((line) => line && !text.includes(line) && !line.includes('wasm-function'))
+            .slice(0, MAX_FRAMES);
+        return frames.length ? `${text} (${frames.join(' < ')})` : text;
     }
 
     window.addEventListener(
@@ -49,6 +54,8 @@
             }
             // Harmless: the observer goes on in the next frame
             if (event.message.startsWith('ResizeObserver loop')) return;
+            // How a panic ends, which has said so itself
+            if (window.barasPanicked && event.error instanceof WebAssembly.RuntimeError) return;
             const at = `${event.filename}:${event.lineno}:${event.colno}`;
             window.barasLog('error', `${event.error ? described(event.error) : event.message} at ${at}`);
         },

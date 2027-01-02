@@ -15,7 +15,8 @@ use app::App;
 use dioxus::prelude::*;
 
 /// A panic leaves the wasm instance unusable: without this the page looks alive but ignores every click
-const PANIC_BANNER_JS: &str = "if (document.getElementById('panic-banner')) return;
+const PANIC_BANNER_JS: &str = "window.barasPanicked = true;
+    if (document.getElementById('panic-banner')) return;
     var bar = document.createElement('div');
     bar.id = 'panic-banner';
     bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483647;display:flex;\
@@ -33,16 +34,21 @@ const PANIC_BANNER_JS: &str = "if (document.getElementById('panic-banner')) retu
 
 fn main() {
     logging::init();
+    launch(App);
+}
 
-    // Dev builds replace this with the dx error overlay when the app launches
+/// Called by the first render: dev builds install the hook of the dx error overlay at launch, over any earlier one
+fn install_panic_hook() {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         previous(info);
         let message = info.to_string();
-        tracing::error!(reason = message, "Page panicked");
+        tracing::error!(
+            reason = info.payload_as_str().unwrap_or("unknown"),
+            at = info.location().map(tracing::field::display),
+            "Page panicked"
+        );
         let _ = js_sys::Function::new_with_args("message", PANIC_BANNER_JS)
             .call1(&wasm_bindgen::JsValue::NULL, &wasm_bindgen::JsValue::from_str(&message));
     }));
-
-    launch(App);
 }
