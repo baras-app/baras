@@ -6,7 +6,7 @@ use baras_types::{
 };
 use tauri::State;
 
-use crate::service::ServiceHandle;
+use crate::service::{NoAnswer, ServiceHandle};
 
 /// fight_id None = live encounter.
 #[tauri::command]
@@ -20,7 +20,7 @@ pub async fn query_breakdown(
     entity_types: Option<Vec<String>>,
     breakdown_mode: Option<BreakdownMode>,
     duration_secs: Option<f32>,
-) -> Result<Vec<AbilityBreakdown>, String> {
+) -> Result<Vec<AbilityBreakdown>, NoAnswer> {
     let types: Option<Vec<&str>> = entity_types.as_ref().map(|v| v.iter().map(String::as_str).collect());
     handle
         .register_encounter(fight_id)
@@ -36,7 +36,7 @@ pub async fn query_breakdown(
             duration_secs,
         )
         .await
-        .map_err(|e| e.to_string())
+        .map_err(Into::into)
 }
 
 #[tauri::command]
@@ -45,14 +45,14 @@ pub async fn query_entity_breakdown(
     tab: DataTab,
     fight_id: Option<u32>,
     time_range: Option<TimeRange>,
-) -> Result<Vec<EntityBreakdown>, String> {
+) -> Result<Vec<EntityBreakdown>, NoAnswer> {
     handle
         .register_encounter(fight_id)
         .await?
         .query()
         .breakdown_by_entity(tab, time_range.as_ref())
         .await
-        .map_err(|e| e.to_string())
+        .map_err(Into::into)
 }
 
 #[tauri::command]
@@ -61,11 +61,8 @@ pub async fn query_raid_overview(
     fight_id: Option<u32>,
     time_range: Option<TimeRange>,
     duration_secs: Option<f32>,
-) -> Result<Vec<RaidOverviewRow>, String> {
-    handle
-        .query_raid_overview(fight_id, time_range, duration_secs)
-        .await
-        .map_err(|e| e.to_string())
+) -> Result<Vec<RaidOverviewRow>, NoAnswer> {
+    handle.query_raid_overview(fight_id, time_range, duration_secs).await
 }
 
 #[tauri::command]
@@ -75,14 +72,14 @@ pub async fn query_entity_time_series(
     bucket_ms: i64,
     entity: Option<String>,
     time_range: Option<TimeRange>,
-) -> Result<EntityTimeSeries, String> {
+) -> Result<EntityTimeSeries, NoAnswer> {
     handle
         .register_encounter(fight_id)
         .await?
         .query()
         .entity_time_series(bucket_ms, entity.as_deref(), time_range.as_ref())
         .await
-        .map_err(|e| e.to_string())
+        .map_err(Into::into)
 }
 
 #[tauri::command]
@@ -92,14 +89,14 @@ pub async fn query_group_over_time(
     bucket_ms: i64,
     metric: GroupMetric,
     time_range: Option<TimeRange>,
-) -> Result<GroupTimeSeries, String> {
+) -> Result<GroupTimeSeries, NoAnswer> {
     handle
         .register_encounter(fight_id)
         .await?
         .query()
         .group_over_time(bucket_ms, metric, time_range.as_ref(), None)
         .await
-        .map_err(|e| e.to_string())
+        .map_err(Into::into)
 }
 
 #[tauri::command]
@@ -109,14 +106,14 @@ pub async fn query_effect_uptime_by_target(
     source: String,
     time_range: Option<TimeRange>,
     duration_secs: f32,
-) -> Result<Vec<EffectUptimeCell>, String> {
+) -> Result<Vec<EffectUptimeCell>, NoAnswer> {
     handle
         .register_encounter(fight_id)
         .await?
         .query()
         .effect_uptime_by_target(&source, time_range.as_ref(), duration_secs)
         .await
-        .map_err(|e| e.to_string())
+        .map_err(Into::into)
 }
 
 #[tauri::command]
@@ -126,19 +123,19 @@ pub async fn query_defensive_windows(
     player: String,
     time_range: Option<TimeRange>,
     duration_secs: f32,
-) -> Result<baras_types::DefensiveReport, String> {
+) -> Result<baras_types::DefensiveReport, NoAnswer> {
     handle
         .register_encounter(fight_id)
         .await?
         .query()
         .defensive_windows(&player, time_range.as_ref(), duration_secs)
         .await
-        .map_err(|e| e.to_string())
+        .map_err(Into::into)
 }
 
 #[tauri::command]
-pub async fn query_replay(handle: State<'_, ServiceHandle>, fight_id: Option<u32>) -> Result<ReplayData, String> {
-    handle.query_replay(fight_id).await.map_err(|e| e.to_string())
+pub async fn query_replay(handle: State<'_, ServiceHandle>, fight_id: Option<u32>) -> Result<ReplayData, NoAnswer> {
+    handle.query_replay(fight_id).await
 }
 
 #[tauri::command]
@@ -146,14 +143,14 @@ pub async fn query_raid_debuffs(
     handle: State<'_, ServiceHandle>,
     fight_id: Option<u32>,
     time_range: Option<TimeRange>,
-) -> Result<RaidDebuffReport, String> {
+) -> Result<RaidDebuffReport, NoAnswer> {
     handle
         .register_encounter(fight_id)
         .await?
         .query()
         .raid_debuffs(time_range.as_ref())
         .await
-        .map_err(|e| e.to_string())
+        .map_err(Into::into)
 }
 
 /// Clipped to a range on the frontend, so a range change never re-runs it.
@@ -161,28 +158,28 @@ pub async fn query_raid_debuffs(
 pub async fn query_threat_report(
     handle: State<'_, ServiceHandle>,
     fight_id: Option<u32>,
-) -> Result<ThreatReport, String> {
+) -> Result<ThreatReport, NoAnswer> {
     handle
         .register_encounter(fight_id)
         .await?
         .query()
         .threat_report()
         .await
-        .map_err(|e| e.to_string())
+        .map_err(Into::into)
 }
 
 #[tauri::command]
 pub async fn query_encounter_timeline(
     handle: State<'_, ServiceHandle>,
     fight_id: Option<u32>,
-) -> Result<EncounterTimeline, String> {
+) -> Result<EncounterTimeline, NoAnswer> {
     handle
         .register_encounter(fight_id)
         .await?
         .query()
         .timeline()
         .await
-        .map_err(|e| e.to_string())
+        .map_err(Into::into)
 }
 
 #[tauri::command]
@@ -193,7 +190,7 @@ pub async fn query_effect_uptime(
     time_range: Option<TimeRange>,
     duration_secs: f32,
     source_filter: Option<String>,
-) -> Result<Vec<EffectChartData>, String> {
+) -> Result<Vec<EffectChartData>, NoAnswer> {
     handle
         .register_encounter(fight_id)
         .await?
@@ -205,7 +202,7 @@ pub async fn query_effect_uptime(
             source_filter.as_deref(),
         )
         .await
-        .map_err(|e| e.to_string())
+        .map_err(Into::into)
 }
 
 #[tauri::command]
@@ -217,7 +214,7 @@ pub async fn query_effect_windows(
     time_range: Option<TimeRange>,
     duration_secs: f32,
     source_filter: Option<String>,
-) -> Result<Vec<EffectWindow>, String> {
+) -> Result<Vec<EffectWindow>, NoAnswer> {
     handle
         .register_encounter(fight_id)
         .await?
@@ -230,7 +227,7 @@ pub async fn query_effect_windows(
             source_filter.as_deref(),
         )
         .await
-        .map_err(|e| e.to_string())
+        .map_err(Into::into)
 }
 
 #[tauri::command]
@@ -246,7 +243,7 @@ pub async fn query_combat_log(
     event_filters: Option<CombatLogFilters>,
     sort_column: Option<CombatLogSortColumn>,
     sort_direction: Option<SortDirection>,
-) -> Result<Vec<CombatLogRow>, String> {
+) -> Result<Vec<CombatLogRow>, NoAnswer> {
     handle
         .register_encounter(fight_id)
         .await?
@@ -263,7 +260,7 @@ pub async fn query_combat_log(
             sort_direction.unwrap_or_default(),
         )
         .await
-        .map_err(|e| e.to_string())
+        .map_err(Into::into)
 }
 
 #[tauri::command]
@@ -275,7 +272,7 @@ pub async fn query_combat_log_count(
     search_filter: Option<String>,
     time_range: Option<TimeRange>,
     event_filters: Option<CombatLogFilters>,
-) -> Result<u64, String> {
+) -> Result<u64, NoAnswer> {
     handle
         .register_encounter(fight_id)
         .await?
@@ -288,7 +285,7 @@ pub async fn query_combat_log_count(
             event_filters.as_ref(),
         )
         .await
-        .map_err(|e| e.to_string())
+        .map_err(Into::into)
 }
 
 #[tauri::command]
@@ -303,8 +300,8 @@ pub async fn query_combat_log_find(
     event_filters: Option<CombatLogFilters>,
     sort_column: Option<CombatLogSortColumn>,
     sort_direction: Option<SortDirection>,
-) -> Result<Vec<CombatLogFindMatch>, String> {
-    let result = handle
+) -> Result<Vec<CombatLogFindMatch>, NoAnswer> {
+    handle
         .register_encounter(fight_id)
         .await?
         .query()
@@ -318,47 +315,44 @@ pub async fn query_combat_log_find(
             sort_column.unwrap_or_default(),
             sort_direction.unwrap_or_default(),
         )
-        .await;
-    result.map_err(|e| {
-        tracing::error!("query_combat_log_find failed: {e}");
-        e.to_string()
-    })
+        .await
+        .map_err(Into::into)
 }
 
 #[tauri::command]
 pub async fn query_source_names(
     handle: State<'_, ServiceHandle>,
     fight_id: Option<u32>,
-) -> Result<baras_types::GroupedEntityNames, String> {
+) -> Result<baras_types::GroupedEntityNames, NoAnswer> {
     handle
         .register_encounter(fight_id)
         .await?
         .query()
         .query_source_names()
         .await
-        .map_err(|e| e.to_string())
+        .map_err(Into::into)
 }
 
 #[tauri::command]
 pub async fn query_target_names(
     handle: State<'_, ServiceHandle>,
     fight_id: Option<u32>,
-) -> Result<baras_types::GroupedEntityNames, String> {
+) -> Result<baras_types::GroupedEntityNames, NoAnswer> {
     handle
         .register_encounter(fight_id)
         .await?
         .query()
         .query_target_names()
         .await
-        .map_err(|e| e.to_string())
+        .map_err(Into::into)
 }
 
 #[tauri::command]
 pub async fn query_player_deaths(
     handle: State<'_, ServiceHandle>,
     fight_id: Option<u32>,
-) -> Result<Vec<PlayerDeath>, String> {
-    handle.query_player_deaths(fight_id).await.map_err(|e| e.to_string())
+) -> Result<Vec<PlayerDeath>, NoAnswer> {
+    handle.query_player_deaths(fight_id).await
 }
 
 #[tauri::command]
@@ -367,11 +361,8 @@ pub async fn query_death_recap(
     fight_id: Option<u32>,
     player_name: String,
     death_time_secs: f32,
-) -> Result<baras_types::DeathRecap, String> {
-    handle
-        .query_death_recap(fight_id, player_name, death_time_secs)
-        .await
-        .map_err(|e| e.to_string())
+) -> Result<baras_types::DeathRecap, NoAnswer> {
+    handle.query_death_recap(fight_id, player_name, death_time_secs).await
 }
 
 #[tauri::command]
@@ -379,14 +370,14 @@ pub async fn query_npc_health(
     handle: State<'_, ServiceHandle>,
     fight_id: Option<u32>,
     time_range: Option<TimeRange>,
-) -> Result<Vec<NpcHealthRow>, String> {
+) -> Result<Vec<NpcHealthRow>, NoAnswer> {
     handle
         .register_encounter(fight_id)
         .await?
         .query()
         .query_npc_health(time_range.as_ref())
         .await
-        .map_err(|e| e.to_string())
+        .map_err(Into::into)
 }
 
 #[tauri::command]
@@ -398,7 +389,7 @@ pub async fn query_damage_taken_summary(
     target_types: Option<Vec<String>>,
     time_range: Option<TimeRange>,
     entity_types: Option<Vec<String>>,
-) -> Result<DamageTakenSummary, String> {
+) -> Result<DamageTakenSummary, NoAnswer> {
     let types: Option<Vec<&str>> = entity_types.as_ref().map(|v| v.iter().map(String::as_str).collect());
     let target_types = target_types.unwrap_or_default();
     let target_types: Vec<&str> = target_types.iter().map(String::as_str).collect();
@@ -414,7 +405,7 @@ pub async fn query_damage_taken_summary(
             types.as_deref(),
         )
         .await
-        .map_err(|e| e.to_string())
+        .map_err(Into::into)
 }
 
 #[tauri::command]
@@ -424,14 +415,14 @@ pub async fn query_rotation(
     source_name: String,
     anchor_ability_id: i64,
     time_range: Option<TimeRange>,
-) -> Result<RotationAnalysis, String> {
+) -> Result<RotationAnalysis, NoAnswer> {
     handle
         .register_encounter(fight_id)
         .await?
         .query()
         .query_rotation(&source_name, anchor_ability_id, time_range.as_ref())
         .await
-        .map_err(|e| e.to_string())
+        .map_err(Into::into)
 }
 
 #[tauri::command]
@@ -440,14 +431,14 @@ pub async fn query_ability_usage(
     source_name: String,
     fight_id: Option<u32>,
     time_range: Option<TimeRange>,
-) -> Result<Vec<AbilityUsageRow>, String> {
+) -> Result<Vec<AbilityUsageRow>, NoAnswer> {
     handle
         .register_encounter(fight_id)
         .await?
         .query()
         .query_ability_usage(&source_name, time_range.as_ref())
         .await
-        .map_err(|e| e.to_string())
+        .map_err(Into::into)
 }
 
 /// The pull is an encounter of the open log, or a History row by file name and start.
@@ -458,10 +449,7 @@ pub async fn compare_candidates(
     start_ms: Option<i64>,
     fight_id: Option<u32>,
 ) -> Result<baras_types::CompareCandidates, String> {
-    handle
-        .compare_candidates(filename, start_ms, fight_id)
-        .await
-        .map_err(|e| e.to_string())
+    handle.compare_candidates(filename, start_ms, fight_id).await
 }
 
 #[tauri::command]
@@ -470,7 +458,7 @@ pub async fn compare_replay(
     a: baras_types::CompareSide,
     b: baras_types::CompareSide,
 ) -> Result<baras_types::CompareReplay, String> {
-    handle.compare_replay(a, b).await.map_err(|e| e.to_string())
+    handle.compare_replay(a, b).await
 }
 
 #[tauri::command]
@@ -482,10 +470,7 @@ pub async fn compare_players(
     player_a: String,
     player_b: String,
 ) -> Result<baras_types::ComparePlayers, String> {
-    handle
-        .compare_players(a, b, cut, player_a, player_b)
-        .await
-        .map_err(|e| e.to_string())
+    handle.compare_players(a, b, cut, player_a, player_b).await
 }
 
 #[tauri::command]
@@ -495,5 +480,5 @@ pub async fn compare_pulls(
     b: baras_types::CompareSide,
     cut: baras_types::CompareCut,
 ) -> Result<baras_types::CompareData, String> {
-    handle.compare_pulls(a, b, cut).await.map_err(|e| e.to_string())
+    handle.compare_pulls(a, b, cut).await
 }

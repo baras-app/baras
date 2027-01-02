@@ -1,4 +1,4 @@
-use baras_analysis::query::{LiveSnapshot, QueryContextGuard, RecapFight};
+use baras_analysis::query::{LiveSnapshot, QueryContextGuard, QueryError, RecapFight};
 use baras_analysis::storage::{FightRows, fight_filename};
 use baras_engine::Engine;
 use baras_engine::fight::FightKind;
@@ -30,9 +30,50 @@ impl Rows {
     }
 }
 
+/// Why a question about a fight is not answered
+#[derive(Debug)]
+pub enum NoAnswer {
+    /// No log is open, or the pull going on has no line yet. The page gets null for it, as for a log without the data
+    NothingYet,
+    Failed(String),
+}
+
+impl std::fmt::Display for NoAnswer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NothingYet => f.write_str("There is no fight to read yet"),
+            Self::Failed(reason) => f.write_str(reason),
+        }
+    }
+}
+
+impl serde::Serialize for NoAnswer {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::NothingYet => serializer.serialize_unit(),
+            Self::Failed(reason) => serializer.serialize_str(reason),
+        }
+    }
+}
+
+impl From<QueryError> for NoAnswer {
+    fn from(error: QueryError) -> Self {
+        match error {
+            QueryError::Empty => Self::NothingYet,
+            error => Self::Failed(error.to_string()),
+        }
+    }
+}
+
+impl From<NoAnswer> for String {
+    fn from(answer: NoAnswer) -> Self {
+        answer.to_string()
+    }
+}
+
 impl ServiceHandle {
     /// The live buffer when `fight_id` is None; held for the query run on the guard.
-    pub(crate) async fn register_encounter(&self, fight_id: Option<u32>) -> Result<QueryContextGuard<'_>, String> {
+    pub(crate) async fn register_encounter(&self, fight_id: Option<u32>) -> Result<QueryContextGuard<'_>, NoAnswer> {
         Ok(self.register_encounter_with(fight_id, |_| ()).await?.0)
     }
 
@@ -41,7 +82,7 @@ impl ServiceHandle {
         &self,
         fight_id: Option<u32>,
         live: impl FnOnce(&LiveSession) -> T,
-    ) -> Result<(QueryContextGuard<'_>, Option<T>), String> {
+    ) -> Result<(QueryContextGuard<'_>, Option<T>), NoAnswer> {
         // The session is free again before the wait for another query: the log loop needs it every round
         let (live, rows) = self
             .shared
@@ -50,12 +91,12 @@ impl ServiceHandle {
                 (live, Rows::of(session, fight_id))
             })
             .await
-            .ok_or("No active session")?;
+            .ok_or(NoAnswer::NothingYet)?;
         let context = &self.shared.query_context;
         let ctx = match rows {
-            Rows::Live(rows) => context.register_live_rows(rows).await.map_err(|e| e.to_string())?,
-            Rows::Unwritten(pull) => context.register_fight(&pull).await.map_err(|e| e.to_string())?,
-            Rows::File(path) => context.register_parquet(&path).await.map_err(|e| e.to_string())?,
+            Rows::Live(rows) => context.register_live_rows(rows).await?,
+            Rows::Unwritten(pull) => context.register_fight(&pull).await?,
+            Rows::File(path) => context.register_parquet(&path).await?,
         };
         Ok((ctx, live))
     }
@@ -66,7 +107,7 @@ impl ServiceHandle {
         fight_id: Option<u32>,
         time_range: Option<TimeRange>,
         duration_secs: Option<f32>,
-    ) -> Result<Vec<RaidOverviewRow>, String> {
+    ) -> Result<Vec<RaidOverviewRow>, NoAnswer> {
         let (ctx, live) = self
             .register_encounter_with(fight_id, |session| (live_is_pvp(session), live_icons_by_name(session)))
             .await?;
@@ -76,13 +117,12 @@ impl ServiceHandle {
         let mut results = ctx
             .query()
             .query_raid_overview(time_range.as_ref(), duration_secs, is_pvp)
-            .await
-            .map_err(|e| e.to_string())?;
+            .await?;
         enrich_overview(&mut results, &icons);
         Ok(results)
     }
 
-    pub async fn query_player_deaths(&self, fight_id: Option<u32>) -> Result<Vec<PlayerDeath>, String> {
+    pub async fn query_player_deaths(&self, fight_id: Option<u32>) -> Result<Vec<PlayerDeath>, NoAnswer> {
         // Finished pulls only: a live one never reads a death as a /stuck
         let (ctx, live) = self
             .register_encounter_with(fight_id, |session| live_is_pvp(session))
@@ -90,18 +130,10 @@ impl ServiceHandle {
         let is_pvp = live.unwrap_or_else(|| ctx.fight().is_some_and(is_pvp));
         let pull = ctx.fight().map(recap_pull);
 
-        let mut deaths = ctx
-            .query()
-            .query_player_deaths(is_pvp)
-            .await
-            .map_err(|e| e.to_string())?;
+        let mut deaths = ctx.query().query_player_deaths(is_pvp).await?;
         if !is_pvp && let Some(pull) = pull {
             let asked: Vec<(&str, f32)> = deaths.iter().map(|d| (d.name.as_str(), d.death_time_secs)).collect();
-            let verdicts = ctx
-                .query()
-                .query_killing_blows(&asked, pull)
-                .await
-                .map_err(|e| e.to_string())?;
+            let verdicts = ctx.query().query_killing_blows(&asked, pull).await?;
             for (d, (_, stuck)) in deaths.iter_mut().zip(verdicts) {
                 d.stuck = stuck;
             }
@@ -115,18 +147,18 @@ impl ServiceHandle {
         fight_id: Option<u32>,
         player_name: String,
         death_time_secs: f32,
-    ) -> Result<baras_types::DeathRecap, String> {
+    ) -> Result<baras_types::DeathRecap, NoAnswer> {
         let ctx = self.register_encounter(fight_id).await?;
         let pull = ctx.fight().map(recap_pull).unwrap_or_default();
         ctx.query()
             .query_death_recap(&player_name, death_time_secs, pull)
             .await
-            .map_err(|e| e.to_string())
+            .map_err(Into::into)
     }
 
-    pub async fn query_replay(&self, fight_id: Option<u32>) -> Result<ReplayData, String> {
+    pub async fn query_replay(&self, fight_id: Option<u32>) -> Result<ReplayData, NoAnswer> {
         let ctx = self.register_encounter(fight_id).await?;
-        let mut data = ctx.query().replay().await.map_err(|e| e.to_string())?;
+        let mut data = ctx.query().replay().await?;
         if let Some(fight) = ctx.fight() {
             apply_replay_icons(&mut data, fight);
         }

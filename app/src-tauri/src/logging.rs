@@ -14,6 +14,23 @@ pub fn start(version: Option<&str>) {
     );
 }
 
+/// Before the page starts, so that one that cannot start says why
+pub fn page_log_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    tauri::plugin::Builder::new("page-log")
+        .js_init_script(include_str!("page_log.js"))
+        .build()
+}
+
+/// What the page logs (`page_log.js`). `repeats`: how often the same came again in the minute after
+#[tauri::command]
+pub fn log_from_page(level: &str, message: &str, repeats: u32) {
+    let repeats = (repeats > 0).then_some(repeats);
+    match level {
+        "error" => tracing::error!(target: "app_ui", repeats, "{message}"),
+        _ => tracing::warn!(target: "app_ui", repeats, "{message}"),
+    }
+}
+
 /// "wayland, Hyprland"
 fn desktop() -> Option<String> {
     let names = ["XDG_SESSION_TYPE", "XDG_CURRENT_DESKTOP"].map(|name| std::env::var(name).ok());

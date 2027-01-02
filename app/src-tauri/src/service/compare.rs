@@ -490,10 +490,7 @@ impl ServiceHandle {
 }
 
 fn load<E: std::fmt::Display>(what: &'static str) -> impl FnOnce(E) -> String {
-    move |e| {
-        warn!(error = %e, what, "Compare failed to load a side");
-        format!("Failed to load {what}: {e}")
-    }
+    move |e| format!("Failed to load {what}: {e}")
 }
 
 fn fight_of<'a>(guard: &'a QueryContextGuard<'_>) -> Result<&'a FinishedFight, String> {
@@ -601,7 +598,10 @@ async fn side_data(
         end: Some(timeline.duration_secs),
         ..super::query::recap_pull(summary)
     };
-    let blows = q.query_killing_blows(&asked, pull).await.unwrap_or_default();
+    let blows = q.query_killing_blows(&asked, pull).await.unwrap_or_else(|e| {
+        warn!(error = %e, "Killing blows not read, left out of the comparison");
+        Vec::new()
+    });
     for (d, (kb, stuck)) in deaths.iter_mut().filter(|d| inside(d)).zip(blows) {
         d.killed_by = kb
             .map(|k| k.ability_name)

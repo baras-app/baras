@@ -66,10 +66,12 @@ pub fn use_tauri_payload<T: serde::de::DeserializeOwned + 'static>(
     mut handler: impl FnMut(T) + 'static,
 ) {
     use_tauri_event(event, move |ev| {
-        if let Ok(payload) = js_sys::Reflect::get(&ev, &JsValue::from_str("payload"))
-            && let Ok(parsed) = serde_wasm_bindgen::from_value(payload)
-        {
-            handler(parsed);
+        let Ok(payload) = js_sys::Reflect::get(&ev, &JsValue::from_str("payload")) else {
+            return;
+        };
+        match serde_wasm_bindgen::from_value(payload) {
+            Ok(parsed) => handler(parsed),
+            Err(e) => tracing::warn!(event, error = %e, "Backend event not readable"),
         }
     });
 }
@@ -99,8 +101,16 @@ fn js_set_entity_id(obj: &JsValue, entity_id: Option<i64>) {
     }
 }
 
+/// None for null, the answer of a command that failed or had nothing to tell
 fn from_js<T: serde::de::DeserializeOwned>(value: JsValue) -> Option<T> {
-    serde_wasm_bindgen::from_value(value).ok()
+    let is_answer = !value.is_null() && !value.is_undefined();
+    serde_wasm_bindgen::from_value(value)
+        .inspect_err(|e| {
+            if is_answer {
+                tracing::warn!(expected = std::any::type_name::<T>(), error = %e, "Backend answer not readable");
+            }
+        })
+        .ok()
 }
 
 /// Reads: a failure becomes NULL
@@ -108,7 +118,14 @@ async fn invoke(cmd: &str, args: JsValue) -> JsValue {
     try_invoke(cmd, args).await.unwrap_or(JsValue::NULL)
 }
 
+/// Every command goes through here and a failed one is logged here, not by the command and not by the caller
 async fn try_invoke(cmd: &str, args: JsValue) -> Result<JsValue, String> {
+    call_backend(cmd, args)
+        .await
+        .inspect_err(|e| tracing::warn!(command = cmd, error = e, "Command failed"))
+}
+
+async fn call_backend(cmd: &str, args: JsValue) -> Result<JsValue, String> {
     use js_sys::Promise;
     use wasm_bindgen_futures::JsFuture;
 
@@ -123,9 +140,11 @@ async fn try_invoke(cmd: &str, args: JsValue) -> Result<JsValue, String> {
         .map_err(|e| format!("invoke call failed: {:?}", e))?;
     let promise: Promise = promise.dyn_into().map_err(|_| "not a promise")?;
 
-    let result = JsFuture::from(promise)
-        .await
-        .map_err(|e| e.as_string().unwrap_or_else(|| format!("{:?}", e)));
+    let result = match JsFuture::from(promise).await {
+        // `NoAnswer::NothingYet`
+        Err(e) if e.is_null() => Ok(JsValue::NULL),
+        answer => answer.map_err(|e| e.as_string().unwrap_or_else(|| format!("{:?}", e))),
+    };
     #[cfg(debug_assertions)]
     if let Ok(value) = &result {
         report_answer(&window, cmd, &args, value);
@@ -409,14 +428,7 @@ pub async fn get_area_bosses_for_notes() -> Vec<BossNotesInfo> {
 pub async fn select_boss_notes(boss_id: &str) -> Result<(), String> {
     let args = js_sys::Object::new();
     js_set(&args, "bossId", &JsValue::from_str(boss_id));
-    let result = invoke("select_boss_notes", args.into()).await;
-    if result.is_null() || result.is_undefined() {
-        Ok(())
-    } else if let Some(err) = result.as_string() {
-        Err(err)
-    } else {
-        Ok(())
-    }
+    try_invoke("select_boss_notes", args.into()).await.map(drop)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1170,10 +1182,7 @@ pub async fn import_effects_toml(toml_content: &str) -> Result<(), String> {
 }
 
 pub async fn get_icon_preview(ability_id: u64) -> Option<String> {
-    match try_invoke("get_icon_preview", build_args("abilityId", &ability_id)).await {
-        Ok(result) => from_js(result),
-        Err(_) => None,
-    }
+    from_js(invoke("get_icon_preview", build_args("abilityId", &ability_id)).await)
 }
 
 /// Data URL. `icon` is the file name in icons.zip without .png
