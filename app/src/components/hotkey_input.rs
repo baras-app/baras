@@ -1,5 +1,9 @@
 use dioxus::prelude::*;
 
+use crate::app::helpers::is_macos;
+use crate::components::{ToastSeverity, use_toast};
+use crate::shortcuts::hotkey_label;
+
 #[derive(Props, Clone, PartialEq)]
 pub struct HotkeyInputProps {
     pub value: String,
@@ -65,7 +69,17 @@ fn build_modifier_prefix(modifiers: &Modifiers) -> Vec<String> {
     if modifiers.alt() {
         parts.push("Alt".to_string());
     }
+    // Cmd or the Windows key: the one name that global-hotkey and the Linux portal converter both parse
+    if modifiers.meta() {
+        parts.push("Super".to_string());
+    }
     parts
+}
+
+/// A global hotkey takes its key from every other app, so one that types text needs Ctrl, Alt or Super.
+/// Numpad and navigation keys are left to the player
+fn types_text(key: &str) -> bool {
+    key.chars().count() == 1 || matches!(key, "Tab" | "Enter")
 }
 
 /// Escape cancels, Backspace/Delete clears
@@ -73,18 +87,19 @@ fn build_modifier_prefix(modifiers: &Modifiers) -> Vec<String> {
 pub fn HotkeyInput(props: HotkeyInputProps) -> Element {
     let mut is_capturing = use_signal(|| false);
     let mut pending_display = use_signal(String::new);
+    let mut toast = use_toast();
 
     let display_value = if is_capturing() {
         let pending = pending_display();
         if pending.is_empty() {
             "Press a key...".to_string()
         } else {
-            pending
+            hotkey_label(&pending)
         }
     } else if props.value.is_empty() {
         props.placeholder.clone()
     } else {
-        props.value.clone()
+        hotkey_label(&props.value)
     };
 
     let input_class = if is_capturing() {
@@ -116,6 +131,7 @@ pub fn HotkeyInput(props: HotkeyInputProps) -> Element {
                 }
 
                 let key = e.key();
+                let held = e.modifiers();
 
                 if key == Key::Escape {
                     is_capturing.set(false);
@@ -124,9 +140,7 @@ pub fn HotkeyInput(props: HotkeyInputProps) -> Element {
                 }
 
                 if (key == Key::Backspace || key == Key::Delete)
-                    && !e.modifiers().ctrl()
-                    && !e.modifiers().shift()
-                    && !e.modifiers().alt()
+                    && !held.intersects(Modifiers::CONTROL | Modifiers::SHIFT | Modifiers::ALT | Modifiers::META)
                 {
                     props.on_change.call(String::new());
                     is_capturing.set(false);
@@ -135,7 +149,7 @@ pub fn HotkeyInput(props: HotkeyInputProps) -> Element {
                 }
 
                 if matches!(key, Key::Control | Key::Shift | Key::Alt | Key::Meta) {
-                    let parts = build_modifier_prefix(&e.modifiers());
+                    let parts = build_modifier_prefix(&held);
                     if !parts.is_empty() {
                         pending_display.set(format!("{}+...", parts.join("+")));
                     }
@@ -144,9 +158,21 @@ pub fn HotkeyInput(props: HotkeyInputProps) -> Element {
                 }
 
                 if let Some(key_str) = code_to_string(e.code()) {
-                    let mut parts = build_modifier_prefix(&e.modifiers());
+                    let refused = types_text(&key_str)
+                        && !held.intersects(Modifiers::CONTROL | Modifiers::ALT | Modifiers::META);
+                    let mut parts = build_modifier_prefix(&held);
                     parts.push(key_str);
                     let hotkey = parts.join("+");
+                    if refused {
+                        pending_display.set(String::new());
+                        let add = if is_macos() { "Ctrl, Alt or Cmd" } else { "Ctrl or Alt" };
+                        toast.show(
+                            format!("{hotkey} would stop working in the game and chat. Add {add}."),
+                            ToastSeverity::Info,
+                        );
+                        e.prevent_default();
+                        return;
+                    }
                     props.on_change.call(hotkey);
                     is_capturing.set(false);
                     pending_display.set(String::new());

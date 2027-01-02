@@ -6,6 +6,7 @@ use super::rows::{SettingRow, SettingsGroup, SwitchRow};
 use crate::components::font_select::FontSelect;
 use crate::components::segmented::Segmented;
 use crate::display::Display;
+use crate::shortcuts::key_text;
 use crate::theme::{self, ThemeCtl};
 
 // Zoom multiplies the system scale; 175% of 1280×650 lays out below the 960×600 minimum
@@ -25,14 +26,14 @@ pub(super) fn AppearanceSection() -> Element {
                 div { "data-tip": "theme",
                     SettingRow {
                         label: "Theme",
-                        hint: "Ctrl+[ and Ctrl+] cycle themes from any page",
+                        hint: key_text("Ctrl+[ and Ctrl+] cycle themes from any page"),
                         Segmented {
-                            title: "Switch between dark and light themes (Ctrl+\\)",
+                            title: key_text("Switch between dark and light themes (Ctrl+\\)"),
                             value: theme_ctl.is_light(),
                             options: theme::SCHEMES.iter().map(|&(scheme, light)| (light, scheme)).collect(),
                             on_change: move |light| theme_ctl.set_scheme(light),
                         }
-                        button { class: "btn btn-sm", title: "Previous theme (Ctrl+[)", onclick: move |_| theme_ctl.step(false),
+                        button { class: "btn btn-sm", title: key_text("Previous theme (Ctrl+[)"), onclick: move |_| theme_ctl.step(false),
                             i { class: "fa-solid fa-chevron-left" }
                         }
                         select {
@@ -51,7 +52,7 @@ pub(super) fn AppearanceSection() -> Element {
                                 }
                             }
                         }
-                        button { class: "btn btn-sm", title: "Next theme (Ctrl+])", onclick: move |_| theme_ctl.step(true),
+                        button { class: "btn btn-sm", title: key_text("Next theme (Ctrl+])"), onclick: move |_| theme_ctl.step(true),
                             i { class: "fa-solid fa-chevron-right" }
                         }
                     }

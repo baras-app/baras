@@ -8,11 +8,13 @@
 //! which clicks the open editor form's `data-shortcut-save` button from
 //! anywhere, including its own fields, Ctrl+[ / Ctrl+], which step
 //! through the dark or light color themes, and Ctrl+\, which switches between them.
+//! On macOS Cmd does the same as Ctrl.
 
 use dioxus::prelude::*;
 use wasm_bindgen::{JsCast, prelude::*};
 use web_sys::{Document, HtmlElement, KeyboardEvent};
 
+use crate::app::helpers::{is_linux, is_macos};
 use crate::state::UiSessionStateStoreExt;
 use crate::theme::{KeyStep, ThemeCtl};
 use crate::types::{MainTab, Ui};
@@ -40,6 +42,27 @@ const TAB_ORDER: [MainTab; 11] = [
     MainTab::Settings,
 ];
 
+/// A hint text, written with "Ctrl", for the keyboard in use
+pub fn key_text(text: &str) -> String {
+    if is_macos() {
+        text.replace("Ctrl", "Cmd")
+    } else {
+        text.to_string()
+    }
+}
+
+/// A saved global hotkey for display: "Super" is the name every backend parses, not the one on the key
+pub fn hotkey_label(hotkey: &str) -> String {
+    let name = if is_macos() {
+        "Cmd"
+    } else if is_linux() {
+        "Super"
+    } else {
+        "Win"
+    };
+    hotkey.replace("Super", name)
+}
+
 pub fn use_app_shortcuts(ui_state: Ui, theme: ThemeCtl) {
     use_hook(move || {
         let Some(document) = web_sys::window().and_then(|w| w.document()) else {
@@ -47,11 +70,12 @@ pub fn use_app_shortcuts(ui_state: Ui, theme: ThemeCtl) {
         };
         let doc = document.clone();
         let closure = Closure::<dyn Fn(KeyboardEvent)>::new(move |e: KeyboardEvent| {
-            if e.default_prevented() || e.meta_key() || e.alt_key() {
+            let cmd = is_macos() && e.meta_key();
+            if e.default_prevented() || (e.meta_key() && !cmd) || e.alt_key() {
                 return;
             }
             let target = e.target().and_then(|t| t.dyn_into::<HtmlElement>().ok());
-            if e.ctrl_key() {
+            if e.ctrl_key() || cmd {
                 let step = match e.key().as_str() {
                     "[" => Some(KeyStep::Prev),
                     "]" => Some(KeyStep::Next),

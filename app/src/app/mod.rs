@@ -19,7 +19,7 @@ use crate::components::{
 };
 use crate::types::{AreaVisitInfo, MainTab, OverlaySettings, OverlayStepPatch, OverlayType, UiSessionState};
 
-mod helpers;
+pub(crate) mod helpers;
 mod recommended_setup;
 mod settings;
 
@@ -305,6 +305,25 @@ pub fn App() -> Element {
 
     let mut files_toast = toast;
     use_future(move || async move {
+    let mut failed_hotkeys_toast = toast;
+    use_future(move || async move {
+        let failed = api::get_failed_hotkeys().await;
+        if failed.is_empty() {
+            return;
+        }
+        let list: Vec<String> = failed
+            .iter()
+            .map(|(action, key)| format!("{action} ({})", crate::shortcuts::hotkey_label(key)))
+            .collect();
+        failed_hotkeys_toast.show(
+            format!(
+                "Failed to register global hotkeys: {}. Another app may be using them. Pick others in Settings.",
+                list.join(", ")
+            ),
+            ToastSeverity::Normal,
+        );
+    });
+
         for message in api::get_unreadable_files().await {
             files_toast.show(message, ToastSeverity::Critical);
         }

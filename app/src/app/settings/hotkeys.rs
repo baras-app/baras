@@ -5,6 +5,7 @@ use crate::state::{Config, use_config};
 use super::rows::{SettingRow, SettingsGroup};
 use crate::api;
 use crate::components::HotkeyInput;
+use crate::shortcuts::key_text;
 use baras_types::HotkeySettings;
 
 const IN_APP_SHORTCUTS: [(&str, &str); 9] = [
@@ -73,10 +74,10 @@ pub(super) fn HotkeysSection() -> Element {
             desc: "Only work while the window is focused.",
             ul { class: "app-settings-keys",
                 for (key, action) in IN_APP_SHORTCUTS {
-                    li { key: "{key}", kbd { "{key}" } span { "{action}" } }
+                    li { key: "{key}", kbd { {key_text(key)} } span { "{action}" } }
                 }
             }
-            p { class: "hint", "Ignored while typing in a field, except Ctrl+S." }
+            p { class: "hint", {key_text("Ignored while typing in a field, except Ctrl+S.")} }
         }
     }
 }

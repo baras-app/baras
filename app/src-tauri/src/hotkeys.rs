@@ -1,10 +1,20 @@
 use crate::overlay::{OverlayCommand, OverlayManager, OverlayType, SharedOverlayState};
 use crate::service::ServiceHandle;
 use tauri::Emitter;
-use tracing::{error, info, warn};
+use tokio::sync::SetOnce;
+#[cfg(target_os = "linux")]
+use tracing::warn;
+use tracing::{error, info};
 
 #[cfg(target_os = "linux")]
 use futures_util::StreamExt;
+
+/// Action and key of each hotkey the system refused, set when registration has finished
+static FAILED: SetOnce<Vec<(&'static str, String)>> = SetOnce::const_new();
+
+pub async fn failed() -> Vec<(&'static str, String)> {
+    FAILED.wait().await.clone()
+}
 
 #[cfg(target_os = "linux")]
 pub fn is_wayland() -> bool {
@@ -195,6 +205,8 @@ pub fn spawn_register_hotkeys(
     #[cfg(target_os = "linux")]
     if is_wayland() {
         info!("Detected Wayland, attempting to register shortcuts via XDG portal");
+        // The portal reports its own failures
+        let _ = FAILED.set(Vec::new());
 
         let app = app_handle.clone();
         let state = overlay_state.clone();
@@ -217,152 +229,65 @@ pub fn spawn_register_hotkeys(
         return;
     }
 
-    use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
+    use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(std::time::Duration::from_millis(300)).await;
 
-        let config = service_handle.config().await;
-        let hotkeys = &config.hotkeys;
+        let hotkeys = service_handle.config().await.hotkeys;
+        let mut failed = Vec::new();
 
-        let global_shortcut = app_handle.global_shortcut();
-
-        if let Some(ref key_str) = hotkeys.toggle_visibility {
-            if let Ok(shortcut) = key_str.parse::<Shortcut>() {
-                let state = overlay_state.clone();
-                let handle = service_handle.clone();
-
-                if let Err(e) = global_shortcut.on_shortcut(shortcut, move |_app, _shortcut, event| {
-                    if event.state == tauri_plugin_global_shortcut::ShortcutState::Pressed {
-                        let state = state.clone();
-                        let handle = handle.clone();
-                        tauri::async_runtime::spawn(async move {
-                            toggle_visibility_hotkey(state, handle).await;
-                        });
+        let mut register = |action: &'static str, key: &Option<String>, run: fn(SharedOverlayState, ServiceHandle)| {
+            let Some(key) = key else { return };
+            let state = overlay_state.clone();
+            let handle = service_handle.clone();
+            let registered = app_handle
+                .global_shortcut()
+                .on_shortcut(key.as_str(), move |_app, _shortcut, event| {
+                    if event.state == ShortcutState::Pressed {
+                        run(state.clone(), handle.clone());
                     }
-                }) {
-                    error!(error = %e, hotkey = %key_str, "Failed to register visibility hotkey");
-                } else {
-                    info!(hotkey = %key_str, "Registered visibility hotkey");
+                });
+            match registered {
+                Ok(()) => info!(hotkey = %key, action, "Registered global hotkey"),
+                Err(e) => {
+                    error!(error = %e, hotkey = %key, action, "Failed to register global hotkey");
+                    failed.push((action, key.clone()));
                 }
-            } else {
-                warn!(hotkey = %key_str, "Invalid visibility hotkey format");
             }
-        }
+        };
 
-        if let Some(ref key_str) = hotkeys.toggle_move_mode {
-            if let Ok(shortcut) = key_str.parse::<Shortcut>() {
-                let state = overlay_state.clone();
-                let handle = service_handle.clone();
-
-                if let Err(e) = global_shortcut.on_shortcut(shortcut, move |_app, _shortcut, event| {
-                    if event.state == tauri_plugin_global_shortcut::ShortcutState::Pressed {
-                        let state = state.clone();
-                        let handle = handle.clone();
-                        tauri::async_runtime::spawn(async move {
-                            toggle_move_mode_hotkey(state, handle).await;
-                        });
-                    }
-                }) {
-                    error!(error = %e, hotkey = %key_str, "Failed to register move mode hotkey");
-                } else {
-                    info!(hotkey = %key_str, "Registered move mode hotkey");
-                }
-            } else {
-                warn!(hotkey = %key_str, "Invalid move mode hotkey format");
-            }
-        }
-
-        if let Some(ref key_str) = hotkeys.toggle_rearrange_mode {
-            if let Ok(shortcut) = key_str.parse::<Shortcut>() {
-                let state = overlay_state.clone();
-                let handle = service_handle.clone();
-
-                if let Err(e) = global_shortcut.on_shortcut(shortcut, move |_app, _shortcut, event| {
-                    if event.state == tauri_plugin_global_shortcut::ShortcutState::Pressed {
-                        let state = state.clone();
-                        let handle = handle.clone();
-                        tauri::async_runtime::spawn(async move {
-                            toggle_rearrange_mode_hotkey(state, handle).await;
-                        });
-                    }
-                }) {
-                    error!(error = %e, hotkey = %key_str, "Failed to register rearrange mode hotkey");
-                } else {
-                    info!(hotkey = %key_str, "Registered rearrange mode hotkey");
-                }
-            } else {
-                warn!(hotkey = %key_str, "Invalid rearrange mode hotkey format");
-            }
-        }
-
-        if let Some(ref key_str) = hotkeys.toggle_operation_timer {
-            if let Ok(shortcut) = key_str.parse::<Shortcut>() {
-                let handle = service_handle.clone();
-
-                if let Err(e) = global_shortcut.on_shortcut(shortcut, move |_app, _shortcut, event| {
-                    if event.state == tauri_plugin_global_shortcut::ShortcutState::Pressed {
-                        let handle = handle.clone();
-                        tauri::async_runtime::spawn(async move {
-                            toggle_operation_timer_hotkey(handle).await;
-                        });
-                    }
-                }) {
-                    error!(error = %e, hotkey = %key_str, "Failed to register operation timer hotkey");
-                } else {
-                    info!(hotkey = %key_str, "Registered operation timer hotkey");
-                }
-            } else {
-                warn!(hotkey = %key_str, "Invalid operation timer hotkey format");
-            }
-        }
-
-        if let Some(ref key_str) = hotkeys.toggle_live_mode {
-            if let Ok(shortcut) = key_str.parse::<Shortcut>() {
-                let handle = service_handle.clone();
-
-                if let Err(e) = global_shortcut.on_shortcut(shortcut, move |_app, _shortcut, event| {
-                    if event.state == tauri_plugin_global_shortcut::ShortcutState::Pressed {
-                        let handle = handle.clone();
-                        tauri::async_runtime::spawn(async move {
-                            toggle_live_mode_hotkey(handle).await;
-                        });
-                    }
-                }) {
-                    error!(error = %e, hotkey = %key_str, "Failed to register go live hotkey");
-                } else {
-                    info!(hotkey = %key_str, "Registered go live hotkey");
-                }
-            } else {
-                warn!(hotkey = %key_str, "Invalid go live hotkey format");
-            }
-        }
-
+        register("Show / Hide Overlays", &hotkeys.toggle_visibility, |state, handle| {
+            tauri::async_runtime::spawn(toggle_visibility_hotkey(state, handle));
+        });
+        register("Lock / Unlock Overlays", &hotkeys.toggle_move_mode, |state, handle| {
+            tauri::async_runtime::spawn(toggle_move_mode_hotkey(state, handle));
+        });
+        register(
+            "Raid Frame Interaction",
+            &hotkeys.toggle_rearrange_mode,
+            |state, handle| {
+                tauri::async_runtime::spawn(toggle_rearrange_mode_hotkey(state, handle));
+            },
+        );
+        register(
+            "Start / Stop Operation Timer",
+            &hotkeys.toggle_operation_timer,
+            |_, handle| {
+                tauri::async_runtime::spawn(toggle_operation_timer_hotkey(handle));
+            },
+        );
         // No capture backend on macOS: don't grab a system-wide key combo
         // for an action that cannot run.
         #[cfg(not(target_os = "macos"))]
-        if let Some(ref key_str) = hotkeys.detect_raid_names {
-            if let Ok(shortcut) = key_str.parse::<Shortcut>() {
-                let state = overlay_state.clone();
-                let handle = service_handle.clone();
+        register("Read Raid Frame Names", &hotkeys.detect_raid_names, |state, handle| {
+            tauri::async_runtime::spawn(detect_raid_names_hotkey(state, handle));
+        });
+        register("Resume Live Log", &hotkeys.toggle_live_mode, |_, handle| {
+            tauri::async_runtime::spawn(toggle_live_mode_hotkey(handle));
+        });
 
-                if let Err(e) = global_shortcut.on_shortcut(shortcut, move |_app, _shortcut, event| {
-                    if event.state == tauri_plugin_global_shortcut::ShortcutState::Pressed {
-                        let state = state.clone();
-                        let handle = handle.clone();
-                        tauri::async_runtime::spawn(async move {
-                            detect_raid_names_hotkey(state, handle).await;
-                        });
-                    }
-                }) {
-                    error!(error = %e, hotkey = %key_str, "Failed to register raid name detection hotkey");
-                } else {
-                    info!(hotkey = %key_str, "Registered raid name detection hotkey");
-                }
-            } else {
-                warn!(hotkey = %key_str, "Invalid raid name detection hotkey format");
-            }
-        }
+        let _ = FAILED.set(failed);
     });
 }
 

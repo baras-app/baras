@@ -218,6 +218,12 @@ pub fn is_wayland_session() -> bool {
     false
 }
 
+/// Answers once the hotkeys have been registered, which can be after the page has loaded
+#[tauri::command]
+pub async fn get_failed_hotkeys() -> Vec<(&'static str, String)> {
+    crate::hotkeys::failed().await
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Session Commands
 // ─────────────────────────────────────────────────────────────────────────────
@@ -268,7 +274,7 @@ pub async fn set_log_favorite(
 }
 
 #[tauri::command]
-pub fn set_log_meta(
+pub async fn set_log_meta(
     filename: String,
     tags: Vec<String>,
     note: String,
@@ -278,7 +284,7 @@ pub fn set_log_meta(
 }
 
 #[tauri::command]
-pub fn set_pull_hidden(
+pub async fn set_pull_hidden(
     filename: String,
     start_ms: i64,
     hidden: bool,
@@ -288,7 +294,11 @@ pub fn set_pull_hidden(
 }
 
 #[tauri::command]
-pub fn remove_run_tag_for_log(filename: String, tag: String, handle: State<'_, ServiceHandle>) -> Result<bool, String> {
+pub async fn remove_run_tag_for_log(
+    filename: String,
+    tag: String,
+    handle: State<'_, ServiceHandle>,
+) -> Result<bool, String> {
     Ok(handle.remove_run_tag_for_log(&filename, &tag))
 }
 
@@ -399,7 +409,7 @@ pub async fn get_operation_run(
 }
 
 #[tauri::command]
-pub fn set_run_meta(
+pub async fn set_run_meta(
     filename: String,
     start_ms: i64,
     meta: baras_types::history::RunMeta,

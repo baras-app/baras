@@ -4,6 +4,7 @@ use dioxus::prelude::*;
 use wasm_bindgen::{JsCast, prelude::*};
 
 use crate::components::{ToastManager, ToastSeverity, use_toast};
+use crate::shortcuts::key_text;
 use crate::types::AppConfig;
 
 pub struct Theme {
@@ -265,7 +266,10 @@ impl ThemeCtl {
         }
         let other = if is_light(id) { "dark" } else { "light" };
         let t = self.toast.show_id(
-            format!("Theme: {}  (Ctrl+[ / Ctrl+] · Ctrl+\\ for {other})", label(id)),
+            key_text(&format!(
+                "Theme: {}  (Ctrl+[ / Ctrl+] · Ctrl+\\ for {other})",
+                label(id)
+            )),
             ToastSeverity::Info,
         );
         self.step_toast.set(Some(t));

@@ -6,7 +6,7 @@ pub fn Segmented<T: Copy + PartialEq + 'static>(
     value: T,
     options: Vec<(T, &'static str)>,
     on_change: EventHandler<T>,
-    #[props(default)] title: &'static str,
+    #[props(default)] title: String,
     #[props(default)] class: &'static str,
 ) -> Element {
     rsx! {

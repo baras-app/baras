@@ -20,8 +20,10 @@ use dioxus::prelude::*;
 use baras_types::{MapDefinition, PhaseSegment, PvpFaction, ReplayEntityKind, ReplayTimers};
 
 use crate::api;
+use crate::app::helpers::is_macos;
 use crate::components::class_icons::get_class_icon;
 use crate::components::enemy_views::{LoadFailed, loading};
+use crate::shortcuts::key_text;
 pub(crate) use canvas::{DotMeta, Player};
 use controls::Controls;
 use entity_card::EntityCard;
@@ -100,9 +102,13 @@ impl Picks {
     }
 }
 
-/// Ctrl-click (Cmd on macOS) adds to the highlight instead of replacing it
+/// Ctrl-click adds to the highlight instead of replacing it. Cmd-click on macOS, where Ctrl-click is a right-click
 fn adds(e: &MouseEvent) -> bool {
-    e.modifiers().intersects(Modifiers::CONTROL | Modifiers::META)
+    if is_macos() {
+        e.modifiers().meta()
+    } else {
+        e.modifiers().ctrl()
+    }
 }
 
 impl ReplayState {
@@ -514,7 +520,7 @@ fn ReplayStage(
                         column_px.write().0 = size.height;
                     }
                 },
-                div { class: "replay-cards-title", title: "Ctrl-click to highlight more than one", "{players_title}" }
+                div { class: "replay-cards-title", title: key_text("Ctrl-click to highlight more than one"), "{players_title}" }
                 for (index, entity) in players {
                     EntityCard { key: "{entity.id}", index, crowded: crowded_left }
                 }

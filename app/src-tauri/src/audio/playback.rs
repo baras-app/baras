@@ -1,12 +1,13 @@
 use std::fs::File;
 use std::io::BufReader;
 use std::path::PathBuf;
-use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use super::loudness::GainCache;
-use rodio::{Decoder, DeviceSinkBuilder, MixerDeviceSink, Player};
+use rodio::{CpalErrorKind, Decoder, DeviceSinkBuilder, DeviceSinkError, MixerDeviceSink, Player};
 
 /// Long enough that a countdown and its alert share one device; short enough that a new default
 /// device (headphones plugged in) is picked up by the next cue.
@@ -23,10 +24,31 @@ pub fn play_file(path: PathBuf, volume: u8, normalize: bool) {
     let _ = jobs.send((path, volume, normalize));
 }
 
+/// `lost` is set once the stream can't play any more, which it doesn't recover from by itself
+fn open_device(lost: &Arc<AtomicBool>) -> Result<MixerDeviceSink, DeviceSinkError> {
+    let lost = lost.clone();
+    DeviceSinkBuilder::from_default_device()
+        .and_then(|builder| {
+            builder
+                .with_error_callback(move |e| {
+                    tracing::warn!(error = %e, "Audio output error");
+                    if matches!(
+                        e.kind(),
+                        CpalErrorKind::DeviceNotAvailable | CpalErrorKind::StreamInvalidated
+                    ) {
+                        lost.store(true, Ordering::Relaxed);
+                    }
+                })
+                .open_stream()
+        })
+        .or_else(|_| DeviceSinkBuilder::open_default_sink())
+}
+
 /// Owns the output device, opened on the first sound and kept until `IDLE` passes without one.
 /// Sounds overlap: each gets its own player on the mixer.
 fn play_jobs(jobs: Receiver<(PathBuf, u8, bool)>) {
     let mut device: Option<MixerDeviceSink> = None;
+    let mut lost = Arc::new(AtomicBool::new(false));
     let mut gains = GainCache::default();
     loop {
         let (path, volume, normalize) = match &device {
@@ -43,8 +65,13 @@ fn play_jobs(jobs: Receiver<(PathBuf, u8, bool)>) {
                 Err(_) => return,
             },
         };
+        if lost.load(Ordering::Relaxed) {
+            device = None;
+        }
         if device.is_none() {
-            match DeviceSinkBuilder::open_default_sink() {
+            // A new flag: the old stream may still report while it closes
+            lost = Arc::default();
+            match open_device(&lost) {
                 Ok(mut opened) => {
                     // Dropped on purpose once idle
                     opened.log_on_drop(false);
