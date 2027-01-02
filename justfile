@@ -182,6 +182,11 @@ cli-replay log speed="20" *args:
 # Regression tools
 # ─────────────────────────────────────────────────────────────────────────
 
+# Store the boss timers of the recorded pulls again, after a change to them that is meant
+pulls-record:
+  BARAS_RECORD_PULLS=1 cargo test -q --locked -p baras-cli --test pulls
+  git diff --stat -- test-log-files/pulls
+
 # Record effect-tracker timelines for every test log as the baseline for `just effects-diff`
 effects-golden defs="definitions":
   just _effects-timelines golden {{defs}}

@@ -1,0 +1,1411 @@
+[
+  {
+    "alerts": [
+      {
+        "at_secs": 27.527,
+        "id": "monolith_cursed",
+        "text": "Curse of the Monolith"
+      }
+    ],
+    "changes": [],
+    "cues": [
+      {
+        "at_secs": 15.0,
+        "id": "monolith_bw"
+      },
+      {
+        "at_secs": 18.0,
+        "id": "monolith_gs"
+      },
+      {
+        "at_secs": 22.0,
+        "id": "monolith_ts"
+      },
+      {
+        "at_secs": 27.527,
+        "id": "monolith_cotm"
+      },
+      {
+        "at_secs": 27.527,
+        "id": "monolith_cursed"
+      },
+      {
+        "at_secs": 30.0,
+        "id": "monolith_sy"
+      },
+      {
+        "at_secs": 34.786,
+        "id": "monolith_bw"
+      },
+      {
+        "at_secs": 38.207,
+        "id": "monolith_gs"
+      },
+      {
+        "at_secs": 40.0,
+        "id": "monolith_ld"
+      },
+      {
+        "at_secs": 43.848,
+        "id": "monolith_ts"
+      },
+      {
+        "at_secs": 48.348,
+        "id": "monolith_sy"
+      },
+      {
+        "at_secs": 56.35,
+        "id": "monolith_bw"
+      },
+      {
+        "at_secs": 59.467,
+        "id": "monolith_gs"
+      },
+      {
+        "at_secs": 60.0,
+        "id": "monolith_ep"
+      },
+      {
+        "at_secs": 67.442,
+        "id": "monolith_sy"
+      },
+      {
+        "at_secs": 68.942,
+        "id": "monolith_ts"
+      },
+      {
+        "at_secs": 74.109,
+        "id": "monolith_ld"
+      },
+      {
+        "at_secs": 75.9,
+        "id": "monolith_bw"
+      },
+      {
+        "at_secs": 79.467,
+        "id": "monolith_gs"
+      },
+      {
+        "at_secs": 80.0,
+        "id": "monolith_br"
+      },
+      {
+        "at_secs": 90.431,
+        "id": "monolith_sy"
+      },
+      {
+        "at_secs": 91.931,
+        "id": "monolith_cotm"
+      },
+      {
+        "at_secs": 93.431,
+        "id": "monolith_gs"
+      },
+      {
+        "at_secs": 97.431,
+        "id": "monolith_ts"
+      },
+      {
+        "at_secs": 98.24,
+        "id": "monolith_bw"
+      },
+      {
+        "at_secs": 106.582,
+        "id": "monolith_ld"
+      },
+      {
+        "at_secs": 108.727,
+        "id": "monolith_sy"
+      },
+      {
+        "at_secs": 114.24,
+        "id": "monolith_gs"
+      },
+      {
+        "at_secs": 118.88,
+        "id": "monolith_bw"
+      },
+      {
+        "at_secs": 122.922,
+        "id": "monolith_ts"
+      },
+      {
+        "at_secs": 123.727,
+        "id": "monolith_sy"
+      },
+      {
+        "at_secs": 134.442,
+        "id": "monolith_ep"
+      },
+      {
+        "at_secs": 138.442,
+        "id": "monolith_ld"
+      },
+      {
+        "at_secs": 138.733,
+        "id": "monolith_sy"
+      },
+      {
+        "at_secs": 140.233,
+        "id": "monolith_bw"
+      },
+      {
+        "at_secs": 145.58,
+        "id": "monolith_gs"
+      },
+      {
+        "at_secs": 150.257,
+        "id": "monolith_br"
+      },
+      {
+        "at_secs": 162.941,
+        "id": "monolith_sy"
+      },
+      {
+        "at_secs": 164.441,
+        "id": "monolith_cotm"
+      },
+      {
+        "at_secs": 167.654,
+        "id": "monolith_bw"
+      },
+      {
+        "at_secs": 169.705,
+        "id": "monolith_ld"
+      },
+      {
+        "at_secs": 170.654,
+        "id": "monolith_gs"
+      },
+      {
+        "at_secs": 174.633,
+        "id": "monolith_ts"
+      },
+      {
+        "at_secs": 181.821,
+        "id": "monolith_sy"
+      }
+    ],
+    "duration_secs": 184.942,
+    "fight_id": 0,
+    "name": "Colosssal Monolith - 1",
+    "rules_version": 1,
+    "schema_version": 1,
+    "start": "2026-01-26T21:50:04",
+    "timers": [
+      {
+        "dynamic": true,
+        "end_secs": 80.0,
+        "ended": "restarted",
+        "id": "monolith_br",
+        "moves": [
+          {
+            "at_secs": 0.0,
+            "end_secs": 104.0
+          },
+          {
+            "at_secs": 63.442,
+            "end_secs": 80.0
+          }
+        ],
+        "name": "Breaking the Rift",
+        "show_at_secs": 15.0,
+        "start_secs": 0.0,
+        "stop_secs": 80.257
+      },
+      {
+        "dynamic": true,
+        "end_secs": 15.0,
+        "ended": "restarted",
+        "id": "monolith_bw",
+        "moves": [],
+        "name": "Bite Wounds",
+        "show_at_secs": 15.0,
+        "start_secs": 0.0,
+        "stop_secs": 15.236
+      },
+      {
+        "dynamic": true,
+        "end_secs": 28.0,
+        "ended": "restarted",
+        "id": "monolith_cotm",
+        "moves": [],
+        "name": "Curse of the Monolith",
+        "show_at_secs": 15.0,
+        "start_secs": 0.0,
+        "stop_secs": 27.527
+      },
+      {
+        "dynamic": false,
+        "end_secs": 580.0,
+        "ended": "canceled",
+        "id": "monolith_enrage",
+        "moves": [],
+        "name": "Enrage",
+        "show_at_secs": 60.0,
+        "start_secs": 0.0,
+        "stop_secs": 184.942
+      },
+      {
+        "dynamic": true,
+        "end_secs": 60.0,
+        "ended": "restarted",
+        "id": "monolith_ep",
+        "moves": [],
+        "name": "Exposed Power",
+        "show_at_secs": 15.0,
+        "start_secs": 0.0,
+        "stop_secs": 63.442
+      },
+      {
+        "dynamic": true,
+        "end_secs": 18.0,
+        "ended": "restarted",
+        "id": "monolith_gs",
+        "moves": [],
+        "name": "Great Slam",
+        "show_at_secs": 15.0,
+        "start_secs": 0.0,
+        "stop_secs": 18.207
+      },
+      {
+        "dynamic": true,
+        "end_secs": 40.0,
+        "ended": "restarted",
+        "id": "monolith_ld",
+        "moves": [
+          {
+            "at_secs": 0.0,
+            "end_secs": 43.0
+          },
+          {
+            "at_secs": 24.466,
+            "end_secs": 40.0
+          }
+        ],
+        "name": "Lingering Destruction",
+        "show_at_secs": 15.0,
+        "start_secs": 0.0,
+        "stop_secs": 42.918
+      },
+      {
+        "dynamic": true,
+        "end_secs": 30.0,
+        "ended": "restarted",
+        "id": "monolith_sy",
+        "moves": [
+          {
+            "at_secs": 0.0,
+            "end_secs": 33.0
+          },
+          {
+            "at_secs": 24.466,
+            "end_secs": 30.0
+          }
+        ],
+        "name": "Syphon Energy",
+        "show_at_secs": 0.0,
+        "start_secs": 0.0,
+        "stop_secs": 31.151
+      },
+      {
+        "dynamic": true,
+        "end_secs": 22.0,
+        "ended": "restarted",
+        "id": "monolith_ts",
+        "moves": [],
+        "name": "Terrible Shout",
+        "show_at_secs": 15.0,
+        "start_secs": 0.0,
+        "stop_secs": 22.348
+      },
+      {
+        "dynamic": true,
+        "end_secs": 34.786,
+        "ended": "restarted",
+        "id": "monolith_bw",
+        "moves": [
+          {
+            "at_secs": 15.236,
+            "end_secs": 40.786
+          },
+          {
+            "at_secs": 24.466,
+            "end_secs": 37.786
+          },
+          {
+            "at_secs": 31.151,
+            "end_secs": 34.786
+          }
+        ],
+        "name": "Bite Wounds",
+        "show_at_secs": 15.0,
+        "start_secs": 15.236,
+        "stop_secs": 35.839
+      },
+      {
+        "dynamic": true,
+        "end_secs": 38.207,
+        "ended": "restarted",
+        "id": "monolith_gs",
+        "moves": [
+          {
+            "at_secs": 18.207,
+            "end_secs": 45.707
+          },
+          {
+            "at_secs": 24.466,
+            "end_secs": 41.207
+          },
+          {
+            "at_secs": 31.151,
+            "end_secs": 38.207
+          }
+        ],
+        "name": "Great Slam",
+        "show_at_secs": 15.0,
+        "start_secs": 18.207,
+        "stop_secs": 38.876
+      },
+      {
+        "dynamic": true,
+        "end_secs": 43.848,
+        "ended": "restarted",
+        "id": "monolith_ts",
+        "moves": [
+          {
+            "at_secs": 22.348,
+            "end_secs": 49.848
+          },
+          {
+            "at_secs": 24.466,
+            "end_secs": 46.848
+          },
+          {
+            "at_secs": 31.151,
+            "end_secs": 43.848
+          }
+        ],
+        "name": "Terrible Shout",
+        "show_at_secs": 15.0,
+        "start_secs": 22.348,
+        "stop_secs": 44.461
+      },
+      {
+        "dynamic": true,
+        "end_secs": 91.931,
+        "ended": "restarted",
+        "id": "monolith_cotm",
+        "moves": [
+          {
+            "at_secs": 27.527,
+            "end_secs": 116.027
+          },
+          {
+            "at_secs": 38.876,
+            "end_secs": 117.527
+          },
+          {
+            "at_secs": 46.513,
+            "end_secs": 114.527
+          },
+          {
+            "at_secs": 59.467,
+            "end_secs": 116.027
+          },
+          {
+            "at_secs": 63.442,
+            "end_secs": 112.027
+          },
+          {
+            "at_secs": 65.688,
+            "end_secs": 113.527
+          },
+          {
+            "at_secs": 84.431,
+            "end_secs": 107.431
+          },
+          {
+            "at_secs": 90.431,
+            "end_secs": 91.931
+          }
+        ],
+        "name": "Curse of the Monolith",
+        "show_at_secs": 15.0,
+        "start_secs": 27.527,
+        "stop_secs": 92.842
+      },
+      {
+        "dynamic": true,
+        "end_secs": 48.348,
+        "ended": "restarted",
+        "id": "monolith_sy",
+        "moves": [],
+        "name": "Syphon Energy",
+        "show_at_secs": 0.0,
+        "start_secs": 31.151,
+        "stop_secs": 49.536
+      },
+      {
+        "dynamic": true,
+        "end_secs": 56.889,
+        "ended": "restarted",
+        "id": "monolith_bw",
+        "moves": [
+          {
+            "at_secs": 35.839,
+            "end_secs": 56.889
+          },
+          {
+            "at_secs": 38.876,
+            "end_secs": 59.889
+          },
+          {
+            "at_secs": 46.513,
+            "end_secs": 56.889
+          }
+        ],
+        "name": "Bite Wounds",
+        "show_at_secs": 15.0,
+        "start_secs": 35.839,
+        "stop_secs": 56.35
+      },
+      {
+        "dynamic": true,
+        "end_secs": 60.376,
+        "ended": "restarted",
+        "id": "monolith_gs",
+        "moves": [
+          {
+            "at_secs": 38.876,
+            "end_secs": 63.376
+          },
+          {
+            "at_secs": 46.513,
+            "end_secs": 60.376
+          }
+        ],
+        "name": "Great Slam",
+        "show_at_secs": 15.0,
+        "start_secs": 38.876,
+        "stop_secs": 59.467
+      },
+      {
+        "dynamic": true,
+        "end_secs": 74.201996,
+        "ended": "restarted",
+        "id": "monolith_ld",
+        "moves": [
+          {
+            "at_secs": 42.918,
+            "end_secs": 79.918
+          },
+          {
+            "at_secs": 46.513,
+            "end_secs": 76.918
+          },
+          {
+            "at_secs": 59.467,
+            "end_secs": 79.918
+          },
+          {
+            "at_secs": 63.442,
+            "end_secs": 75.918
+          },
+          {
+            "at_secs": 71.202,
+            "end_secs": 74.201996
+          }
+        ],
+        "name": "Lingering Destruction",
+        "show_at_secs": 15.0,
+        "start_secs": 42.918,
+        "stop_secs": 74.109
+      },
+      {
+        "dynamic": true,
+        "end_secs": 68.942,
+        "ended": "restarted",
+        "id": "monolith_ts",
+        "moves": [
+          {
+            "at_secs": 44.461,
+            "end_secs": 71.461
+          },
+          {
+            "at_secs": 46.513,
+            "end_secs": 72.961
+          },
+          {
+            "at_secs": 63.442,
+            "end_secs": 68.942
+          }
+        ],
+        "name": "Terrible Shout",
+        "show_at_secs": 15.0,
+        "start_secs": 44.461,
+        "stop_secs": 68.982
+      },
+      {
+        "dynamic": true,
+        "end_secs": 67.442,
+        "ended": "restarted",
+        "id": "monolith_sy",
+        "moves": [
+          {
+            "at_secs": 49.536,
+            "end_secs": 71.536
+          },
+          {
+            "at_secs": 63.442,
+            "end_secs": 67.442
+          }
+        ],
+        "name": "Syphon Energy",
+        "show_at_secs": 0.0,
+        "start_secs": 49.536,
+        "stop_secs": 67.533
+      },
+      {
+        "dynamic": true,
+        "end_secs": 75.899994,
+        "ended": "restarted",
+        "id": "monolith_bw",
+        "moves": [
+          {
+            "at_secs": 56.35,
+            "end_secs": 79.9
+          },
+          {
+            "at_secs": 59.467,
+            "end_secs": 82.899994
+          },
+          {
+            "at_secs": 63.442,
+            "end_secs": 78.899994
+          },
+          {
+            "at_secs": 65.688,
+            "end_secs": 80.399994
+          },
+          {
+            "at_secs": 71.202,
+            "end_secs": 75.899994
+          }
+        ],
+        "name": "Bite Wounds",
+        "show_at_secs": 15.0,
+        "start_secs": 56.35,
+        "stop_secs": 77.243
+      },
+      {
+        "dynamic": true,
+        "end_secs": 93.431,
+        "ended": "restarted",
+        "id": "monolith_gs",
+        "moves": [
+          {
+            "at_secs": 59.467,
+            "end_secs": 109.467
+          },
+          {
+            "at_secs": 63.442,
+            "end_secs": 82.466995
+          },
+          {
+            "at_secs": 65.688,
+            "end_secs": 83.966995
+          },
+          {
+            "at_secs": 71.202,
+            "end_secs": 79.466995
+          },
+          {
+            "at_secs": 84.061,
+            "end_secs": 112.257
+          },
+          {
+            "at_secs": 90.431,
+            "end_secs": 93.431
+          }
+        ],
+        "name": "Great Slam",
+        "show_at_secs": 15.0,
+        "start_secs": 59.467,
+        "stop_secs": 94.24
+      },
+      {
+        "dynamic": true,
+        "end_secs": 134.442,
+        "ended": "restarted",
+        "id": "monolith_ep",
+        "moves": [],
+        "name": "Exposed Power",
+        "show_at_secs": 15.0,
+        "start_secs": 63.442,
+        "stop_secs": 135.755
+      },
+      {
+        "dynamic": true,
+        "end_secs": 90.431,
+        "ended": "restarted",
+        "id": "monolith_sy",
+        "moves": [
+          {
+            "at_secs": 67.533,
+            "end_secs": 107.033
+          },
+          {
+            "at_secs": 74.109,
+            "end_secs": 108.533
+          },
+          {
+            "at_secs": 84.431,
+            "end_secs": 105.931
+          },
+          {
+            "at_secs": 90.431,
+            "end_secs": 90.431
+          }
+        ],
+        "name": "Syphon Energy",
+        "show_at_secs": 0.0,
+        "start_secs": 67.533,
+        "stop_secs": 91.215
+      },
+      {
+        "dynamic": true,
+        "end_secs": 97.431,
+        "ended": "restarted",
+        "id": "monolith_ts",
+        "moves": [
+          {
+            "at_secs": 68.982,
+            "end_secs": 113.527
+          },
+          {
+            "at_secs": 74.109,
+            "end_secs": 115.027
+          },
+          {
+            "at_secs": 77.243,
+            "end_secs": 118.027
+          },
+          {
+            "at_secs": 80.257,
+            "end_secs": 120.527
+          },
+          {
+            "at_secs": 84.431,
+            "end_secs": 115.931
+          },
+          {
+            "at_secs": 90.431,
+            "end_secs": 97.431
+          }
+        ],
+        "name": "Terrible Shout",
+        "show_at_secs": 15.0,
+        "start_secs": 68.982,
+        "stop_secs": 101.422
+      },
+      {
+        "dynamic": true,
+        "end_secs": 107.109,
+        "ended": "restarted",
+        "id": "monolith_ld",
+        "moves": [
+          {
+            "at_secs": 74.109,
+            "end_secs": 125.609
+          },
+          {
+            "at_secs": 84.431,
+            "end_secs": 104.431
+          },
+          {
+            "at_secs": 90.431,
+            "end_secs": 107.109
+          }
+        ],
+        "name": "Lingering Destruction",
+        "show_at_secs": 15.0,
+        "start_secs": 74.109,
+        "stop_secs": 106.582
+      },
+      {
+        "dynamic": true,
+        "end_secs": 98.24,
+        "ended": "restarted",
+        "id": "monolith_bw",
+        "moves": [
+          {
+            "at_secs": 77.243,
+            "end_secs": 119.793
+          },
+          {
+            "at_secs": 84.431,
+            "end_secs": 108.931
+          },
+          {
+            "at_secs": 90.431,
+            "end_secs": 102.793
+          },
+          {
+            "at_secs": 92.842,
+            "end_secs": 99.793
+          },
+          {
+            "at_secs": 94.24,
+            "end_secs": 98.24
+          }
+        ],
+        "name": "Bite Wounds",
+        "show_at_secs": 15.0,
+        "start_secs": 77.243,
+        "stop_secs": 98.347
+      },
+      {
+        "dynamic": true,
+        "end_secs": 150.257,
+        "ended": "restarted",
+        "id": "monolith_br",
+        "moves": [
+          {
+            "at_secs": 80.257,
+            "end_secs": 170.257
+          },
+          {
+            "at_secs": 84.431,
+            "end_secs": 150.257
+          }
+        ],
+        "name": "Breaking the Rift",
+        "show_at_secs": 15.0,
+        "start_secs": 80.257,
+        "stop_secs": 152.008
+      },
+      {
+        "dynamic": false,
+        "end_secs": 104.431,
+        "ended": "canceled",
+        "id": "monolith_rc",
+        "moves": [],
+        "name": "Rift Charged",
+        "show_at_secs": 0.0,
+        "start_secs": 84.431,
+        "stop_secs": 90.431
+      },
+      {
+        "dynamic": true,
+        "end_secs": 109.215,
+        "ended": "restarted",
+        "id": "monolith_sy",
+        "moves": [],
+        "name": "Syphon Energy",
+        "show_at_secs": 0.0,
+        "start_secs": 91.215,
+        "stop_secs": 108.727
+      },
+      {
+        "dynamic": true,
+        "end_secs": 164.44101,
+        "ended": "restarted",
+        "id": "monolith_cotm",
+        "moves": [
+          {
+            "at_secs": 92.842,
+            "end_secs": 174.757
+          },
+          {
+            "at_secs": 103.384,
+            "end_secs": 171.757
+          },
+          {
+            "at_secs": 106.582,
+            "end_secs": 173.257
+          },
+          {
+            "at_secs": 118.88,
+            "end_secs": 174.757
+          },
+          {
+            "at_secs": 127.45,
+            "end_secs": 171.757
+          },
+          {
+            "at_secs": 137.893,
+            "end_secs": 173.257
+          },
+          {
+            "at_secs": 139.705,
+            "end_secs": 174.757
+          },
+          {
+            "at_secs": 141.309,
+            "end_secs": 177.757
+          },
+          {
+            "at_secs": 145.104,
+            "end_secs": 178.84201
+          },
+          {
+            "at_secs": 150.011,
+            "end_secs": 158.84201
+          },
+          {
+            "at_secs": 152.008,
+            "end_secs": 179.508
+          },
+          {
+            "at_secs": 162.941,
+            "end_secs": 164.44101
+          }
+        ],
+        "name": "Curse of the Monolith",
+        "show_at_secs": 15.0,
+        "start_secs": 92.842,
+        "stop_secs": 166.553
+      },
+      {
+        "dynamic": true,
+        "end_secs": 114.24,
+        "ended": "restarted",
+        "id": "monolith_gs",
+        "moves": [
+          {
+            "at_secs": 94.24,
+            "end_secs": 117.24
+          },
+          {
+            "at_secs": 103.384,
+            "end_secs": 114.24
+          }
+        ],
+        "name": "Great Slam",
+        "show_at_secs": 15.0,
+        "start_secs": 94.24,
+        "stop_secs": 114.972
+      },
+      {
+        "dynamic": true,
+        "end_secs": 119.397,
+        "ended": "restarted",
+        "id": "monolith_bw",
+        "moves": [
+          {
+            "at_secs": 98.347,
+            "end_secs": 120.897
+          },
+          {
+            "at_secs": 103.384,
+            "end_secs": 117.897
+          },
+          {
+            "at_secs": 106.582,
+            "end_secs": 119.397
+          }
+        ],
+        "name": "Bite Wounds",
+        "show_at_secs": 15.0,
+        "start_secs": 98.347,
+        "stop_secs": 118.88
+      },
+      {
+        "dynamic": true,
+        "end_secs": 122.922,
+        "ended": "restarted",
+        "id": "monolith_ts",
+        "moves": [
+          {
+            "at_secs": 101.422,
+            "end_secs": 124.422
+          },
+          {
+            "at_secs": 103.384,
+            "end_secs": 121.422
+          },
+          {
+            "at_secs": 106.582,
+            "end_secs": 122.922
+          }
+        ],
+        "name": "Terrible Shout",
+        "show_at_secs": 15.0,
+        "start_secs": 101.422,
+        "stop_secs": 125.287
+      },
+      {
+        "dynamic": true,
+        "end_secs": 138.442,
+        "ended": "restarted",
+        "id": "monolith_ld",
+        "moves": [
+          {
+            "at_secs": 106.582,
+            "end_secs": 138.442
+          },
+          {
+            "at_secs": 118.88,
+            "end_secs": 141.442
+          },
+          {
+            "at_secs": 127.45,
+            "end_secs": 138.442
+          }
+        ],
+        "name": "Lingering Destruction",
+        "show_at_secs": 15.0,
+        "start_secs": 106.582,
+        "stop_secs": 139.705
+      },
+      {
+        "dynamic": true,
+        "end_secs": 123.727,
+        "ended": "restarted",
+        "id": "monolith_sy",
+        "moves": [
+          {
+            "at_secs": 108.727,
+            "end_secs": 125.922
+          },
+          {
+            "at_secs": 120.683,
+            "end_secs": 123.727
+          }
+        ],
+        "name": "Syphon Energy",
+        "show_at_secs": 0.0,
+        "start_secs": 108.727,
+        "stop_secs": 123.733
+      },
+      {
+        "dynamic": true,
+        "end_secs": 145.58,
+        "ended": "restarted",
+        "id": "monolith_gs",
+        "moves": [
+          {
+            "at_secs": 114.972,
+            "end_secs": 139.942
+          },
+          {
+            "at_secs": 118.88,
+            "end_secs": 145.942
+          },
+          {
+            "at_secs": 123.733,
+            "end_secs": 147.442
+          },
+          {
+            "at_secs": 127.45,
+            "end_secs": 144.442
+          },
+          {
+            "at_secs": 134.08,
+            "end_secs": 145.58
+          }
+        ],
+        "name": "Great Slam",
+        "show_at_secs": 15.0,
+        "start_secs": 114.972,
+        "stop_secs": 146.439
+      },
+      {
+        "dynamic": true,
+        "end_secs": 141.442,
+        "ended": "restarted",
+        "id": "monolith_bw",
+        "moves": [],
+        "name": "Bite Wounds",
+        "show_at_secs": 15.0,
+        "start_secs": 118.88,
+        "stop_secs": 120.683
+      },
+      {
+        "dynamic": true,
+        "end_secs": 140.233,
+        "ended": "expired",
+        "id": "monolith_bw",
+        "moves": [
+          {
+            "at_secs": 120.683,
+            "end_secs": 143.233
+          },
+          {
+            "at_secs": 127.45,
+            "end_secs": 140.233
+          }
+        ],
+        "name": "Bite Wounds",
+        "show_at_secs": 15.0,
+        "start_secs": 120.683,
+        "stop_secs": 144.816
+      },
+      {
+        "dynamic": true,
+        "end_secs": 138.733,
+        "ended": "restarted",
+        "id": "monolith_sy",
+        "moves": [
+          {
+            "at_secs": 123.733,
+            "end_secs": 141.733
+          },
+          {
+            "at_secs": 127.45,
+            "end_secs": 138.733
+          }
+        ],
+        "name": "Syphon Energy",
+        "show_at_secs": 0.0,
+        "start_secs": 123.733,
+        "stop_secs": 141.309
+      },
+      {
+        "dynamic": true,
+        "end_secs": 156.439,
+        "ended": "restarted",
+        "id": "monolith_ts",
+        "moves": [
+          {
+            "at_secs": 125.287,
+            "end_secs": 148.287
+          },
+          {
+            "at_secs": 127.45,
+            "end_secs": 145.287
+          },
+          {
+            "at_secs": 137.893,
+            "end_secs": 150.787
+          },
+          {
+            "at_secs": 146.439,
+            "end_secs": 156.439
+          }
+        ],
+        "name": "Terrible Shout",
+        "show_at_secs": 15.0,
+        "start_secs": 125.287,
+        "stop_secs": 150.011
+      },
+      {
+        "dynamic": true,
+        "end_secs": 206.755,
+        "ended": "canceled",
+        "id": "monolith_ep",
+        "moves": [],
+        "name": "Exposed Power",
+        "show_at_secs": 15.0,
+        "start_secs": 135.755,
+        "stop_secs": 184.942
+      },
+      {
+        "dynamic": true,
+        "end_secs": 169.705,
+        "ended": "restarted",
+        "id": "monolith_ld",
+        "moves": [
+          {
+            "at_secs": 139.705,
+            "end_secs": 171.757
+          },
+          {
+            "at_secs": 141.309,
+            "end_secs": 174.757
+          },
+          {
+            "at_secs": 145.104,
+            "end_secs": 192.705
+          },
+          {
+            "at_secs": 150.011,
+            "end_secs": 194.205
+          },
+          {
+            "at_secs": 156.593,
+            "end_secs": 176.593
+          },
+          {
+            "at_secs": 162.941,
+            "end_secs": 169.705
+          }
+        ],
+        "name": "Lingering Destruction",
+        "show_at_secs": 15.0,
+        "start_secs": 139.705,
+        "stop_secs": 171.108
+      },
+      {
+        "dynamic": true,
+        "end_secs": 162.94101,
+        "ended": "restarted",
+        "id": "monolith_sy",
+        "moves": [
+          {
+            "at_secs": 141.309,
+            "end_secs": 176.257
+          },
+          {
+            "at_secs": 145.104,
+            "end_secs": 180.809
+          },
+          {
+            "at_secs": 150.011,
+            "end_secs": 182.309
+          },
+          {
+            "at_secs": 156.593,
+            "end_secs": 178.093
+          },
+          {
+            "at_secs": 162.941,
+            "end_secs": 162.94101
+          }
+        ],
+        "name": "Syphon Energy",
+        "show_at_secs": 0.0,
+        "start_secs": 141.309,
+        "stop_secs": 165.005
+      },
+      {
+        "dynamic": true,
+        "end_secs": 167.654,
+        "ended": "restarted",
+        "id": "monolith_bw",
+        "moves": [
+          {
+            "at_secs": 145.104,
+            "end_secs": 189.154
+          },
+          {
+            "at_secs": 150.011,
+            "end_secs": 190.654
+          },
+          {
+            "at_secs": 156.593,
+            "end_secs": 181.093
+          },
+          {
+            "at_secs": 162.941,
+            "end_secs": 167.654
+          }
+        ],
+        "name": "Bite Wounds",
+        "show_at_secs": 15.0,
+        "start_secs": 145.104,
+        "stop_secs": 168.035
+      },
+      {
+        "dynamic": true,
+        "end_secs": 170.65399,
+        "ended": "restarted",
+        "id": "monolith_gs",
+        "moves": [
+          {
+            "at_secs": 146.439,
+            "end_secs": 192.154
+          },
+          {
+            "at_secs": 150.011,
+            "end_secs": 193.65399
+          },
+          {
+            "at_secs": 156.593,
+            "end_secs": 184.09299
+          },
+          {
+            "at_secs": 162.941,
+            "end_secs": 170.65399
+          }
+        ],
+        "name": "Great Slam",
+        "show_at_secs": 15.0,
+        "start_secs": 146.439,
+        "stop_secs": 173.14
+      },
+      {
+        "dynamic": true,
+        "end_secs": 174.633,
+        "ended": "restarted",
+        "id": "monolith_ts",
+        "moves": [
+          {
+            "at_secs": 150.011,
+            "end_secs": 196.133
+          },
+          {
+            "at_secs": 156.593,
+            "end_secs": 188.093
+          },
+          {
+            "at_secs": 162.941,
+            "end_secs": 174.633
+          }
+        ],
+        "name": "Terrible Shout",
+        "show_at_secs": 15.0,
+        "start_secs": 150.011,
+        "stop_secs": 177.178
+      },
+      {
+        "dynamic": true,
+        "end_secs": 222.008,
+        "ended": "canceled",
+        "id": "monolith_br",
+        "moves": [
+          {
+            "at_secs": 152.008,
+            "end_secs": 242.008
+          },
+          {
+            "at_secs": 156.593,
+            "end_secs": 222.008
+          }
+        ],
+        "name": "Breaking the Rift",
+        "show_at_secs": 15.0,
+        "start_secs": 152.008,
+        "stop_secs": 184.942
+      },
+      {
+        "dynamic": false,
+        "end_secs": 176.593,
+        "ended": "canceled",
+        "id": "monolith_rc",
+        "moves": [],
+        "name": "Rift Charged",
+        "show_at_secs": 0.0,
+        "start_secs": 156.593,
+        "stop_secs": 162.941
+      },
+      {
+        "dynamic": true,
+        "end_secs": 183.005,
+        "ended": "restarted",
+        "id": "monolith_sy",
+        "moves": [],
+        "name": "Syphon Energy",
+        "show_at_secs": 0.0,
+        "start_secs": 165.005,
+        "stop_secs": 181.821
+      },
+      {
+        "dynamic": true,
+        "end_secs": 243.508,
+        "ended": "canceled",
+        "id": "monolith_cotm",
+        "moves": [
+          {
+            "at_secs": 166.553,
+            "end_secs": 246.508
+          },
+          {
+            "at_secs": 178.785,
+            "end_secs": 243.508
+          }
+        ],
+        "name": "Curse of the Monolith",
+        "show_at_secs": 15.0,
+        "start_secs": 166.553,
+        "stop_secs": 184.942
+      },
+      {
+        "dynamic": true,
+        "end_secs": 187.585,
+        "ended": "canceled",
+        "id": "monolith_bw",
+        "moves": [
+          {
+            "at_secs": 168.035,
+            "end_secs": 190.585
+          },
+          {
+            "at_secs": 178.785,
+            "end_secs": 187.585
+          }
+        ],
+        "name": "Bite Wounds",
+        "show_at_secs": 15.0,
+        "start_secs": 168.035,
+        "stop_secs": 184.942
+      },
+      {
+        "dynamic": true,
+        "end_secs": 201.67801,
+        "ended": "canceled",
+        "id": "monolith_ld",
+        "moves": [
+          {
+            "at_secs": 171.108,
+            "end_secs": 204.108
+          },
+          {
+            "at_secs": 178.785,
+            "end_secs": 201.67801
+          }
+        ],
+        "name": "Lingering Destruction",
+        "show_at_secs": 15.0,
+        "start_secs": 171.108,
+        "stop_secs": 184.942
+      },
+      {
+        "dynamic": true,
+        "end_secs": 193.14,
+        "ended": "canceled",
+        "id": "monolith_gs",
+        "moves": [
+          {
+            "at_secs": 173.14,
+            "end_secs": 196.14
+          },
+          {
+            "at_secs": 178.785,
+            "end_secs": 193.14
+          }
+        ],
+        "name": "Great Slam",
+        "show_at_secs": 15.0,
+        "start_secs": 173.14,
+        "stop_secs": 184.942
+      },
+      {
+        "dynamic": true,
+        "end_secs": 198.321,
+        "ended": "canceled",
+        "id": "monolith_ts",
+        "moves": [
+          {
+            "at_secs": 177.178,
+            "end_secs": 200.178
+          },
+          {
+            "at_secs": 178.785,
+            "end_secs": 197.178
+          },
+          {
+            "at_secs": 181.821,
+            "end_secs": 198.321
+          }
+        ],
+        "name": "Terrible Shout",
+        "show_at_secs": 15.0,
+        "start_secs": 177.178,
+        "stop_secs": 184.942
+      },
+      {
+        "dynamic": true,
+        "end_secs": 196.821,
+        "ended": "canceled",
+        "id": "monolith_sy",
+        "moves": [],
+        "name": "Syphon Energy",
+        "show_at_secs": 0.0,
+        "start_secs": 181.821,
+        "stop_secs": 184.942
+      }
+    ]
+  }
+]

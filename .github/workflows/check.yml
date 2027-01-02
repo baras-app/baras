@@ -117,6 +117,10 @@ jobs:
             exit 1
           fi
 
+      # The repository is public: a log in it must not name its players
+      - name: Check that the test logs name no players
+        run: cargo run --locked -p baras-cli -- anonymize test-log-files --check
+
   frontend:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

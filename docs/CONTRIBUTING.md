@@ -49,6 +49,7 @@ Then:
 | `just dev-seed`             | Copies your installed settings, definitions and characters into that folder                      |
 | `just check`                | Quick compile check                                                                              |
 | `just lint` and `just test` | The main checks CI runs on a pull request                                                        |
+| `just pulls-record`         | Stores the timers of the recorded test pulls again, after you changed a timer on purpose         |
 | `just bundle`               | Builds an installer for the system you are on, in `target/release/bundle/`                       |
 
 Your own builds are unsigned, so Windows and macOS may warn you the first time you open one.

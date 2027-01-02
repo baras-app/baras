@@ -283,7 +283,8 @@ async fn a_click_changes_nothing_with_the_setting_off() {
 #[test]
 fn difficulty_and_discipline_are_those_of_the_picked_fight() {
     let mut session = opened(|fights| {
-        let me = 689501433836004;
+        // Who logged it
+        let me = 1;
         let first = &mut fights[0];
         first.difficulty_id = Some(MASTER_8);
         for player in first.players.iter_mut().filter(|player| player.entity_id == me) {

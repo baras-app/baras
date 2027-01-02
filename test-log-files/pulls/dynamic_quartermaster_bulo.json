@@ -1,0 +1,1158 @@
+[
+  {
+    "alerts": [],
+    "changes": [],
+    "cues": [
+      {
+        "at_secs": 10.0,
+        "id": "bulo_shotgun_blast_1st"
+      },
+      {
+        "at_secs": 18.85,
+        "id": "bulo_shotgun_blast"
+      },
+      {
+        "at_secs": 21.0,
+        "id": "bulo_barrel_throw_1st"
+      },
+      {
+        "at_secs": 21.0,
+        "id": "bulo_pirates_1st"
+      },
+      {
+        "at_secs": 25.445,
+        "id": "bulo_volley_1st"
+      },
+      {
+        "at_secs": 28.536,
+        "id": "bulo_shotgun_blast"
+      },
+      {
+        "at_secs": 30.0,
+        "id": "bulo_carts_scatter_1st"
+      },
+      {
+        "at_secs": 41.137,
+        "id": "bulo_scatter_blaster_end"
+      },
+      {
+        "at_secs": 42.637,
+        "id": "bulo_barrel_throw"
+      },
+      {
+        "at_secs": 48.137,
+        "id": "bulo_shotgun_blast"
+      },
+      {
+        "at_secs": 48.478,
+        "id": "bulo_volley"
+      },
+      {
+        "at_secs": 50.0,
+        "id": "bulo_relocate_barrage_1st"
+      },
+      {
+        "at_secs": 54.437,
+        "id": "bulo_barrel_throw"
+      },
+      {
+        "at_secs": 58.614,
+        "id": "bulo_shotgun_blast"
+      },
+      {
+        "at_secs": 64.702,
+        "id": "bulo_barrel_throw"
+      },
+      {
+        "at_secs": 66.468,
+        "id": "bulo_pirates"
+      },
+      {
+        "at_secs": 68.702,
+        "id": "bulo_volley"
+      },
+      {
+        "at_secs": 70.114,
+        "id": "bulo_mass_barrage_end"
+      },
+      {
+        "at_secs": 70.137,
+        "id": "bulo_scatter_blaster"
+      },
+      {
+        "at_secs": 81.137,
+        "id": "bulo_loadlifters"
+      },
+      {
+        "at_secs": 81.563,
+        "id": "bulo_scatter_blaster_end"
+      },
+      {
+        "at_secs": 83.063,
+        "id": "bulo_barrel_throw"
+      },
+      {
+        "at_secs": 87.246,
+        "id": "bulo_volley"
+      },
+      {
+        "at_secs": 88.563,
+        "id": "bulo_shotgun_blast"
+      },
+      {
+        "at_secs": 90.137,
+        "id": "bulo_carts"
+      },
+      {
+        "at_secs": 93.638,
+        "id": "bulo_barrel_throw"
+      },
+      {
+        "at_secs": 95.054,
+        "id": "bulo_relocated"
+      },
+      {
+        "at_secs": 97.581,
+        "id": "bulo_shotgun_blast"
+      },
+      {
+        "at_secs": 103.638,
+        "id": "bulo_barrel_throw"
+      },
+      {
+        "at_secs": 107.638,
+        "id": "bulo_volley"
+      },
+      {
+        "at_secs": 108.303,
+        "id": "bulo_shotgun_blast"
+      },
+      {
+        "at_secs": 110.563,
+        "id": "bulo_scatter_blaster"
+      },
+      {
+        "at_secs": 121.563,
+        "id": "bulo_loadlifters"
+      },
+      {
+        "at_secs": 122.05,
+        "id": "bulo_scatter_blaster_end"
+      },
+      {
+        "at_secs": 123.55,
+        "id": "bulo_barrel_throw"
+      },
+      {
+        "at_secs": 123.55,
+        "id": "bulo_pirates"
+      },
+      {
+        "at_secs": 127.593,
+        "id": "bulo_volley"
+      },
+      {
+        "at_secs": 129.182,
+        "id": "bulo_shotgun_blast"
+      },
+      {
+        "at_secs": 131.05,
+        "id": "bulo_mass_barrage"
+      },
+      {
+        "at_secs": 133.593,
+        "id": "bulo_barrel_throw"
+      },
+      {
+        "at_secs": 136.972,
+        "id": "bulo_carts"
+      },
+      {
+        "at_secs": 139.431,
+        "id": "bulo_shotgun_blast"
+      },
+      {
+        "at_secs": 141.029,
+        "id": "bulo_relocated"
+      },
+      {
+        "at_secs": 145.431,
+        "id": "bulo_barrel_throw"
+      },
+      {
+        "at_secs": 149.431,
+        "id": "bulo_volley"
+      },
+      {
+        "at_secs": 150.901,
+        "id": "bulo_mass_barrage_end"
+      },
+      {
+        "at_secs": 151.05,
+        "id": "bulo_scatter_blaster"
+      }
+    ],
+    "duration_secs": 154.331,
+    "fight_id": 0,
+    "name": "Quartermaster Bulo - 1",
+    "rules_version": 1,
+    "schema_version": 1,
+    "start": "2026-01-26T23:10:58",
+    "timers": [
+      {
+        "dynamic": true,
+        "end_secs": 21.0,
+        "ended": "expired",
+        "id": "bulo_barrel_throw_1st",
+        "moves": [
+          {
+            "at_secs": 0.0,
+            "end_secs": 20.0
+          },
+          {
+            "at_secs": 0.13,
+            "end_secs": 21.0
+          }
+        ],
+        "name": "Barrel Throw",
+        "show_at_secs": 12.0,
+        "start_secs": 0.0,
+        "stop_secs": 21.428
+      },
+      {
+        "dynamic": true,
+        "end_secs": 30.0,
+        "ended": "expired",
+        "id": "bulo_carts_scatter_1st",
+        "moves": [],
+        "name": "Carts + Scatter",
+        "show_at_secs": 20.0,
+        "start_secs": 0.0,
+        "stop_secs": 30.133
+      },
+      {
+        "dynamic": true,
+        "end_secs": 21.0,
+        "ended": "expired",
+        "id": "bulo_pirates_1st",
+        "moves": [
+          {
+            "at_secs": 0.0,
+            "end_secs": 20.0
+          },
+          {
+            "at_secs": 0.13,
+            "end_secs": 21.0
+          }
+        ],
+        "name": "Pirates",
+        "show_at_secs": 20.0,
+        "start_secs": 0.0,
+        "stop_secs": 21.423
+      },
+      {
+        "dynamic": true,
+        "end_secs": 50.0,
+        "ended": "expired",
+        "id": "bulo_relocate_barrage_1st",
+        "moves": [
+          {
+            "at_secs": 0.0,
+            "end_secs": 53.0
+          },
+          {
+            "at_secs": 42.842,
+            "end_secs": 50.0
+          }
+        ],
+        "name": "Relocate + Barrage",
+        "show_at_secs": 20.0,
+        "start_secs": 0.0,
+        "stop_secs": 50.054
+      },
+      {
+        "dynamic": true,
+        "end_secs": 10.0,
+        "ended": "expired",
+        "id": "bulo_shotgun_blast_1st",
+        "moves": [],
+        "name": "Shotgun Blast",
+        "show_at_secs": 0.0,
+        "start_secs": 0.0,
+        "stop_secs": 10.35
+      },
+      {
+        "dynamic": true,
+        "end_secs": 25.5,
+        "ended": "expired",
+        "id": "bulo_volley_1st",
+        "moves": [
+          {
+            "at_secs": 0.0,
+            "end_secs": 24.0
+          },
+          {
+            "at_secs": 0.13,
+            "end_secs": 25.5
+          }
+        ],
+        "name": "Volley",
+        "show_at_secs": 12.0,
+        "start_secs": 0.0,
+        "stop_secs": 25.445
+      },
+      {
+        "dynamic": true,
+        "end_secs": 18.85,
+        "ended": "restarted",
+        "id": "bulo_shotgun_blast",
+        "moves": [],
+        "name": "Shotgun Blast",
+        "show_at_secs": 0.0,
+        "start_secs": 10.35,
+        "stop_secs": 19.85
+      },
+      {
+        "dynamic": true,
+        "end_secs": 29.85,
+        "ended": "restarted",
+        "id": "bulo_shotgun_blast",
+        "moves": [
+          {
+            "at_secs": 19.85,
+            "end_secs": 41.0
+          },
+          {
+            "at_secs": 21.428,
+            "end_secs": 29.85
+          }
+        ],
+        "name": "Shotgun Blast",
+        "show_at_secs": 0.0,
+        "start_secs": 19.85,
+        "stop_secs": 28.536
+      },
+      {
+        "dynamic": true,
+        "end_secs": 67.923004,
+        "ended": "restarted",
+        "id": "bulo_pirates",
+        "moves": [
+          {
+            "at_secs": 21.423,
+            "end_secs": 70.923
+          },
+          {
+            "at_secs": 42.842,
+            "end_secs": 67.923004
+          }
+        ],
+        "name": "Pirates",
+        "show_at_secs": 20.0,
+        "start_secs": 21.423,
+        "stop_secs": 66.468
+      },
+      {
+        "dynamic": true,
+        "end_secs": 42.637,
+        "ended": "restarted",
+        "id": "bulo_barrel_throw",
+        "moves": [
+          {
+            "at_secs": 21.428,
+            "end_secs": 41.0
+          },
+          {
+            "at_secs": 30.137,
+            "end_secs": 42.637
+          }
+        ],
+        "name": "Barrel Throw",
+        "show_at_secs": 0.0,
+        "start_secs": 21.428,
+        "stop_secs": 44.437
+      },
+      {
+        "dynamic": true,
+        "end_secs": 48.945,
+        "ended": "restarted",
+        "id": "bulo_volley",
+        "moves": [
+          {
+            "at_secs": 25.445,
+            "end_secs": 47.945
+          },
+          {
+            "at_secs": 31.831,
+            "end_secs": 48.945
+          }
+        ],
+        "name": "Volley",
+        "show_at_secs": 12.0,
+        "start_secs": 25.445,
+        "stop_secs": 48.478
+      },
+      {
+        "dynamic": true,
+        "end_secs": 58.614,
+        "ended": "restarted",
+        "id": "bulo_shotgun_blast",
+        "moves": [
+          {
+            "at_secs": 28.536,
+            "end_secs": 41.536
+          },
+          {
+            "at_secs": 30.137,
+            "end_secs": 48.137
+          },
+          {
+            "at_secs": 52.678,
+            "end_secs": 58.614
+          }
+        ],
+        "name": "Shotgun Blast",
+        "show_at_secs": 0.0,
+        "start_secs": 28.536,
+        "stop_secs": 58.716
+      },
+      {
+        "dynamic": true,
+        "end_secs": 90.137,
+        "ended": "restarted",
+        "id": "bulo_carts",
+        "moves": [
+          {
+            "at_secs": 30.133,
+            "end_secs": 75.133
+          },
+          {
+            "at_secs": 30.137,
+            "end_secs": 90.137
+          }
+        ],
+        "name": "Carts",
+        "show_at_secs": 20.0,
+        "start_secs": 30.133,
+        "stop_secs": 91.972
+      },
+      {
+        "dynamic": true,
+        "end_secs": 70.137,
+        "ended": "restarted",
+        "id": "bulo_scatter_blaster",
+        "moves": [],
+        "name": "Scatter Blaster",
+        "show_at_secs": 20.0,
+        "start_secs": 30.137,
+        "stop_secs": 70.563
+      },
+      {
+        "dynamic": false,
+        "end_secs": 41.137,
+        "ended": "expired",
+        "id": "bulo_scatter_blaster_end",
+        "moves": [],
+        "name": "Scatter Blaster End",
+        "show_at_secs": 0.0,
+        "start_secs": 30.137,
+        "stop_secs": 41.137
+      },
+      {
+        "dynamic": true,
+        "end_secs": 81.137,
+        "ended": "restarted",
+        "id": "bulo_loadlifters",
+        "moves": [],
+        "name": "Loadlifters",
+        "show_at_secs": 20.0,
+        "start_secs": 42.842,
+        "stop_secs": 81.672
+      },
+      {
+        "dynamic": true,
+        "end_secs": 54.437,
+        "ended": "restarted",
+        "id": "bulo_barrel_throw",
+        "moves": [],
+        "name": "Barrel Throw",
+        "show_at_secs": 0.0,
+        "start_secs": 44.437,
+        "stop_secs": 54.702
+      },
+      {
+        "dynamic": true,
+        "end_secs": 68.702,
+        "ended": "restarted",
+        "id": "bulo_volley",
+        "moves": [
+          {
+            "at_secs": 48.478,
+            "end_secs": 81.137
+          },
+          {
+            "at_secs": 50.054,
+            "end_secs": 69.478
+          },
+          {
+            "at_secs": 51.614,
+            "end_secs": 66.478
+          },
+          {
+            "at_secs": 54.702,
+            "end_secs": 68.702
+          }
+        ],
+        "name": "Volley",
+        "show_at_secs": 12.0,
+        "start_secs": 48.478,
+        "stop_secs": 69.023
+      },
+      {
+        "dynamic": true,
+        "end_secs": 95.054,
+        "ended": "restarted",
+        "id": "bulo_relocated",
+        "moves": [
+          {
+            "at_secs": 50.054,
+            "end_secs": 95.054
+          },
+          {
+            "at_secs": 73.692,
+            "end_secs": 96.554
+          },
+          {
+            "at_secs": 75.362,
+            "end_secs": 98.054
+          },
+          {
+            "at_secs": 91.972,
+            "end_secs": 95.054
+          }
+        ],
+        "name": "Relocated",
+        "show_at_secs": 20.0,
+        "start_secs": 50.054,
+        "stop_secs": 95.162
+      },
+      {
+        "dynamic": true,
+        "end_secs": 131.04999,
+        "ended": "restarted",
+        "id": "bulo_mass_barrage",
+        "moves": [
+          {
+            "at_secs": 51.614,
+            "end_secs": 114.614
+          },
+          {
+            "at_secs": 70.288,
+            "end_secs": 116.114
+          },
+          {
+            "at_secs": 70.563,
+            "end_secs": 130.56299
+          },
+          {
+            "at_secs": 112.638,
+            "end_secs": 132.54999
+          },
+          {
+            "at_secs": 114.12,
+            "end_secs": 136.54999
+          },
+          {
+            "at_secs": 123.593,
+            "end_secs": 131.04999
+          }
+        ],
+        "name": "Mass Barrage",
+        "show_at_secs": 20.0,
+        "start_secs": 51.614,
+        "stop_secs": 132.401
+      },
+      {
+        "dynamic": false,
+        "end_secs": 70.114,
+        "ended": "expired",
+        "id": "bulo_mass_barrage_end",
+        "moves": [],
+        "name": "Mass Barrage End",
+        "show_at_secs": 0.0,
+        "start_secs": 51.614,
+        "stop_secs": 70.114
+      },
+      {
+        "dynamic": true,
+        "end_secs": 64.702,
+        "ended": "restarted",
+        "id": "bulo_barrel_throw",
+        "moves": [],
+        "name": "Barrel Throw",
+        "show_at_secs": 0.0,
+        "start_secs": 54.702,
+        "stop_secs": 65.008
+      },
+      {
+        "dynamic": true,
+        "end_secs": 88.563,
+        "ended": "restarted",
+        "id": "bulo_shotgun_blast",
+        "moves": [
+          {
+            "at_secs": 58.716,
+            "end_secs": 81.137
+          },
+          {
+            "at_secs": 70.563,
+            "end_secs": 88.563
+          }
+        ],
+        "name": "Shotgun Blast",
+        "show_at_secs": 0.0,
+        "start_secs": 58.716,
+        "stop_secs": 88.921
+      },
+      {
+        "dynamic": true,
+        "end_secs": 83.063,
+        "ended": "restarted",
+        "id": "bulo_barrel_throw",
+        "moves": [
+          {
+            "at_secs": 65.008,
+            "end_secs": 81.137
+          },
+          {
+            "at_secs": 70.563,
+            "end_secs": 83.063
+          }
+        ],
+        "name": "Barrel Throw",
+        "show_at_secs": 0.0,
+        "start_secs": 65.008,
+        "stop_secs": 83.298
+      },
+      {
+        "dynamic": true,
+        "end_secs": 123.55,
+        "ended": "restarted",
+        "id": "bulo_pirates",
+        "moves": [
+          {
+            "at_secs": 66.468,
+            "end_secs": 111.468
+          },
+          {
+            "at_secs": 70.563,
+            "end_secs": 121.563
+          },
+          {
+            "at_secs": 111.05,
+            "end_secs": 123.55
+          }
+        ],
+        "name": "Pirates",
+        "show_at_secs": 20.0,
+        "start_secs": 66.468,
+        "stop_secs": 125.216
+      },
+      {
+        "dynamic": true,
+        "end_secs": 87.298004,
+        "ended": "restarted",
+        "id": "bulo_volley",
+        "moves": [
+          {
+            "at_secs": 69.023,
+            "end_secs": 87.023
+          },
+          {
+            "at_secs": 70.288,
+            "end_secs": 88.523
+          },
+          {
+            "at_secs": 75.362,
+            "end_secs": 92.523
+          },
+          {
+            "at_secs": 83.298,
+            "end_secs": 87.298004
+          }
+        ],
+        "name": "Volley",
+        "show_at_secs": 12.0,
+        "start_secs": 69.023,
+        "stop_secs": 87.246
+      },
+      {
+        "dynamic": true,
+        "end_secs": 110.563,
+        "ended": "restarted",
+        "id": "bulo_scatter_blaster",
+        "moves": [],
+        "name": "Scatter Blaster",
+        "show_at_secs": 20.0,
+        "start_secs": 70.563,
+        "stop_secs": 111.05
+      },
+      {
+        "dynamic": false,
+        "end_secs": 81.563,
+        "ended": "expired",
+        "id": "bulo_scatter_blaster_end",
+        "moves": [],
+        "name": "Scatter Blaster End",
+        "show_at_secs": 0.0,
+        "start_secs": 70.563,
+        "stop_secs": 81.563
+      },
+      {
+        "dynamic": true,
+        "end_secs": 121.563,
+        "ended": "restarted",
+        "id": "bulo_loadlifters",
+        "moves": [],
+        "name": "Loadlifters",
+        "show_at_secs": 20.0,
+        "start_secs": 81.672,
+        "stop_secs": 122.111
+      },
+      {
+        "dynamic": true,
+        "end_secs": 94.798,
+        "ended": "restarted",
+        "id": "bulo_barrel_throw",
+        "moves": [],
+        "name": "Barrel Throw",
+        "show_at_secs": 0.0,
+        "start_secs": 83.298,
+        "stop_secs": 93.638
+      },
+      {
+        "dynamic": true,
+        "end_secs": 107.638,
+        "ended": "restarted",
+        "id": "bulo_volley",
+        "moves": [
+          {
+            "at_secs": 87.246,
+            "end_secs": 106.746
+          },
+          {
+            "at_secs": 93.638,
+            "end_secs": 107.638
+          }
+        ],
+        "name": "Volley",
+        "show_at_secs": 12.0,
+        "start_secs": 87.246,
+        "stop_secs": 107.916
+      },
+      {
+        "dynamic": true,
+        "end_secs": 98.921,
+        "ended": "restarted",
+        "id": "bulo_shotgun_blast",
+        "moves": [],
+        "name": "Shotgun Blast",
+        "show_at_secs": 0.0,
+        "start_secs": 88.921,
+        "stop_secs": 97.581
+      },
+      {
+        "dynamic": true,
+        "end_secs": 136.972,
+        "ended": "restarted",
+        "id": "bulo_carts",
+        "moves": [],
+        "name": "Carts",
+        "show_at_secs": 20.0,
+        "start_secs": 91.972,
+        "stop_secs": 137.01
+      },
+      {
+        "dynamic": true,
+        "end_secs": 103.638,
+        "ended": "restarted",
+        "id": "bulo_barrel_throw",
+        "moves": [],
+        "name": "Barrel Throw",
+        "show_at_secs": 0.0,
+        "start_secs": 93.638,
+        "stop_secs": 103.853
+      },
+      {
+        "dynamic": true,
+        "end_secs": 141.662,
+        "ended": "restarted",
+        "id": "bulo_relocated",
+        "moves": [
+          {
+            "at_secs": 95.162,
+            "end_secs": 140.162
+          },
+          {
+            "at_secs": 112.638,
+            "end_secs": 141.662
+          }
+        ],
+        "name": "Relocated",
+        "show_at_secs": 20.0,
+        "start_secs": 95.162,
+        "stop_secs": 141.029
+      },
+      {
+        "dynamic": true,
+        "end_secs": 108.303,
+        "ended": "restarted",
+        "id": "bulo_shotgun_blast",
+        "moves": [],
+        "name": "Shotgun Blast",
+        "show_at_secs": 0.0,
+        "start_secs": 97.581,
+        "stop_secs": 109.398
+      },
+      {
+        "dynamic": true,
+        "end_secs": 123.549995,
+        "ended": "restarted",
+        "id": "bulo_barrel_throw",
+        "moves": [
+          {
+            "at_secs": 103.853,
+            "end_secs": 121.563
+          },
+          {
+            "at_secs": 111.05,
+            "end_secs": 123.549995
+          }
+        ],
+        "name": "Barrel Throw",
+        "show_at_secs": 0.0,
+        "start_secs": 103.853,
+        "stop_secs": 123.593
+      },
+      {
+        "dynamic": true,
+        "end_secs": 127.593,
+        "ended": "restarted",
+        "id": "bulo_volley",
+        "moves": [
+          {
+            "at_secs": 107.916,
+            "end_secs": 125.916
+          },
+          {
+            "at_secs": 112.638,
+            "end_secs": 127.55
+          },
+          {
+            "at_secs": 114.12,
+            "end_secs": 134.416
+          },
+          {
+            "at_secs": 122.111,
+            "end_secs": 129.916
+          },
+          {
+            "at_secs": 123.593,
+            "end_secs": 127.593
+          }
+        ],
+        "name": "Volley",
+        "show_at_secs": 12.0,
+        "start_secs": 107.916,
+        "stop_secs": 127.777
+      },
+      {
+        "dynamic": true,
+        "end_secs": 130.55,
+        "ended": "restarted",
+        "id": "bulo_shotgun_blast",
+        "moves": [
+          {
+            "at_secs": 109.398,
+            "end_secs": 121.898
+          },
+          {
+            "at_secs": 111.05,
+            "end_secs": 130.55
+          }
+        ],
+        "name": "Shotgun Blast",
+        "show_at_secs": 0.0,
+        "start_secs": 109.398,
+        "stop_secs": 129.182
+      },
+      {
+        "dynamic": true,
+        "end_secs": 151.05,
+        "ended": "restarted",
+        "id": "bulo_scatter_blaster",
+        "moves": [],
+        "name": "Scatter Blaster",
+        "show_at_secs": 20.0,
+        "start_secs": 111.05,
+        "stop_secs": 151.354
+      },
+      {
+        "dynamic": false,
+        "end_secs": 122.05,
+        "ended": "expired",
+        "id": "bulo_scatter_blaster_end",
+        "moves": [],
+        "name": "Scatter Blaster End",
+        "show_at_secs": 0.0,
+        "start_secs": 111.05,
+        "stop_secs": 122.05
+      },
+      {
+        "dynamic": true,
+        "end_secs": 162.05,
+        "ended": "canceled",
+        "id": "bulo_loadlifters",
+        "moves": [],
+        "name": "Loadlifters",
+        "show_at_secs": 20.0,
+        "start_secs": 122.111,
+        "stop_secs": 154.331
+      },
+      {
+        "dynamic": true,
+        "end_secs": 133.593,
+        "ended": "restarted",
+        "id": "bulo_barrel_throw",
+        "moves": [],
+        "name": "Barrel Throw",
+        "show_at_secs": 0.0,
+        "start_secs": 123.593,
+        "stop_secs": 135.431
+      },
+      {
+        "dynamic": true,
+        "end_secs": 171.716,
+        "ended": "canceled",
+        "id": "bulo_pirates",
+        "moves": [
+          {
+            "at_secs": 125.216,
+            "end_secs": 170.216
+          },
+          {
+            "at_secs": 152.85,
+            "end_secs": 171.716
+          }
+        ],
+        "name": "Pirates",
+        "show_at_secs": 20.0,
+        "start_secs": 125.216,
+        "stop_secs": 154.331
+      },
+      {
+        "dynamic": true,
+        "end_secs": 149.431,
+        "ended": "restarted",
+        "id": "bulo_volley",
+        "moves": [
+          {
+            "at_secs": 127.777,
+            "end_secs": 148.777
+          },
+          {
+            "at_secs": 132.401,
+            "end_secs": 145.77701
+          },
+          {
+            "at_secs": 135.431,
+            "end_secs": 149.431
+          }
+        ],
+        "name": "Volley",
+        "show_at_secs": 12.0,
+        "start_secs": 127.777,
+        "stop_secs": 149.781
+      },
+      {
+        "dynamic": true,
+        "end_secs": 139.431,
+        "ended": "restarted",
+        "id": "bulo_shotgun_blast",
+        "moves": [
+          {
+            "at_secs": 129.182,
+            "end_secs": 141.472
+          },
+          {
+            "at_secs": 135.431,
+            "end_secs": 139.431
+          }
+        ],
+        "name": "Shotgun Blast",
+        "show_at_secs": 0.0,
+        "start_secs": 129.182,
+        "stop_secs": 139.53
+      },
+      {
+        "dynamic": true,
+        "end_secs": 211.354,
+        "ended": "canceled",
+        "id": "bulo_mass_barrage",
+        "moves": [
+          {
+            "at_secs": 132.401,
+            "end_secs": 195.401
+          },
+          {
+            "at_secs": 151.354,
+            "end_secs": 211.354
+          }
+        ],
+        "name": "Mass Barrage",
+        "show_at_secs": 20.0,
+        "start_secs": 132.401,
+        "stop_secs": 154.331
+      },
+      {
+        "dynamic": false,
+        "end_secs": 150.901,
+        "ended": "expired",
+        "id": "bulo_mass_barrage_end",
+        "moves": [],
+        "name": "Mass Barrage End",
+        "show_at_secs": 0.0,
+        "start_secs": 132.401,
+        "stop_secs": 150.901
+      },
+      {
+        "dynamic": true,
+        "end_secs": 145.431,
+        "ended": "restarted",
+        "id": "bulo_barrel_throw",
+        "moves": [],
+        "name": "Barrel Throw",
+        "show_at_secs": 0.0,
+        "start_secs": 135.431,
+        "stop_secs": 145.757
+      },
+      {
+        "dynamic": true,
+        "end_secs": 182.01,
+        "ended": "canceled",
+        "id": "bulo_carts",
+        "moves": [],
+        "name": "Carts",
+        "show_at_secs": 20.0,
+        "start_secs": 137.01,
+        "stop_secs": 154.331
+      },
+      {
+        "dynamic": true,
+        "end_secs": 169.354,
+        "ended": "canceled",
+        "id": "bulo_shotgun_blast",
+        "moves": [
+          {
+            "at_secs": 139.53,
+            "end_secs": 149.431
+          },
+          {
+            "at_secs": 145.757,
+            "end_secs": 162.05
+          },
+          {
+            "at_secs": 151.354,
+            "end_secs": 169.354
+          }
+        ],
+        "name": "Shotgun Blast",
+        "show_at_secs": 0.0,
+        "start_secs": 139.53,
+        "stop_secs": 154.331
+      },
+      {
+        "dynamic": true,
+        "end_secs": 187.529,
+        "ended": "canceled",
+        "id": "bulo_relocated",
+        "moves": [
+          {
+            "at_secs": 141.029,
+            "end_secs": 186.029
+          },
+          {
+            "at_secs": 152.85,
+            "end_secs": 187.529
+          }
+        ],
+        "name": "Relocated",
+        "show_at_secs": 20.0,
+        "start_secs": 141.029,
+        "stop_secs": 154.331
+      },
+      {
+        "dynamic": true,
+        "end_secs": 163.854,
+        "ended": "canceled",
+        "id": "bulo_barrel_throw",
+        "moves": [
+          {
+            "at_secs": 145.757,
+            "end_secs": 162.05
+          },
+          {
+            "at_secs": 151.354,
+            "end_secs": 163.854
+          }
+        ],
+        "name": "Barrel Throw",
+        "show_at_secs": 0.0,
+        "start_secs": 145.757,
+        "stop_secs": 154.331
+      },
+      {
+        "dynamic": true,
+        "end_secs": 169.281,
+        "ended": "canceled",
+        "id": "bulo_volley",
+        "moves": [
+          {
+            "at_secs": 149.781,
+            "end_secs": 167.781
+          },
+          {
+            "at_secs": 152.85,
+            "end_secs": 169.281
+          }
+        ],
+        "name": "Volley",
+        "show_at_secs": 12.0,
+        "start_secs": 149.781,
+        "stop_secs": 154.331
+      },
+      {
+        "dynamic": true,
+        "end_secs": 191.354,
+        "ended": "canceled",
+        "id": "bulo_scatter_blaster",
+        "moves": [],
+        "name": "Scatter Blaster",
+        "show_at_secs": 20.0,
+        "start_secs": 151.354,
+        "stop_secs": 154.331
+      },
+      {
+        "dynamic": false,
+        "end_secs": 162.354,
+        "ended": "canceled",
+        "id": "bulo_scatter_blaster_end",
+        "moves": [],
+        "name": "Scatter Blaster End",
+        "show_at_secs": 0.0,
+        "start_secs": 151.354,
+        "stop_secs": 154.331
+      }
+    ]
+  }
+]
